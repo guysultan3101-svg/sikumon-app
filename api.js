@@ -268,7 +268,7 @@ export async function notifyEmail(body) {
   const { data, error } = await sb.functions.invoke("notify-email", { body });
   if (error) {
     let m = "תקלה"; try { m = (await error.context.json()).error || m; } catch { /* */ }
-    throw new Error(m === "smtp_not_configured" ? "המיילים עוד לא מחוברים (צריך להוסיף את סיסמת Gmail בשרת)" : m === "forbidden" ? "אין הרשאה" : m === "smtp_login" ? "Gmail לא מקבל את הסיסמה. צריך סיסמת אפליקציה (16 תווים) של אותו חשבון ג'ימייל" : m === "resend_key" ? "מפתח Resend בשרת לא תקין – צריך ליצור מפתח חדש ב-Resend ולהדביק אותו שוב" : m === "resend_domain" ? "הדומיין clearlyapp.io עוד לא אומת ב-Resend (הרשומות ב-GoDaddy עוד לא נקלטו – לפעמים זה לוקח עד שעה)" : m);
+    throw new Error(m === "smtp_not_configured" ? "המיילים עוד לא מחוברים (צריך להוסיף את סיסמת Gmail בשרת)" : m === "forbidden" ? "אין הרשאה" : m === "mfa_required" ? "צריך קוד מהטלפון – יוצאים ונכנסים שוב לדף הניהול" : m === "smtp_login" ? "Gmail לא מקבל את הסיסמה. צריך סיסמת אפליקציה (16 תווים) של אותו חשבון ג'ימייל" : m === "resend_key" ? "מפתח Resend בשרת לא תקין – צריך ליצור מפתח חדש ב-Resend ולהדביק אותו שוב" : m === "resend_domain" ? "הדומיין clearlyapp.io עוד לא אומת ב-Resend (הרשומות ב-GoDaddy עוד לא נקלטו – לפעמים זה לוקח עד שעה)" : m);
   }
   return data;
 }
@@ -349,6 +349,26 @@ export async function adminSetClassGrant(id, on) { const { error } = await sb.rp
 // שיוך סיכום לקורס (רק בעל הסיכום)
 export async function setSummaryCourse(id, course) { const { error } = await sb.rpc("set_summary_course", { p_id: id, p_course: course }); if (error) throw error; }
 
+// ---------- אימות דו-שלבי למנהלים (קוד מאפליקציית אימות) ----------
+// "aal2" = הכניסה הזו עברה גם קוד מהטלפון. אחרי שעוברים, זה נשמר במכשיר – אין צורך שוב באותו מכשיר.
+export async function mfaState() {
+  const { data: lvl } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (lvl?.currentLevel === "aal2") return { ok: true };
+  const { data: fs } = await sb.auth.mfa.listFactors();
+  const f = (fs?.totp || []).find((x) => x.status === "verified");
+  return { ok: false, factorId: f?.id || null };
+}
+export async function mfaEnroll() {
+  const { data: fs } = await sb.auth.mfa.listFactors();
+  for (const f of fs?.all || []) if (f.status !== "verified") await sb.auth.mfa.unenroll({ factorId: f.id });
+  const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Clearly admin" });
+  if (error) throw new Error(error.message);
+  return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
+}
+export async function mfaVerify(factorId, code) {
+  const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: String(code).replace(/\D/g, "") });
+  if (error) throw new Error("הקוד לא נכון או שפג תוקפו – נסו את הקוד שמופיע עכשיו");
+}
 export async function amAdmin() { const { data } = await sb.rpc("am_admin"); return !!data; }
 export async function markRead(other) { ok(await sb.from("messages").update({ read_at: new Date().toISOString() }).eq("recipient", user().id).eq("sender", other).is("read_at", null)); }
 export async function chatAccepts() { return ok(await sb.from("chat_accepts").select("other")); }

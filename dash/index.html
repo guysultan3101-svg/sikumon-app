@@ -68,6 +68,7 @@ svg text { fill:var(--soft); font-size:10px; font-family:var(--fb); }
 .login input { padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--card); }
 .err { color:var(--bad); }
 /* תפריט צד: ראשי / טבלת משתמשים. בטלפון – שורה למעלה */
+.side[hidden] { display:none !important; }
 .shell { display:grid; grid-template-columns:210px minmax(0, 1fr); min-height:100vh; }
 .shell > .wrap { align-content:start; width:100%; }   /* בלי רווחים ריקים כשהתוכן קצר */
 .side { position:sticky; top:0; align-self:start; height:100vh; display:flex; flex-direction:column; gap:4px; padding:20px 12px; border-inline-end:1px solid var(--line); background:var(--card); }
@@ -342,7 +343,7 @@ const COLS = [
 const fmtDate = (v, time) => { if (!v) return ""; const d = new Date(String(v).length === 10 ? v + "T12:00:00Z" : v); return isNaN(d) ? String(v) : d.toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", year: "2-digit", ...(time ? { hour: "2-digit", minute: "2-digit" } : {}) }); };
 const val = (u, c) => (c.get ? c.get(u) : u[c.k]);
 const shown = (u, c) => { const v = val(u, c); if (v === null || v === undefined || v === "") return ""; if (c.show) return c.show(v); if (c.ed === "bool") return v ? "כן" : "לא"; if (c.opts) return c.opts[v] ?? String(v); return String(v); };
-const ERR = [[/forbidden/, "הדף הזה פתוח רק למנהלים"], [/username_key/, "שם המשתמש הזה כבר תפוס"], [/uni_email_key/, "המייל האוניברסיטאי הזה כבר שייך למשתמש אחר"], [/duplicate key/, "הערך הזה כבר קיים אצל משתמש אחר"], [/admin_username_locked/, "שם המשתמש של חשבון מנהל נעול"], [/username_not_reserved/, "שם המשתמש הזה שמור למערכת"], [/username_check/, "שם משתמש: 3–20 תווים – אותיות באנגלית קטנות, מספרים, _ ונקודה"],
+const ERR = [[/mfa_required/, "צריך קוד מהטלפון – מתחברים מחדש"], [/forbidden/, "הדף הזה פתוח רק למנהלים"], [/username_key/, "שם המשתמש הזה כבר תפוס"], [/uni_email_key/, "המייל האוניברסיטאי הזה כבר שייך למשתמש אחר"], [/duplicate key/, "הערך הזה כבר קיים אצל משתמש אחר"], [/admin_username_locked/, "שם המשתמש של חשבון מנהל נעול"], [/username_not_reserved/, "שם המשתמש הזה שמור למערכת"], [/username_check/, "שם משתמש: 3–20 תווים – אותיות באנגלית קטנות, מספרים, _ ונקודה"],
   [/uni_email_check/, "מייל אוניברסיטאי צריך להיגמר ב-ac.il"], [/full_name_check/, "שם מלא: בין 1 ל-60 תווים (אי אפשר להשאיר ריק)"], [/ig_check/, "קישור אינסטגרם צריך להתחיל ב-https://instagram.com"], [/li_check/, "קישור לינקדאין צריך להתחיל ב-https://linkedin.com"],
   [/bio_check/, "על עצמי: עד 300 תווים"], [/degree_check/, "תואר: עד 80 תווים"], [/uni_check/, "מוסד: עד 60 תווים"], [/study_year_check/, "שנת לימודים: 1 עד 6"], [/terms_version_check/, "גרסת תנאים: עד 20 תווים"],
   [/type date|date\/time/, "תאריך לא תקין"], [/column_not_editable/, "את העמודה הזו אי אפשר לשנות מכאן"], [/no_such_user/, "המשתמש לא נמצא (אולי נמחק)"], [/admin_set_profile|admin_users|does not exist|schema cache/, "צריך קודם להריץ את קובץ ה-SQL של טבלת המשתמשים ב-Supabase"]];
@@ -360,6 +361,7 @@ const cellHtml = (u, c) => {
 async function loadUsers() {
   app.innerHTML = '<p class="muted">טוען את המשתמשים…</p>';
   const { data, error } = window.DASH_USERS_DEMO ? { data: window.DASH_USERS_DEMO } : await sb.rpc("admin_users");
+  if (error && /mfa_required/.test(error.message)) return mfaRequired();
   if (error) { app.innerHTML = `<div class="card"><h1>טבלת משתמשים</h1><p class="err">${esc(hebErr(error.message))}</p></div>`; return; }
   USERS = data || []; renderUsers();
 }
@@ -423,6 +425,7 @@ async function load() {
   if (window.DASH_DEMO) { RAW = window.DASH_DEMO; return render(); }   // תצוגה מקומית בלבד
   app.querySelector(".kpis") || (app.innerHTML = '<p class="muted">טוען…</p>');
   const { data, error } = await sb.rpc("admin_dashboard", { p_days: 365 });
+  if (error && /mfa_required/.test(error.message)) return mfaRequired();   // השרת דורש קוד מהטלפון
   if (error) { app.innerHTML = `<div class="login card"><h1>אין גישה</h1><p class="err">${/forbidden/.test(error.message) ? "הדף הזה פתוח רק למנהלים של Clearly." : esc(error.message)}</p><button class="btn" id="out" type="button">יציאה</button></div>`; $("#out").onclick = async () => { await sb.auth.signOut(); start(); }; return; }
   RAW = data; render();
 }
@@ -432,12 +435,84 @@ function loginForm() {
     <button class="btn pri" type="submit">כניסה</button><p class="err small" id="le"></p></form>`;
   $("#lf").onsubmit = async (e) => { e.preventDefault(); const { error } = await sb.auth.signInWithPassword({ email: $("#em").value.trim(), password: $("#pw").value }); if (error) $("#le").textContent = "המייל או הסיסמה לא נכונים"; else start(); };
 }
+// ---------- אימות דו-שלבי (קוד מהטלפון) ----------
+// כל כניסה חדשה (מחשב/טלפון/דפדפן אחר) – מייל, סיסמה וקוד מאפליקציית אימות. אחרי הקוד ההתחברות נשמרת במכשיר,
+// אז במחשב של גיא מקלידים את הקוד רק בפעם הראשונה. השרת עצמו בודק שהכניסה עברה קוד (aal2) לפני שהוא מחזיר נתונים.
+// השרת ענה "צריך קוד": אם בדפדפן הכניסה עוד לא עברה קוד – למסך הקוד. אם כבר עברה (לא אמור לקרות) – הודעה, בלי לולאה
+async function mfaRequired() {
+  const { data: lvl } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (lvl?.currentLevel !== "aal2") return start();
+  $("#side").hidden = true;
+  app.innerHTML = `<div class="login card"><h1>🔐 צריך להתחבר מחדש</h1><p class="err">השרת לא קיבל את האימות. יוצאים ונכנסים שוב עם קוד מהטלפון.</p><button class="btn" id="out" type="button">יציאה</button></div>`;
+  $("#out").onclick = async () => { await sb.auth.signOut(); start(); };
+}
+async function mfaGate() {
+  const { data: lvl } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (lvl?.currentLevel === "aal2") return true;
+  const { data: fs } = await sb.auth.mfa.listFactors();
+  const ok = (fs?.totp || []).find((f) => f.status === "verified");
+  if (ok) codeForm(ok.id); else await enrollForm();
+  return false;
+}
+const mfaOut = () => { const b = $("#mfaOut"); if (b) b.onclick = async () => { await sb.auth.signOut(); start(); }; };
+function codeForm(factorId) {
+  $("#side").hidden = true;
+  app.innerHTML = `<form class="login card" id="cf"><h1>🔐 קוד מהטלפון</h1>
+    <p class="muted small">פותחים את אפליקציית האימות בטלפון ומקלידים את הקוד של Clearly (6 ספרות). במכשיר הזה צריך את זה רק פעם אחת.</p>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" dir="ltr" aria-label="קוד מהטלפון" required>
+    <button class="btn pri" type="submit">אישור</button><p class="err small" id="ce" role="alert"></p>
+    <button class="link small" type="button" id="mfaOut">יציאה</button></form>`;
+  mfaOut(); $("#code").focus();
+  $("#cf").onsubmit = async (e) => {
+    e.preventDefault();
+    const code = $("#code").value.replace(/\D/g, "");
+    if (code.length !== 6) { $("#ce").textContent = "הקוד הוא 6 ספרות"; return; }
+    const b = $("#cf button[type=submit]"); b.disabled = true;
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code });
+    b.disabled = false;
+    if (error) { $("#ce").textContent = "הקוד לא נכון או שפג תוקפו – נסו את הקוד שמופיע עכשיו"; $("#code").select(); return; }
+    start();
+  };
+}
+async function enrollForm() {
+  $("#side").hidden = true;
+  // ניקוי ניסיונות הרשמה קודמים שלא הושלמו
+  const { data: fs } = await sb.auth.mfa.listFactors();
+  for (const f of fs?.all || []) if (f.status !== "verified") await sb.auth.mfa.unenroll({ factorId: f.id });
+  const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Clearly admin" });
+  if (error) { app.innerHTML = `<div class="login card"><h1>🔐 אימות דו-שלבי</h1><p class="err">לא הצלחתי להתחיל: ${esc(error.message)}</p><button class="btn" id="mfaOut" type="button">יציאה</button></div>`; mfaOut(); return; }
+  app.innerHTML = `<form class="login card" id="ef"><h1>🔐 הגדרת קוד מהטלפון (פעם אחת)</h1>
+    <ol class="small" style="margin:0;padding-inline-start:18px;display:grid;gap:6px">
+      <li>מתקינים בטלפון אפליקציית אימות: <b>Google Authenticator</b> או <b>Microsoft Authenticator</b>.</li>
+      <li>באפליקציה: <b>+</b> ← "סריקת קוד QR", וסורקים:</li></ol>
+    <img src="${esc(data.totp.qr_code)}" alt="קוד QR להוספת Clearly לאפליקציית האימות" width="200" height="200" style="justify-self:center;background:#fff;padding:8px;border-radius:12px">
+    <p class="muted small" style="margin:0">אי אפשר לסרוק? מקלידים באפליקציה את המפתח: <code dir="ltr" style="user-select:all;word-break:break-all">${esc(data.totp.secret)}</code></p>
+    <p class="small" style="margin:0">3. מקלידים כאן את הקוד שהופיע באפליקציה:</p>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" dir="ltr" aria-label="קוד מהטלפון" required>
+    <button class="btn pri" type="submit">סיום הגדרה</button><p class="err small" id="ce" role="alert"></p>
+    <button class="link small" type="button" id="mfaOut">יציאה</button></form>`;
+  mfaOut();
+  $("#ef").onsubmit = async (e) => {
+    e.preventDefault();
+    const code = $("#code").value.replace(/\D/g, "");
+    if (code.length !== 6) { $("#ce").textContent = "הקוד הוא 6 ספרות"; return; }
+    const { error: ve } = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code });
+    if (ve) { $("#ce").textContent = "הקוד לא נכון – נסו את הקוד שמופיע עכשיו"; $("#code").select(); return; }
+    start();
+  };
+}
 async function start() {
   if (window.DASH_DEMO) { $("#side").hidden = false; return route(); }
   // התחברות נפרדת מהאפליקציה (מפתח שמירה אחר) – כניסה לדאשבורד לא מחברת את האפליקציה, ולהפך
   if (!sb) { const { createClient } = await import(SDK); sb = createClient(URL_, ANON, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "clearly-dash-auth" } }); }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { $("#side").hidden = true; return loginForm(); }
+  // קודם: האם בכלל מנהל? (am_admin מחזיר רק כן/לא). מי שלא מנהל – "אין גישה", בלי להגדיר קוד בחשבון שלו
+  const { data: isAdmin } = await sb.rpc("am_admin");
+  // חשבון הבדיקה (smtptest) מנהל, אבל הדאשבורד חסום לו בשרת – לא מגדירים לו קוד
+  const { data: me } = isAdmin ? await sb.from("profiles").select("username").eq("id", session.user.id).maybeSingle() : { data: null };
+  if (!isAdmin || me?.username === "smtptest") { $("#side").hidden = true; app.innerHTML = `<div class="login card"><h1>אין גישה</h1><p class="err">הדף הזה פתוח רק למנהלים של Clearly.</p><button class="btn" id="out" type="button">יציאה</button></div>`; $("#out").onclick = async () => { await sb.auth.signOut(); start(); }; return; }
+  if (!(await mfaGate())) return;   // קוד מהטלפון (פעם ראשונה במכשיר)
   $("#side").hidden = false; route();
 }
 start();

@@ -2007,7 +2007,37 @@ function waitlistPage() {
   $("#wlCheck").onclick = () => location.reload();
   $("#wlOut").onclick = async () => { await api.signOut(); location.href = "welcome/"; };
 }
+// קוד מהטלפון לפני דף הניהול (פעם ראשונה בכל מכשיר). השרת עצמו דורש את זה לפני שהוא מחזיר נתוני מנהל.
+async function adminMfa() {
+  const st = await api.mfaState();
+  if (st.ok) return true;
+  let factorId = st.factorId, enroll = null;
+  if (!factorId) { try { enroll = await api.mfaEnroll(); factorId = enroll.factorId; } catch (e) { view.innerHTML = `<div class="page"><p class="notice alert">לא הצלחתי להתחיל את האימות: ${esc(e.message)}</p></div>`; return false; } }
+  view.innerHTML = `<div class="page" style="max-width:460px"><section class="card" style="display:grid;gap:10px">
+    <h1 style="font-size:24px;margin:0">🔐 ${enroll ? "הגדרת קוד מהטלפון (פעם אחת)" : "קוד מהטלפון"}</h1>
+    ${enroll ? `<ol class="small" style="margin:0;padding-inline-start:18px;display:grid;gap:6px"><li>מתקינים בטלפון <b>Google Authenticator</b> או <b>Microsoft Authenticator</b>.</li><li>באפליקציה: <b>+</b> ← "סריקת קוד QR", וסורקים:</li></ol>
+      <img src="${esc(enroll.qr)}" alt="קוד QR להוספת Clearly לאפליקציית האימות" width="200" height="200" style="justify-self:center;background:#fff;padding:8px;border-radius:12px">
+      <p class="small muted" style="margin:0">אי אפשר לסרוק? מקלידים את המפתח: <code dir="ltr" style="user-select:all;word-break:break-all">${esc(enroll.secret)}</code></p>
+      <p class="small" style="margin:0">3. מקלידים כאן את הקוד שמופיע באפליקציה:</p>`
+      : '<p class="small muted" style="margin:0">דף הניהול מוגן: פותחים את אפליקציית האימות ומקלידים את הקוד של Clearly (6 ספרות). במכשיר הזה צריך את זה רק פעם אחת.</p>'}
+    <label>הקוד<input id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456"></label>
+    <button class="btn" type="button" id="mfaGo">אישור</button><p class="small" id="mfaErr" role="alert" style="color:var(--red);margin:0"></p>
+  </section></div>`;
+  $("#mfaCode").focus();
+  return new Promise((resolve) => {
+    const go = async () => {
+      const code = $("#mfaCode").value.replace(/\D/g, "");
+      if (code.length !== 6) { $("#mfaErr").textContent = "הקוד הוא 6 ספרות"; return; }
+      $("#mfaGo").disabled = true;
+      try { await api.mfaVerify(factorId, code); resolve(true); }
+      catch (e) { $("#mfaErr").textContent = e.message; $("#mfaGo").disabled = false; $("#mfaCode").select(); }
+    };
+    $("#mfaGo").onclick = go;
+    $("#mfaCode").onkeydown = (e) => { if (e.key === "Enter") go(); };
+  });
+}
 async function adminPage() {
+  if (!(await adminMfa())) return;
   view.innerHTML = '<div class="page"><p class="muted">טוען…</p></div>';
   let r;
   try { r = await api.notifyEmail({ action: "waitlist" }); }
@@ -2192,7 +2222,7 @@ setTimeout(autoSync, 1500);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") autoSync(); });
 
 try { const r = new URLSearchParams(location.search).get("ref"); if (r && /^[a-z0-9_.]{2,30}$/i.test(r)) localStorage.setItem("clearly-ref", r.toLowerCase()); } catch { /* בלי אחסון – אין הזמנה */ }
-const APP_VERSION = "101";
+const APP_VERSION = "102";
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
     reg.update();
