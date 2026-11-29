@@ -958,3 +958,40 @@ a.plink:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .sg-links > summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; border-radius: 6px; }
 .sg-links[open] { display: grid; gap: 10px; }
 .sg-links p { margin: 0; }
+
+/* ---------- 29.11.2026: סרגל הלשוניות ב-Liquid Glass (הגרסה השקופה שגיא בחר) ----------
+   הסרגל נהיה "כמוסה" צפה מזכוכית, והלשונית הנבחרת = עדשה בהירה שזזה אליה. */
+.side {
+  inset: auto 0 calc(10px + env(safe-area-inset-bottom, 0px)) 0 !important;
+  width: min(600px, calc(100% - 20px)); margin-inline: auto;
+  padding: 6px !important; border: 0 !important; border-radius: 999px; overflow: visible;
+  background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.28) 55%, rgba(255,255,255,.45)) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(190%) brightness(1.05); backdrop-filter: blur(14px) saturate(190%) brightness(1.05);
+  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.95), inset 0 -1px 1px rgba(255,255,255,.55), inset 1px 0 1px rgba(255,255,255,.5), inset -1px 0 1px rgba(255,255,255,.5),
+    0 0 0 1px rgba(15,20,60,.08), 0 12px 32px rgba(15,20,60,.22), 0 2px 6px rgba(15,20,60,.12);
+}
+.side::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 70% at 30% -10%, rgba(255,255,255,.55), transparent 45%); }
+.tabs { position: relative; gap: 2px; }
+.tabs a { position: relative; z-index: 1; border-radius: 999px; min-height: 52px; transition: color .3s; background: none !important; }
+.tabs .lg-lens { position: absolute; z-index: 0; top: 0; bottom: 0; border-radius: 999px; pointer-events: none;
+  transition: left .45s cubic-bezier(.2,.9,.25,1.25), width .45s cubic-bezier(.2,.9,.25,1.25);
+  background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(255,255,255,.8));
+  box-shadow: inset 0 1px 1px #fff, inset 0 -2px 6px rgba(0,23,160,.14), 0 4px 14px rgba(0,10,60,.18); }
+.tabs a[aria-current="page"]:not(.rec-tab) { color: var(--blue) !important; font-weight: 700; }
+/* כפתור ההקלטה: עיגול אדום "מבריק" במקום מסגרת שחורה */
+.tabs .rec-dot { border: 0 !important; background: radial-gradient(circle at 35% 30%, #FF8A96, #E5242F 60%, #B30F1F) !important;
+  box-shadow: inset 0 2px 2px rgba(255,255,255,.6), 0 8px 22px rgba(220,30,50,.45) !important; }
+/* מצב כהה: גם לפי המכשיר וגם כשבחרו "כהה" בהגדרות */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .side {
+  background: linear-gradient(180deg, rgba(60,66,100,.62), rgba(30,34,60,.35) 55%, rgba(50,56,90,.5)) !important;
+  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.35), inset 0 -1px 1px rgba(255,255,255,.12), 0 0 0 1px rgba(255,255,255,.08), 0 12px 32px rgba(0,0,0,.45) !important; }
+  :root:not([data-theme="light"]) .tabs a[aria-current="page"]:not(.rec-tab) { color: #12142A !important; } }
+:root[data-theme="dark"] .side {
+  background: linear-gradient(180deg, rgba(60,66,100,.62), rgba(30,34,60,.35) 55%, rgba(50,56,90,.5)) !important;
+  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.35), inset 0 -1px 1px rgba(255,255,255,.12), 0 0 0 1px rgba(255,255,255,.08), 0 12px 32px rgba(0,0,0,.45) !important; }
+:root[data-theme="dark"] .tabs a[aria-current="page"]:not(.rec-tab) { color: #12142A !important; }
+/* הסרגל צף 10px מעל התחתית – נגן הפודקאסט ובר הבחירה עולים בהתאם כדי לא לגעת בו */
+.pod-bar { bottom: calc(var(--tabbar-h) + 26px + env(safe-area-inset-bottom, 0px)) !important; }
+.sel-bar { bottom: calc(var(--tabbar-h) + 26px + env(safe-area-inset-bottom, 0px)) !important; }
+@media (prefers-reduced-motion: reduce) { .tabs .lg-lens { transition: none; } }

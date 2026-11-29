@@ -88,12 +88,31 @@ function renderTabs(active) {
   $(".app").classList.toggle("bare", active === null);
   $("#tabs").innerHTML = TABS.map((t) =>
     `<a href="#${t.hash}" class="${t.cls || ""}" ${active === t.hash ? 'aria-current="page"' : ""}>${t.cls === "rec-tab" ? `<span class="rec-dot">${svg(t.icon)}</span>` : svg(t.icon)}<span>${t.label}</span></a>`).join("");
+  placeTabLens();
   // 💬 הודעות – כפתור קטן קבוע בכל מסך
   let fab = document.getElementById("dmFab");
   if (active === null) { fab?.remove(); return; }
   if (!fab) { document.body.insertAdjacentHTML("beforeend", `<a class="dm-fab" id="dmFab" href="#messages" aria-label="הודעות מחברים">${svg("chat")}<span class="dm-n" hidden aria-label="הודעות שלא נקראו"></span></a>`); fab = document.getElementById("dmFab"); }
   fab.hidden = /^#(messages|dm-|groups|g-)/.test(location.hash);
 }
+
+// Liquid Glass (29.11.2026): "עדשה" בהירה מאחורי הלשונית הנבחרת. הסרגל נבנה מחדש בכל מעבר מסך,
+// אז העדשה החדשה מתחילה במקום של הקודמת ומחליקה ללשונית החדשה. מאחורי כפתור ההקלטה אין עדשה.
+let tabLensAt = null;
+function placeTabLens(animate = true) {
+  const nav = $("#tabs"); if (!nav) return;
+  let lens = nav.querySelector(":scope > .lg-lens");
+  if (!lens) { lens = document.createElement("span"); lens.className = "lg-lens"; lens.setAttribute("aria-hidden", "true"); nav.prepend(lens); }
+  const cur = nav.querySelector('a[aria-current="page"]:not(.rec-tab)');
+  if (!cur || !nav.offsetParent) { lens.style.opacity = "0"; tabLensAt = null; return; }
+  // offsetLeft/offsetWidth ולא getBoundingClientRect: במחשב יש zoom: .9 על הדף, והמדידה צריכה להיות ביחידות של הסרגל עצמו
+  const to = [cur.offsetLeft, cur.offsetWidth];
+  if (tabLensAt && animate) { lens.style.transition = "none"; lens.style.left = tabLensAt[0] + "px"; lens.style.width = tabLensAt[1] + "px"; void lens.offsetWidth; lens.style.transition = ""; }
+  else if (!animate) lens.style.transition = "none";
+  lens.style.opacity = "1"; lens.style.left = to[0] + "px"; lens.style.width = to[1] + "px"; tabLensAt = to;
+  if (!animate) { void lens.offsetWidth; lens.style.transition = ""; }
+}
+addEventListener("resize", () => placeTabLens(false));
 
 function toast(msg) {
   const t = $("#toast");
@@ -2222,7 +2241,7 @@ setTimeout(autoSync, 1500);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") autoSync(); });
 
 try { const r = new URLSearchParams(location.search).get("ref"); if (r && /^[a-z0-9_.]{2,30}$/i.test(r)) localStorage.setItem("clearly-ref", r.toLowerCase()); } catch { /* בלי אחסון – אין הזמנה */ }
-const APP_VERSION = "102";
+const APP_VERSION = "103";
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
     reg.update();

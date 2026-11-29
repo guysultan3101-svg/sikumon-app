@@ -112,7 +112,7 @@ code { background:rgba(255,255,255,.1); padding:1px 5px; border-radius:6px; }
 .side b { display:none; }
 .side a { position:relative; z-index:1; width:46px; height:46px; border-radius:50%; display:grid; place-items:center; color:var(--ink); text-decoration:none; font-size:19px; transition:background .25s; }
 .side a:hover { background:rgba(255,255,255,.14); }
-.side a .ic { line-height:1; }
+.side a .ic { width:21px; height:21px; flex:none; }   /* אייקונים לבנים (בבחירה – כהים על העדשה) */
 .side a .lb { position:absolute; inset-inline-start:calc(100% + 14px); top:50%; transform:translateY(-50%); white-space:nowrap; font:700 13px var(--fb); padding:6px 12px; border-radius:999px;
   background:rgba(12,12,32,.9); color:#fff; box-shadow:0 6px 18px rgba(0,0,0,.35); opacity:0; pointer-events:none; transition:opacity .15s; }
 .side a:hover .lb, .side a:focus-visible .lb { opacity:1; }
@@ -154,7 +154,7 @@ code { background:rgba(255,255,255,.1); padding:1px 5px; border-radius:6px; }
   </svg><div class="mull"></div><div class="vig"></div>
 </div>
 <div class="shell"><nav class="side lg" id="side" aria-label="דפי הדאשבורד" hidden><b>Clearly</b>
-  <a href="#main" data-page="main"><span class="ic" aria-hidden="true">📊</span><span class="lb">ראשי</span></a><a href="#users" data-page="users"><span class="ic" aria-hidden="true">👥</span><span class="lb">טבלת משתמשים</span></a></nav>
+  <a href="#main" data-page="main"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lb">ראשי</span></a><a href="#users" data-page="users"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 100-6M22 21c0-3-2-5-4.5-5.6"/></svg><span class="lb">טבלת משתמשים</span></a></nav>
 <div class="wrap" id="app"><p class="muted">טוען…</p></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="tip" id="tip" hidden></div>
