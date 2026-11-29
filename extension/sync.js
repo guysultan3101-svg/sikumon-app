@@ -130,20 +130,78 @@ async function courseItems(base, sesskey, courseId, types = ["resource", "folder
   try {
     const st = JSON.parse(await ajax(base, sesskey, "core_courseformat_get_state", { courseid: courseId }));
     return (st.cm || []).filter((c) => types.includes(c.module) && c.uservisible !== false).map((c) => ({ id: c.id, type: c.module, name: c.name, url: c.url }));
-  } catch {
-    // גיבוי: קריאה מדף הקורס
-    const html = await (await fetch(`${base}/course/view.php?id=${courseId}`, { credentials: "include" })).text();
-    const out = [];
-    for (const part of html.split('id="module-').slice(1)) {
-      const id = +part.match(/^(\d+)/)?.[1], type = part.slice(0, 3000).match(/modtype_(\w+)/)?.[1];
-      const name = (part.slice(0, 4000).match(/instancename">([^<]+)/)?.[1] || "").trim();
-      if (id && types.includes(type)) out.push({ id, type, name, url: `${base}/mod/${type}/view.php?id=${id}` });
+  } catch { /* מודל ישן או עיצוב מיוחד – לגיבוי */ }
+  usedFallback = true;
+  try { return (await courseItemsHtml(base, courseId, types)).items; } catch (e) { if (e.code === "moodle_login") throw e; return []; }   // התחברות שפגה – הודעה ברורה; תקלה אחרת – ננסה בבדיקה הבאה
+}
+// גיבוי (1.6.21): מודל ישן (לפני 4.0) או עיצוב מיוחד – למשל Opal של האוניברסיטה הפתוחה.
+// קוראים את דף הקורס, ואם הקורס מחולק ליחידות שנפתחות בדף נפרד – גם אותן. אוספים כל קישור לפריט במודל
+// (/mod/<סוג>/view.php?id=...) עם השם שלו, וגם קבצים שמקושרים ישירות בתוך הדף (pluginfile.php), בלי לסמוך על העיצוב.
+const strip = (h) => String(h).replace(/<span[^>]*class="[^"]*(accesshide|sr-only|visually-hidden)[^"]*"[^>]*>[\s\S]*?<\/span>/g, " ").replace(/<[^>]+>/g, " ")
+  .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+const strHash = (t) => { let h = 0; for (const ch of t) h = (h * 31 + ch.codePointAt(0)) | 0; return Math.abs(h); };
+// סורקים כל קורס פעם אחת (כל סוגי הפריטים יחד) ושומרים ל-3 שעות – כדי לא לטעון שוב ושוב את דפי הקורס
+// (כל טעינה נרשמת במודל כ"צפייה בקורס"). "בדיקה עכשיו" סורקת מחדש.
+const SCAN_TTL = 3 * 3600e3, SCAN_PAGES = 60;
+let scanMem = null, usedFallback = false;
+async function scanCache() { if (!scanMem) scanMem = (await get("pgScan")) || {}; return scanMem; }
+async function clearScanCache() { scanMem = {}; await set({ pgScan: {} }); }
+async function courseItemsHtml(base, courseId, types) {
+  const sc = await courseScan(base, courseId);
+  return { items: sc.items.filter((it) => types.includes(it.type) || (it.type === "file" && types.includes("resource"))), info: sc.info };
+}
+async function courseScan(base, courseId) {
+  const key = `${base}|${courseId}`, cache = await scanCache();
+  if (cache[key] && Date.now() - cache[key].at < SCAN_TTL) return cache[key];
+  const out = [], ids = new Set(), pages = [`${base}/course/view.php?id=${courseId}`], done = new Set();
+  const info = { pages: 0, status: 0, final: "", len: 0, mod: 0, sections: 0, files: 0, login: false };
+  for (let i = 0; i < pages.length && i < SCAN_PAGES; i++) {
+    const u = pages[i]; if (done.has(u)) continue; done.add(u);
+    let html = "";
+    try {
+      const r = await fetch(u, { credentials: "include" });
+      if (!i) { info.status = r.status; try { info.final = new URL(r.url).pathname; } catch { /* */ } }
+      if (!r.ok) { if (!i) throw new Error("course page " + r.status); continue; }
+      html = await r.text();
+    } catch (e) { if (!i) throw e; continue; }   // דף הקורס עצמו לא נטען: לא מחזירים "אין כלום" (שלא יימחקו חומרים קיימים)
+    info.pages++;
+    if (!i) {
+      info.len = html.length;
+      // דף התחברות: המודל הפנה ל-login/index.php, או שבדף יש טופס סיסמה (ולא רק אזכור של כתובת ההתחברות)
+      info.login = /\/login\/index\.php$/.test(info.final) || (/<input[^>]+type=["']password["']/i.test(html) && !/\/mod\//.test(html));
+      if (info.login) throw Object.assign(new Error("ההתחברות למודל פגה. לחצו 'פתיחת המודל', התחברו כרגיל, ואז 'בדיקה עכשיו'"), { code: "moodle_login" });
     }
-    return out;
+    // יחידות / נושאים שנפתחים בדף נפרד (course/view.php?id=<הקורס>&section=N, גם בסדר הפוך)
+    for (const m of html.matchAll(/href=["']([^"']*course\/view\.php\?(?:id=(\d+)(?:&amp;|&)(?:section|sectionid)=\d+|(?:section|sectionid)=\d+(?:&amp;|&)id=(\d+))[^"'#]*)/g)) {
+      if (+(m[2] || m[3]) !== +courseId) continue;
+      const abs = new URL(m[1].replace(/&amp;/g, "&"), base).href;
+      if (!done.has(abs) && !pages.includes(abs)) { pages.push(abs); info.sections++; }
+    }
+    // כל קישור לפריט במודל
+    for (const m of html.matchAll(/<a\b[^>]*href=["'][^"']*\/mod\/(\w+)\/view\.php\?id=(\d+)[^"']*["'][^>]*>([\s\S]*?)<\/a>/g)) {
+      info.mod++;
+      const type = m[1], id = +m[2];
+      if (ids.has(id)) continue;
+      ids.add(id); out.push({ id, type, name: strip(m[3]) || type, url: `${base}/mod/${type}/view.php?id=${id}` });
+    }
+    // קבצים שמקושרים ישירות בדף (תוויות / תיאורים): pluginfile.php שנגמר ב-pdf/pptx/docx (גם קישור יחסי)
+    for (const m of html.matchAll(/<a\b[^>]*href="((?:https?:\/\/[^"]*)?\/[^"]*pluginfile\.php[^"]+?\.(?:pdf|pptx|docx)(?:\?[^"]*)?)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+      let url; try { url = new URL(m[1].replace(/&amp;/g, "&"), base).href; } catch { continue; }
+      const path = url.split("?")[0], id = "f" + strHash(path);
+      if (ids.has(id)) continue;
+      ids.add(id); info.files++;
+      out.push({ id, type: "file", name: strip(m[2]) || decodeURIComponent(path.split("/").pop()), url });
+    }
   }
+  const v = { at: Date.now(), items: out.slice(0, 400), info };
+  cache[key] = v;
+  for (const k of Object.keys(cache)) if (Date.now() - cache[k].at > SCAN_TTL) delete cache[k];
+  await set({ pgScan: cache });
+  return v;
 }
 // כתובות הקבצים שאפשר להוריד מפריט (קובץ בודד או תיקייה)
 async function fileUrls(base, item) {
+  if (item.type === "file") return [{ url: item.url }];   // קובץ שמקושר ישירות בדף הקורס (1.6.21)
   if (item.type === "resource") {
     const r = await fetch(`${base}/mod/resource/view.php?id=${item.id}&redirect=1`, { credentials: "include" });
     if (r.url.includes("pluginfile.php")) return [{ url: r.url, res: r }];
@@ -367,6 +425,8 @@ export async function syncOnce({ manual = false } = {}) {
     await status({ state: "בודק את המודל…", error: "" });
     base = await resolveBase(base);
     const sesskey = await moodleSession(base);
+    usedFallback = false;
+    if (manual) await clearScanCache();
     const courses = (await ajax(base, sesskey, "core_course_get_enrolled_courses_by_timeline_classification", { classification: "inprogress", limit: 0, offset: 0, sort: "fullname" })).courses || [];
     // מטלות ומועדי הגשה (לאפליקציה), ועבודות שחיכו להגשה מהאפליקציה
     try { await syncAssignments(a, base, sesskey, courses); } catch { /* לא חובה */ }
@@ -434,9 +494,19 @@ export async function syncOnce({ manual = false } = {}) {
       }
       perCourse.push(list.reverse());
     }
+    let noFiles = "";
+    if (courses.length && !allFiles.length && usedFallback) {
+      noFiles = `⚠️ מצאנו ${courses.length} קורסים, אבל לא מצאנו בהם קבצים. שלחנו לנו פרטים כדי לתקן – בינתיים אפשר להעלות קובץ לסיכום ידנית באפליקציה.`;
+      try {
+        const c0 = courses.find((c) => !NOT_COURSE.test((c.fullname || c.shortname || "").trim())) || courses[0];
+        const { info } = await courseScan(base, c0.id);
+        await markItem(a, { item_key: `debug:${new URL(base).host}`, course: "", name: "no-files", kind: "debug", url: "", status: "skipped",
+          note: JSON.stringify({ v: chrome.runtime.getManifest().version, courses: courses.length, ...info }).slice(0, 500) });
+      } catch { /* לא חובה */ }
+    }
     const todo = [];
     for (let i = 0; perCourse.some((l) => i < l.length); i++) for (const l of perCourse) if (l[i]) todo.push(l[i]);
-    const backlog = todo.filter((q) => q.type === "resource").length;
+    const backlog = todo.filter((q) => q.type === "resource" || q.type === "file").length;
     // מדווחים לשרת כמה קבצי שיעור נשארו בתור: למשתמש חדש עם הרבה קבצים השרת נותן מכסה יומית גבוהה יותר (50/40/30)
     try { await rest("rpc/report_backlog", a, { method: "POST", body: JSON.stringify({ p_remaining: backlog }) }); } catch { /* לא חובה */ }
     let done = 0, made = 0, stop = "", netFails = 0;
@@ -488,7 +558,7 @@ export async function syncOnce({ manual = false } = {}) {
     const left = Math.max(backlog - made, 0);
     const more = (left ? ` · נשארו עוד כ-${left} קבצים מהסמסטר – ממשיכים לבד (לפי המכסה היומית)` : "") + (idx.n ? ` · 🔍 ${idx.n} קבצים נוספו לחיפוש באפליקציה` : "");
     await set({ backlogLeft: left });
-    return await status({ state: (stop || (made ? `✅ ${made} סיכומים חדשים נשלחו לאפליקציה` : "✅ אין קבצים חדשים")) + more, courses: courses.length, error: "", storeTakeover: false, last: new Date().toISOString() });
+    return await status({ state: (stop || (made ? `✅ ${made} סיכומים חדשים נשלחו לאפליקציה` : noFiles || "✅ אין קבצים חדשים")) + more, courses: courses.length, error: "", storeTakeover: false, last: new Date().toISOString() });
   } catch (e) {
     chrome.action.setBadgeText({ text: "!" });
     return await status({ state: "", error: e.message, needMoodle: e.code === "moodle_login" });
@@ -576,8 +646,16 @@ export async function submitJobs() {
 // ---------- חומרים לכל קורס + קישור לזום ----------
 // כל הפריטים בדף הקורס (קבצים, תיקיות, קישורים), ואם יש פריט זום – הקישור עצמו
 async function courseZoomAndItems(base, sesskey, courseId) {
-  const st = JSON.parse(await ajax(base, sesskey, "core_courseformat_get_state", { courseid: courseId }));
-  const cms = (st.cm || []).filter((c) => c.uservisible !== false && c.url && c.name && c.module !== "label");
+  let cms;
+  try {
+    const st = JSON.parse(await ajax(base, sesskey, "core_courseformat_get_state", { courseid: courseId }));
+    cms = (st.cm || []).filter((c) => c.uservisible !== false && c.url && c.name && c.module !== "label");
+  } catch {
+    // מודל ישן / עיצוב מיוחד (1.6.21): אותו גיבוי שקורא את דף הקורס
+    usedFallback = true;
+    const all = ["resource", "folder", "url", "page", "lti", "zoom", "assign", "quiz", "forum", "book", "file"];
+    cms = (await courseItemsHtml(base, courseId, all)).items.map((it) => ({ id: it.id, module: it.type === "file" ? "resource" : it.type, name: it.name, url: it.url }));
+  }
   const items = cms.map((c) => ({ type: c.module, name: String(c.name).slice(0, 200), url: String(c.url).slice(0, 500) }));
   let zoom = "";
   const zc = cms.find((c) => /zoom|זום/i.test(c.name) && ["url", "lti", "zoom"].includes(c.module));
