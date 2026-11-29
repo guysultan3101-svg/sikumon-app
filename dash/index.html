@@ -41,7 +41,7 @@ body { margin:0; background:#141B3A; color:var(--ink); font:14.5px/1.5 var(--fb)
   box-shadow:inset 0 1.5px 1px rgba(255,255,255,.75), inset 0 -1px 1px rgba(255,255,255,.25), inset 1px 0 1px rgba(255,255,255,.2), inset -1px 0 1px rgba(255,255,255,.2), 0 10px 30px rgba(5,5,25,.35), 0 2px 6px rgba(5,5,25,.2); }
 .lg::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
   background:radial-gradient(120% 70% at 30% -10%, rgba(255,255,255,.4), transparent 45%), radial-gradient(80% 60% at 85% 120%, rgba(255,255,255,.14), transparent 60%); }
-.lens, .seg button[aria-pressed=true], .side a[aria-current=page] { background:linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,255,255,.78)) !important; color:#12142A !important;
+.lens, .seg button[aria-pressed=true], .side a[aria-current=page], .topnav a[aria-current=page] { background:linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,255,255,.78)) !important; color:#12142A !important;
   box-shadow:inset 0 1px 1px #fff, inset 0 -2px 6px rgba(60,80,200,.18), 0 4px 14px rgba(0,0,30,.25); }
 /* ---------- כללי ---------- */
 .shell { position:relative; z-index:1; display:grid; grid-template-columns:76px minmax(0, 1fr); min-height:100vh; }
@@ -108,6 +108,48 @@ svg text { fill:var(--faint); font-size:10px; font-family:var(--fb); }
 .err { color:var(--bad); }
 code { background:rgba(255,255,255,.1); padding:1px 5px; border-radius:6px; }
 /* ---------- תפריט הצד: Dock מ-Liquid Glass. התווית קופצת מעל התוכן (לא מאחוריו) ---------- */
+/* סרגל עליון (כמו בסקיצה): אווטאר + פעמון, תפריט Liquid Glass באמצע, "מאומת" */
+.col { min-width:0; }
+.topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; max-width:1300px; margin:0 auto; padding:18px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
+.side[hidden] ~ .col .topbar { display:none; }
+.tb-side { display:flex; align-items:center; gap:10px; min-width:150px; } .tb-side.end { justify-content:flex-end; }
+.avatar { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; font:900 16px var(--fd); background:linear-gradient(135deg, #FFB547, #FF7A59); color:#2A1305; position:relative; }
+.avatar::after { content:""; position:absolute; bottom:1px; inset-inline-end:1px; width:10px; height:10px; border-radius:50%; background:var(--good); border:2px solid #2A2D5A; }
+.round { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; color:var(--ink); }
+.round .ic { width:19px; height:19px; position:relative; z-index:1; }
+.bdot { position:absolute; z-index:2; top:6px; inset-inline-end:6px; min-width:16px; height:16px; padding:0 4px; border-radius:999px; background:#FF5D5D; color:#fff; font:800 10px/16px var(--fb); font-style:normal; text-align:center; }
+.topnav { display:flex; gap:2px; padding:4px; }
+.topnav a { position:relative; z-index:1; display:inline-flex; align-items:center; gap:7px; height:38px; padding:0 16px; border-radius:999px; color:var(--ink); text-decoration:none; font:500 14px var(--fb); white-space:nowrap; transition:background .25s; }
+.topnav a .ic { width:16px; height:16px; }
+.topnav a:not([aria-current=page]):hover { background:rgba(255,255,255,.12); }
+.topnav a[aria-current=page] { font-weight:700; }
+.chip-ok { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 14px; border-radius:999px; background:var(--card); border:1px solid rgba(255,255,255,.22); font:700 13px var(--fb); -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur); }
+@media (max-width:1100px) { .topnav a .ic { display:none; } .tb-side { min-width:0; } }
+@media (max-width:760px) { .topbar { display:none; } }
+/* דורש תשומת לב */
+.g21 { display:grid; grid-template-columns:minmax(0, 1.7fr) minmax(0, 1fr); gap:16px; }
+@media (max-width:980px) { .g21 { grid-template-columns:minmax(0, 1fr); } }
+.alerts { display:grid; gap:10px; margin-top:10px; }
+.alert { display:grid; grid-template-columns:36px minmax(0, 1fr); gap:10px; align-items:start; padding:11px 12px; border-radius:18px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); }
+.alert .ai { width:36px; height:36px; border-radius:50%; display:grid; place-items:center; font-size:17px; background:rgba(255,255,255,.14); }
+.alert b { display:block; font-size:14px; } .alert p { margin:2px 0 0; font-size:12.5px; color:var(--soft); }
+.alert.okk { opacity:.75; }
+.cnt { display:inline-grid; place-items:center; min-width:24px; height:24px; padding:0 7px; border-radius:999px; background:rgba(255,181,71,.25); color:#FFE0A8; font:800 12px var(--fb); }
+/* חשבון הדגמה */
+.demo-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-top:10px; }
+.field { padding:10px 12px; border-radius:16px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); display:grid; gap:4px; min-width:0; }
+.field span { font-size:12px; color:var(--soft); }
+.field code { background:none; padding:0; font:700 15px ui-monospace, Consolas, monospace; overflow-wrap:anywhere; }
+.row-btns { display:flex; gap:6px; flex-wrap:wrap; }
+.btn.sm { padding:4px 12px; font-size:12.5px; }
+/* מתנות + התוסף */
+.form-row { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
+.form-row label { display:grid; gap:4px; font-size:12.5px; color:var(--soft); }
+.form-row input, .form-row select { min-width:200px; background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:8px 14px; color:var(--ink); }
+.st { display:inline-block; padding:1px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+.st.active, .st.life, .st.new { background:rgba(91,227,163,.22); color:#B8FFD9; } .st.waiting, .st.old { background:rgba(255,181,71,.24); color:#FFE0A8; }
+.st.expired, .st.revoked, .st.none { background:rgba(255,255,255,.1); color:var(--faint); }
+.minis { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
 .side { position:sticky; top:20px; z-index:40; align-self:start; margin:20px 0 0; margin-inline-start:14px; width:58px; display:flex; flex-direction:column; align-items:center; gap:6px; padding:6px; border-radius:40px; }
 .side b { display:none; }
 .side a { position:relative; z-index:1; width:46px; height:46px; border-radius:50%; display:grid; place-items:center; color:var(--ink); text-decoration:none; font-size:19px; transition:background .25s; }
@@ -119,8 +161,9 @@ code { background:rgba(255,255,255,.1); padding:1px 5px; border-radius:6px; }
 .side a:focus-visible, .ucell:focus-visible, button:focus-visible, summary:focus-visible { outline:2px solid #fff; outline-offset:2px; }
 @media (max-width:760px) {
   .shell { grid-template-columns:1fr; align-content:start; }
-  .side { position:sticky; top:8px; flex-direction:row; width:auto; justify-self:center; margin:12px 16px 0; padding:4px; }
-  .side a { width:auto; height:40px; border-radius:999px; padding:0 14px; display:flex; gap:6px; align-items:center; font-size:15px; }
+  .side { position:sticky; top:8px; flex-direction:row; flex-wrap:wrap; justify-content:center; width:auto; max-width:calc(100% - 24px); justify-self:center; margin:12px 12px 0; padding:4px; border-radius:26px; }
+  .side a { width:auto; height:38px; border-radius:999px; padding:0 10px; display:flex; gap:5px; align-items:center; font-size:13px; }
+  .side a .ic { width:17px; height:17px; }
   .side a .lb { position:static; transform:none; opacity:1; background:none; box-shadow:none; padding:0; color:inherit; }
   .filters { position:static; }
 }
@@ -154,8 +197,15 @@ code { background:rgba(255,255,255,.1); padding:1px 5px; border-radius:6px; }
   </svg><div class="mull"></div><div class="vig"></div>
 </div>
 <div class="shell"><nav class="side lg" id="side" aria-label="דפי הדאשבורד" hidden><b>Clearly</b>
-  <a href="#main" data-page="main"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lb">ראשי</span></a><a href="#users" data-page="users"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 100-6M22 21c0-3-2-5-4.5-5.6"/></svg><span class="lb">טבלת משתמשים</span></a></nav>
-<div class="wrap" id="app"><p class="muted">טוען…</p></div></div>
+  <a href="#main" data-page="main"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lb">ראשי</span></a><a href="#users" data-page="users"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 100-6M22 21c0-3-2-5-4.5-5.6"/></svg><span class="lb">טבלת משתמשים</span></a><a href="#gifts" data-page="gifts"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8h16v-8M2 7h20v5H2zM12 7v13M12 7c-1.5-3-5-3-5-1s3 1 5 1c2 0 5 1 5-1s-3.5-2-5 1"/></svg><span class="lb">מתנות</span></a><a href="#ext" data-page="ext"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4a2 2 0 114 0v2h3v5h-2a2 2 0 100 4h2v5h-5v-2a2 2 0 10-4 0v2H5v-5h2a2 2 0 100-4H5V6h5V4z"/></svg><span class="lb">התוסף</span></a></nav>
+<div class="col">
+  <header class="topbar" id="topbar">
+    <div class="tb-side"><span class="avatar" id="meAv" aria-hidden="true">ג</span><a class="lg round" href="#main" id="bell" aria-label="דורש תשומת לב"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg><i class="bdot" id="bellN" hidden></i></a></div>
+    <nav class="lg topnav" id="topnav" aria-label="דפי הדאשבורד"><a href="#main" data-page="main"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>ראשי</a><a href="#users" data-page="users"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 100-6M22 21c0-3-2-5-4.5-5.6"/></svg>טבלת משתמשים</a><a href="#gifts" data-page="gifts"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8h16v-8M2 7h20v5H2zM12 7v13M12 7c-1.5-3-5-3-5-1s3 1 5 1c2 0 5 1 5-1s-3.5-2-5 1"/></svg>מתנות</a><a href="#ext" data-page="ext"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4a2 2 0 114 0v2h3v5h-2a2 2 0 100 4h2v5h-5v-2a2 2 0 10-4 0v2H5v-5h2a2 2 0 100-4H5V6h5V4z"/></svg>התוסף</a></nav>
+    <div class="tb-side end"><span class="chip-ok" title="נכנסת עם קוד מהטלפון">🔐 מאומת</span><button class="link small" type="button" id="logout">יציאה</button></div>
+  </header>
+  <div class="wrap" id="app"><p class="muted">טוען…</p></div>
+</div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="tip" id="tip" hidden></div>
 <script type="module">
@@ -290,6 +340,53 @@ function bars(list, nameOf, id, max = 10) {
 const heat = (p) => `background:rgba(91,120,255,${(p / 100 * 0.9).toFixed(2)});color:${p > 45 ? "#fff" : "inherit"}`;
 const delta = (a, b) => (b ? `<span class="d ${a >= b ? "up" : "down"}">${a >= b ? "▲" : "▼"} ${Math.abs(a - b)} מול לפני</span>` : "");
 
+// ---------- נתונים נוספים: התוסף, חשבון ההדגמה (נטענים ברקע; אם ה-SQL עוד לא רץ – פשוט לא מוצגים) ----------
+const EXTRA = { ext: null, latest: null, demo: null, demoErr: "", showPw: false };
+const rpc = async (name, args) => {
+  if (window.DASH_DEMO) { const v = window.DASH_RPC?.[name]; return v instanceof Error ? { data: null, error: v } : { data: v ?? null, error: v === undefined ? { message: "not_in_demo" } : null }; }
+  return sb.rpc(name, args);
+};
+const verNum = (v) => String(v || "0").split(".").map((x) => x.padStart(4, "0")).join(".");
+const sqlMissing = (m) => /does not exist|schema cache|not_in_demo/.test(m || "");
+async function loadExtras() {
+  const [ext, demo, latest] = await Promise.all([
+    rpc("admin_ext_status"), rpc("admin_demo_info"),
+    window.DASH_DEMO ? Promise.resolve(window.DASH_RPC?._latest || null) : fetch("../extension/latest.json?x=" + Date.now(), { cache: "no-store" }).then((r) => r.json()).catch(() => null),
+  ]);
+  EXTRA.ext = !ext.error && Array.isArray(ext.data) ? ext.data : null; EXTRA.latest = typeof latest?.version === "string" ? latest.version : null;
+  EXTRA.demo = !demo.error && demo.data?.email ? demo.data : null; EXTRA.demoErr = demo.error ? (sqlMissing(demo.error.message) ? "sql" : demo.error.message) : "";
+}
+// "דורש תשומת לב": תוסף ישן, נרשמו ולא חיברו מודל, נעלמו, ממתינים לאישור
+function attention(c) {
+  const T = today(), names = (l) => l.slice(0, 3).map((p) => esc(p.name)).join(", ") + (l.length > 3 ? ` ועוד ${l.length - 3}` : "");
+  const out = [];
+  if (EXTRA.ext && EXTRA.latest) {
+    const old = EXTRA.ext.filter((u) => u.version && verNum(u.version) < verNum(EXTRA.latest));
+    out.push(old.length ? { ic: "🧩", t: `${old.length} עם תוסף ישן`, d: names(old) + ` · האחרונה ${EXTRA.latest}`, n: old.length, href: "#ext" } : { ic: "✅", t: "כולם על התוסף האחרון", d: `גרסה ${EXTRA.latest}`, ok: 1 });
+  }
+  const noMoodle = c.all.filter((p) => p.joined >= addD(T, -6) && !p.moodle && p.access !== "waitlist");
+  out.push(noMoodle.length ? { ic: "🔌", t: `${noMoodle.length} נרשמו השבוע ולא חיברו מודל`, d: names(noMoodle), n: noMoodle.length } : { ic: "✅", t: "כל מי שנרשם השבוע חיבר מודל", d: "", ok: 1 });
+  const gone = c.rows.filter((p) => p.days >= 2 && p.last && p.last < addD(T, -14));
+  out.push(gone.length ? { ic: "👻", t: `${gone.length} לא נכנסו 14 יום`, d: names(gone.sort((a, b) => (a.last < b.last ? 1 : -1))), n: gone.length } : { ic: "✅", t: "אין משתמשים שנעלמו", d: "כל מי שהיה פעיל נכנס בשבועיים האחרונים", ok: 1 });
+  const wait = c.all.filter((p) => p.access === "waitlist");
+  out.push(wait.length ? { ic: "⏳", t: `${wait.length} מחכים לאישור`, d: names(wait) + " · מאשרים בדף הניהול באפליקציה", n: wait.length } : { ic: "✅", t: "אין נרשמים שמחכים", d: "", ok: 1 });
+  return out;
+}
+function demoCard() {
+  const d = EXTRA.demo;
+  if (!d) return `<section class="card" id="demo"><h2>🎭 חשבון הדגמה</h2><p class="note">${EXTRA.demoErr === "sql" || !EXTRA.demoErr ? "עוד לא הופעל – צריך להריץ ב-Supabase את קובץ ה-SQL של 29.11 (חשבון הדגמה, מתנות ותוסף)." : esc(EXTRA.demoErr)}</p></section>`;
+  const when = (v) => (v ? new Date(v).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "עוד לא");
+  return `<section class="card" id="demo"><div class="head"><h2>🎭 חשבון הדגמה – ${esc(d.name || "בן כהן")}</h2><button class="btn sm" type="button" id="demoRefresh">🔄 העתקת החומר שלי עכשיו</button></div>
+    <p class="note" style="margin-top:2px">להראות את Clearly לסטודנטים ולמוסדות. מוסתר מכולם, לא משנה כלום בשרת, וכל מה שעושים בו נשאר רק במכשיר.</p>
+    <div class="demo-grid">
+      <div class="field"><span>מייל</span><code dir="ltr">${esc(d.email)}</code><div class="row-btns"><button class="btn sm" type="button" data-copy="${esc(d.email)}">העתקה</button></div></div>
+      <div class="field"><span>סיסמה</span><code dir="ltr" id="demoPw">${EXTRA.showPw ? esc(d.password) : "••••••••••••"}</code><div class="row-btns"><button class="btn sm" type="button" id="demoShow">${EXTRA.showPw ? "הסתרה" : "הצגה"}</button><button class="btn sm" type="button" data-copy="${esc(d.password)}">העתקה</button></div></div>
+      <div class="field"><span>החומר</span><b>${d.summaries} סיכומים · ${d.courses} קורסים</b><span>הועתק לאחרונה: ${when(d.refreshed_at)} · מתעדכן לבד כל יום ראשון</span></div>
+      <div class="field"><span>כניסה אחרונה לחשבון</span><b>${when(d.last_login)}</b><span><a class="link" href="../?app=1" target="_blank" rel="noopener">פתיחת האפליקציה</a></span></div>
+    </div></section>`;
+}
+const copyTxt = async (t) => { try { await navigator.clipboard.writeText(t); toast("הועתק ✓"); } catch { toast("לא הצלחתי להעתיק", true); } };
+
 // ---------- ציור ----------
 let MY_NAME = "";
 const greet = () => { const h = +new Date().toLocaleString("en-US", { timeZone: "Asia/Jerusalem", hour: "numeric", hourCycle: "h23" }); const g = h < 5 ? "לילה טוב" : h < 12 ? "בוקר טוב" : h < 17 ? "צהריים טובים" : h < 21 ? "ערב טוב" : "לילה טוב"; return esc(MY_NAME ? `${g}, ${MY_NAME}` : g); };
@@ -301,6 +398,7 @@ function render() {
   const sortRows = [...c.rows].filter((p) => !st.q || (p.name + " " + p.username + " " + p.uni).toLowerCase().includes(st.q.toLowerCase())).sort((a, b) => { const [k, dir] = st.sort; const va = a[k] ?? "", vb = b[k] ?? ""; return (va > vb ? 1 : va < vb ? -1 : 0) * dir; });
   const th = (k, t) => `<th data-k="${k}">${t}${st.sort[0] === k ? (st.sort[1] > 0 ? " ▲" : " ▼") : ""}</th>`;
   const exN = st.excluded.size, filtered = st.onlyMoodle || st.unis.size || exN;
+  const AT = attention(c); const nAt = AT.filter((a) => !a.ok).length; $("#bellN").hidden = !nAt; $("#bellN").textContent = nAt;
   app.innerHTML = `
     <div class="head"><div><h1><span class="over">Clearly · דאשבורד</span>${greet()}</h1><p class="muted small" style="margin:2px 0 0">עודכן ${new Date(RAW.generated_at).toLocaleString("he-IL")} · בלי מנהלים ובלי חשבון הבדיקה</p></div>
       <div style="display:flex;gap:8px"><button class="btn" id="csv" type="button">⬇ ייצוא משתמשים (CSV)</button><button class="btn pri" id="refresh" type="button">רענון</button></div></div>
@@ -321,7 +419,9 @@ function render() {
       <div class="card kpi"><b>${K.moodle}</b><span>חיברו מודל (${pct(K.moodle, K.users)}%)</span></div>
       <div class="card kpi"><b>${K.sums}</b><span>סיכומים במערכת</span></div>
     </div>
-    <section class="card"><h2>פעילים בכל יום</h2>${dailyChart(c.daily)}</section>
+    <div class="g21"><section class="card"><h2>פעילים בכל יום</h2>${dailyChart(c.daily)}</section>
+      <section class="card" id="attn"><div class="head"><h2>דורש תשומת לב</h2>${(() => { const n = AT.filter((a) => !a.ok).length; return n ? `<span class="cnt">${n}</span>` : ""; })()}</div>
+        <div class="alerts">${AT.map((a) => `<div class="alert${a.ok ? " okk" : ""}"><span class="ai" aria-hidden="true">${a.ic}</span><div><b>${a.href ? `<a class="link" href="${a.href}" style="color:inherit">${a.t}</a>` : a.t}</b>${a.d ? `<p>${a.d}</p>` : ""}</div></div>`).join("")}</div></section></div>
     <div class="g2">
       <section class="card"><h2>חזרה למוצר (Retention)</h2><p class="note" style="margin-top:2px">${st.days ? `על ${c.cohort.length} שנרשמו בתקופה` : "על כל הנרשמים"} · נספרים רק מי שהחלון שלהם כבר נגמר</p>
         <div class="ret">${r(R.d1, "D1", "חזרו יום אחרי ההרשמה")}${r(R.d7, "D7", "חזרו בימים 7–13")}${r(R.d30, "D30", "חזרו בימים 30–59")}</div>
@@ -343,6 +443,7 @@ function render() {
       <section class="card"><h2>פעולות</h2>${bars(c.actions, (n) => ACTION[n] || n, "actions")}</section>
       <section class="card"><h2>AI</h2>${bars(c.aiList, (n) => AI[n] || n, "ai")}<p class="note">מ-23.11.2026 כל נתוני השימוש נשמרים כל עוד החשבון קיים. לפני כן נשמרו מסכים ופעולות 90 יום ו-AI 30 יום, ולכן חסרים נתונים ישנים יותר.</p></section>
     </div>
+    ${demoCard()}
     <section class="card" id="people"><div class="head"><h2>המשתמשים</h2><input type="search" id="q" placeholder="חיפוש שם / מוסד" value="${esc(st.q)}" aria-label="חיפוש משתמשים"></div>
       <p class="note">הסרת ✓ מוציאה את המשתמש מכל הדאשבורד (נשמר בדפדפן הזה). לחיצה על כותרת – מיון.</p>
       <div class="scroll"><table><thead><tr><th>בחשבון</th>${th("name", "שם")}${th("uni", "מוסד")}${th("joined", "נרשם/ה")}${th("last", "נראה/תה לאחרונה")}${th("days", "ימים פעילים")}${th("a7", "ב-7 ימים")}${th("events", "פעולות")}${th("sums", "סיכומים")}${th("moodle", "מודל")}</tr></thead><tbody>
@@ -368,6 +469,9 @@ function render() {
     const lines = [head, ...sortRows.map((p) => [p.name, p.username, p.uni, p.joined, p.last, p.days, p.a7, p.events, p.sums, p.moodle ? "כן" : "לא", p.in ? "כן" : "לא"])].map((r) => r.map((v) => { let t = String(v ?? ""); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; }).join(","));
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], { type: "text/csv" })); a.download = `clearly-users-${today()}.csv`; a.click();
   };
+  $("#demoShow") && ($("#demoShow").onclick = () => { EXTRA.showPw = !EXTRA.showPw; render(); });
+  app.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => copyTxt(b.dataset.copy)));
+  $("#demoRefresh") && ($("#demoRefresh").onclick = async (e) => { e.target.disabled = true; e.target.textContent = "מעתיק…"; const { data, error } = await rpc("admin_demo_refresh"); if (error) toast(hebErr(error.message), true); else { toast(`הועתקו ${data.summaries} סיכומים ✓`); await loadExtras(); } render(); });
   bindTips(app);
 }
 
@@ -378,7 +482,7 @@ const COLS = [
   { k: "username", t: "שם משתמש", ed: "text", ltr: 1, lock: (u) => u.is_admin && "שם המשתמש של חשבון מנהל נעול (חשבון הבדיקה מזוהה לפיו)" },
   { k: "first", t: "שם פרטי", sub: "מתוך השם המלא", get: (u) => String(u.full_name || "").trim().split(/\s+/)[0] || "" },
   { k: "full_name", t: "שם מלא", ed: "text" },
-  { k: "email", t: "מייל מקורי", sub: "מייל ההתחברות – רק לקריאה", ltr: 1 },
+  { k: "email", t: "מייל מקורי", sub: "מייל ההתחברות – שינוי כאן משנה גם את הכניסה", ed: "text", ltr: 1, lock: (u) => u.is_admin && "המייל של חשבון מנהל נעול (משנים אותו רק ב-Supabase)" },
   { k: "uni_email", t: "מייל אוניברסיטאי", ed: "text", ltr: 1 },
   { k: "uni", t: "מוסד", ed: "text" },
   { k: "degree", t: "תואר", ed: "text" },
@@ -392,7 +496,7 @@ const COLS = [
   { k: "ig", t: "אינסטגרם", ed: "text", ltr: 1 },
   { k: "li", t: "לינקדאין", ed: "text", ltr: 1 },
   { k: "solution", t: "Solution", ed: "text", ltr: 1 },
-  { k: "courses", t: "קורסים", sub: "רק לקריאה", get: (u) => (u.courses || []).length || "", tip: (u) => (u.courses || []).join(" · ") },
+  { k: "courses", t: "קורסים", sub: "מופרדים בפסיק", ed: "text", get: (u) => (Array.isArray(u.courses) ? u.courses.join(", ") : u.courses || ""), tip: (u) => (Array.isArray(u.courses) ? u.courses.join(" · ") : u.courses || "") },
   { k: "has_avatar", t: "תמונה", show: (v) => (v ? "יש" : "") },
   { k: "is_admin", t: "מנהל/ת", show: (v) => (v ? "✓ מנהל/ת" : "") },
   { k: "terms_version", t: "גרסת תנאים", sub: "תיעוד ההסכמה – רק לקריאה", ltr: 1 },
@@ -403,7 +507,7 @@ const COLS = [
 const fmtDate = (v, time) => { if (!v) return ""; const d = new Date(String(v).length === 10 ? v + "T12:00:00Z" : v); return isNaN(d) ? String(v) : d.toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", year: "2-digit", ...(time ? { hour: "2-digit", minute: "2-digit" } : {}) }); };
 const val = (u, c) => (c.get ? c.get(u) : u[c.k]);
 const shown = (u, c) => { const v = val(u, c); if (v === null || v === undefined || v === "") return ""; if (c.show) return c.show(v); if (c.ed === "bool") return v ? "כן" : "לא"; if (c.opts) return c.opts[v] ?? String(v); return String(v); };
-const ERR = [[/mfa_required/, "צריך קוד מהטלפון – מתחברים מחדש"], [/forbidden/, "הדף הזה פתוח רק למנהלים"], [/username_key/, "שם המשתמש הזה כבר תפוס"], [/uni_email_key/, "המייל האוניברסיטאי הזה כבר שייך למשתמש אחר"], [/duplicate key/, "הערך הזה כבר קיים אצל משתמש אחר"], [/admin_username_locked/, "שם המשתמש של חשבון מנהל נעול"], [/username_not_reserved/, "שם המשתמש הזה שמור למערכת"], [/username_check/, "שם משתמש: 3–20 תווים – אותיות באנגלית קטנות, מספרים, _ ונקודה"],
+const ERR = [[/mfa_required/, "צריך קוד מהטלפון – מתחברים מחדש"], [/email_taken/, "המייל הזה כבר שייך לחשבון אחר"], [/bad_email/, "המייל לא תקין"], [/admin_email_locked/, "המייל של חשבון מנהל נעול"], [/forbidden/, "הדף הזה פתוח רק למנהלים"], [/username_key/, "שם המשתמש הזה כבר תפוס"], [/uni_email_key/, "המייל האוניברסיטאי הזה כבר שייך למשתמש אחר"], [/duplicate key/, "הערך הזה כבר קיים אצל משתמש אחר"], [/admin_username_locked/, "שם המשתמש של חשבון מנהל נעול"], [/username_not_reserved/, "שם המשתמש הזה שמור למערכת"], [/username_check/, "שם משתמש: 3–20 תווים – אותיות באנגלית קטנות, מספרים, _ ונקודה"],
   [/uni_email_check/, "מייל אוניברסיטאי צריך להיגמר ב-ac.il"], [/full_name_check/, "שם מלא: בין 1 ל-60 תווים (אי אפשר להשאיר ריק)"], [/ig_check/, "קישור אינסטגרם צריך להתחיל ב-https://instagram.com"], [/li_check/, "קישור לינקדאין צריך להתחיל ב-https://linkedin.com"],
   [/bio_check/, "על עצמי: עד 300 תווים"], [/degree_check/, "תואר: עד 80 תווים"], [/uni_check/, "מוסד: עד 60 תווים"], [/study_year_check/, "שנת לימודים: 1 עד 6"], [/terms_version_check/, "גרסת תנאים: עד 20 תווים"],
   [/type date|date\/time/, "תאריך לא תקין"], [/column_not_editable/, "את העמודה הזו אי אפשר לשנות מכאן"], [/no_such_user/, "המשתמש לא נמצא (אולי נמחק)"], [/admin_set_profile|admin_users|does not exist|schema cache/, "צריך קודם להריץ את קובץ ה-SQL של טבלת המשתמשים ב-Supabase"]];
@@ -436,7 +540,7 @@ function renderUsers() {
     <div class="utable" role="region" aria-label="טבלת המשתמשים" tabindex="0"><table><thead><tr>${cols.map((c, i) => `<th scope="col" class="${i ? "" : "sticky"}">${esc(c.t)}${c.sub ? `<small>${esc(c.sub)}</small>` : ""}</th>`).join("")}</tr></thead><tbody>
       ${rows.map((u) => `<tr data-row="${esc(u.id)}">${cols.map((c, i) => `<td class="${i ? "" : "sticky"}" data-k="${c.k}">${cellHtml(u, c)}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${cols.length}" class="muted">לא נמצאו משתמשים</td></tr>`}
     </tbody></table></div>
-    <p class="note">הכותרות בעברית; מה שהמשתמשים כתבו מוצג כמו שהוא. המייל המקורי, התאריכים והקורסים – רק לקריאה. כל שינוי נשמר מיד בשרת ונרשם ביומן השינויים.</p>`;
+    <p class="note">הכותרות בעברית; מה שהמשתמשים כתבו מוצג כמו שהוא. המייל המקורי משנה גם את הכניסה (הסיסמה נשארת). רק לקריאה: תאריכים, תיעוד ההסכמה לתנאים והרשאות מנהל. כל שינוי נשמר מיד בשרת ונרשם ביומן השינויים.</p>`;
   const uq = $("#uq"); uq.oninput = () => { ust.q = uq.value; renderUsers(); const n = $("#uq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
   $("#urefresh").onclick = loadUsers;
   app.querySelectorAll("[data-col]").forEach((b) => (b.onchange = () => { b.checked ? ust.hide.delete(b.dataset.col) : ust.hide.add(b.dataset.col); if (ust.hide.size >= COLS.length) ust.hide.delete("username"); ls.set("uhide", [...ust.hide]); renderUsers(); app.querySelector(".colpick").open = true; }));
@@ -445,7 +549,7 @@ function renderUsers() {
 }
 function editCell(btn) {
   const td = btn.parentElement, id = btn.dataset.id, c = COLS.find((x) => x.k === btn.dataset.k), u = USERS.find((x) => x.id === id);
-  const cur = u[c.k] ?? "";
+  const cur = Array.isArray(u[c.k]) ? u[c.k].join(", ") : u[c.k] ?? "";
   let field;
   if (c.ed === "sel") field = `<select aria-label="${esc(c.t)}">${Object.entries(c.opts).map(([v, t]) => `<option value="${esc(v)}" ${String(cur) === v ? "selected" : ""}>${esc(t || "ריק")}</option>`).join("")}</select>`;
   else if (c.ed === "bool") field = `<select aria-label="${esc(c.t)}"><option value="true" ${cur ? "selected" : ""}>כן</option><option value="false" ${cur ? "" : "selected"}>לא</option></select>`;
@@ -461,8 +565,10 @@ function editCell(btn) {
     f.disabled = true;
     const { data, error } = window.DASH_USERS_DEMO ? { data: { ...u, [c.k]: c.ed === "bool" ? v === "true" : v || (c.ed === "text" ? "" : null) } } : await sb.rpc("admin_set_profile", { p_id: id, p_col: c.k, p_val: v });
     // שגיאה: ההודעה מוצגת, התיבה נשארת פתוחה לתיקון. יציאה מהתא בלי לשנות = ביטול (לא שולחים שוב את אותו ערך)
-    if (error) { toast(hebErr(error.message), true); failed = v; done = false; f.disabled = false; f.focus(); return; }
+    if (error) { toast(/column_not_editable/.test(error.message) && (c.k === "email" || c.k === "courses") ? "כדי לערוך מייל וקורסים צריך קודם להריץ ב-Supabase את קובץ ה-SQL של 29.11" : hebErr(error.message), true); failed = v; done = false; f.disabled = false; f.focus(); return; }
     for (const k of Object.keys(u)) if (data && k in data) u[k] = data[k];
+    // השרת לא החזיר את העמודה (למשל מייל ההתחברות) – מציגים את מה שנשמר
+    if (!data || !(c.k in data)) u[c.k] = c.k === "email" ? v.trim().toLowerCase() : c.k === "courses" ? v.split(/\s*[,\n]\s*/).filter(Boolean) : v;
     back().focus(); td.classList.remove("saved"); void td.offsetWidth; td.classList.add("saved"); toast("נשמר ✓");
   };
   f.onkeydown = (e) => { if (e.key === "Escape") { done = true; back().focus(); } else if (e.key === "Enter") { e.preventDefault(); commit(); } };
@@ -471,23 +577,81 @@ function editCell(btn) {
 }
 
 // ---------- ניווט בין הדפים (תפריט הצד) ----------
+const TITLES = { main: "דאשבורד", users: "טבלת משתמשים", gifts: "מתנות", ext: "התוסף" };
 function route() {
-  const page = location.hash === "#users" ? "users" : "main";
-  document.querySelectorAll("#side a").forEach((a) => (a.dataset.page === page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
-  document.title = page === "users" ? "Clearly · טבלת משתמשים" : "Clearly · דאשבורד";
-  if (page === "users") loadUsers(); else load();
+  const h = location.hash.slice(1), page = TITLES[h] ? h : "main";
+  document.querySelectorAll("#side a, #topnav a").forEach((a) => (a.dataset.page === page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  document.title = "Clearly · " + TITLES[page];
+  if (page === "users") loadUsers(); else if (page === "gifts") loadGifts(); else if (page === "ext") loadExt(); else load();
+}
+// ---------- 🎁 מתנות: מתנה לחבר לפי מייל (חודשיים / לכל החיים, המסלול הרגיל) ----------
+const GIFT_ST = { active: "פעילה", life: "לכל החיים", waiting: "מחכה שיירשם", expired: "נגמרה", revoked: "בוטלה" };
+const GIFT_KIND = { "2m": "חודשיים", life: "לכל החיים" };
+async function loadGifts() {
+  app.innerHTML = '<p class="muted">טוען…</p>';
+  const { data: raw, error } = await rpc("admin_gifts"); const data = Array.isArray(raw) ? raw : [];
+  if (error && /mfa_required/.test(error.message)) return mfaRequired();
+  const fmt = (v) => (v ? new Date(v).toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem" }) : "–");
+  app.innerHTML = `<div class="head"><div><h1><span class="over">Clearly · דאשבורד</span>🎁 מתנות</h1><p class="muted small" style="margin:2px 0 0">מתנה לחבר לפי המייל שלו: חודשיים (מהרגע שיש לו חשבון) או לכל החיים. רק המסלול הרגיל, בלי Plus.</p></div></div>
+    ${error ? `<section class="card"><p class="err">${sqlMissing(error.message) ? "צריך קודם להריץ ב-Supabase את קובץ ה-SQL של 29.11 (חשבון הדגמה, מתנות ותוסף)." : esc(hebErr(error.message))}</p></section>` : `
+    <section class="card"><h2>מתנה חדשה</h2>
+      <form class="form-row" id="gf" style="margin-top:10px">
+        <label>המייל של החבר<input type="email" id="gEmail" required dir="ltr" placeholder="friend@gmail.com" autocomplete="off"></label>
+        <label>מה מקבלים<select id="gKind"><option value="2m">חודשיים</option><option value="life">לכל החיים</option></select></label>
+        <label>הערה (לא חובה)<input id="gNote" maxlength="200" placeholder="למשל: חבר מהכיתה"></label>
+        <button class="btn pri" type="submit">🎁 לתת מתנה</button>
+      </form>
+      <p class="note">המייל צריך להיות המייל שאיתו החבר נרשם (או יירשם) ל-Clearly. כשיעלו המנויים, מי שיש לו מתנה פעילה לא ישלם.</p></section>
+    <section class="card"><h2>המתנות שנתתי (${data.length})</h2>
+      <div class="scroll"><table><thead><tr><th>מייל</th><th>חשבון</th><th>מה</th><th>מצב</th><th>עד</th><th>ניתנה</th><th>הערה</th><th></th></tr></thead><tbody>
+      ${data.map((g) => `<tr><td dir="ltr" style="text-align:right">${esc(g.email)}</td><td>${g.has_account ? esc(g.name || "יש") : '<span class="muted">עוד אין</span>'}</td><td>${GIFT_KIND[g.kind]}</td><td><span class="st ${g.status}">${GIFT_ST[g.status]}</span></td><td>${g.kind === "life" ? "∞" : fmt(g.ends)}</td><td>${fmt(g.created_at)}</td><td>${esc(g.note || "")}</td><td>${g.status === "revoked" || g.status === "expired" ? "" : `<button class="link small" type="button" data-revoke="${g.id}">ביטול</button>`}</td></tr>`).join("") || '<tr><td colspan="8" class="muted">עוד לא נתת מתנות</td></tr>'}
+      </tbody></table></div></section>`}`;
+  const f = $("#gf");
+  f && (f.onsubmit = async (e) => {
+    e.preventDefault(); const b = f.querySelector("button"); b.disabled = true;
+    const { error: ge } = await rpc("admin_gift_add", { p_email: $("#gEmail").value.trim(), p_kind: $("#gKind").value, p_note: $("#gNote").value.trim() || null });
+    b.disabled = false;
+    if (ge) return toast(/gift_exists/.test(ge.message) ? "כבר יש מתנה פעילה למייל הזה" : /check constraint|email/.test(ge.message) ? "המייל לא תקין" : hebErr(ge.message), true);
+    toast("המתנה נרשמה 🎁"); loadGifts();
+  });
+  app.querySelectorAll("[data-revoke]").forEach((b) => (b.onclick = async () => {
+    if (!confirm("לבטל את המתנה הזו?")) return;
+    const { error: re } = await rpc("admin_gift_revoke", { p_id: +b.dataset.revoke }); if (re) return toast(hebErr(re.message), true);
+    toast("בוטלה"); loadGifts();
+  }));
+}
+// ---------- 🧩 התוסף: מי על איזו גרסה ----------
+async function loadExt() {
+  app.innerHTML = '<p class="muted">טוען…</p>';
+  await loadExtras();
+  const L = EXTRA.latest, list = EXTRA.ext;
+  const ago = (v) => { if (!v) return "–"; const d = Math.round((Date.now() - new Date(v)) / 864e5); return d <= 0 ? "היום" : d === 1 ? "אתמול" : `לפני ${d} ימים`; };
+  const stOf = (u) => (!u.version ? ["none", "לא דיווח"] : verNum(u.version) < verNum(L) ? ["old", "ישנה"] : ["new", "מעודכנת"]);
+  const n = list ? { all: list.length, nw: list.filter((u) => stOf(u)[0] === "new").length, old: list.filter((u) => stOf(u)[0] === "old").length, none: list.filter((u) => !u.version).length, store: list.filter((u) => u.store_seen && Date.now() - new Date(u.store_seen) < 14 * 864e5).length } : null;
+  app.innerHTML = `<div class="head"><div><h1><span class="over">Clearly · דאשבורד</span>🧩 התוסף</h1><p class="muted small" style="margin:2px 0 0">הגרסה האחרונה באתר: <b dir="ltr">${esc(L || "?")}</b> · התוסף מדווח את הגרסה שלו בכל סנכרון</p></div></div>
+    ${!list ? '<section class="card"><p class="err">צריך קודם להריץ ב-Supabase את קובץ ה-SQL של 29.11 (חשבון הדגמה, מתנות ותוסף).</p></section>' : `
+    <div class="minis">
+      <div class="card kpi"><b>${n.nw}</b><span>על הגרסה האחרונה</span></div>
+      <div class="card kpi"><b>${n.old}</b><span>עם גרסה ישנה</span></div>
+      <div class="card kpi"><b>${n.none}</b><span>אף פעם לא דיווח</span></div>
+      <div class="card kpi"><b>${n.store}</b><span>מותקן מהחנות של כרום</span></div>
+    </div>
+    <section class="card"><h2>כל המשתמשים המאושרים (${n.all})</h2><div class="scroll"><table><thead><tr><th>שם</th><th>מוסד</th><th>גרסה</th><th>מצב</th><th>סנכרון אחרון</th><th>מהחנות</th><th>קבצים בתור</th><th>מודל</th></tr></thead><tbody>
+      ${list.map((u) => { const [k, t] = stOf(u); return `<tr><td>${esc(u.name)} <span class="muted small" dir="ltr">@${esc(u.username)}</span></td><td>${esc(u.uni || "לא ידוע")}</td><td dir="ltr" style="text-align:right">${esc(u.version || "–")}</td><td><span class="st ${k}">${t}</span></td><td>${ago(u.seen)}</td><td>${u.store_seen ? "כן" : ""}</td><td>${u.remaining || ""}</td><td><span class="pill ${u.moodle ? "on" : "no"}">${u.moodle ? "מחובר" : "לא"}</span></td></tr>`; }).join("") || '<tr><td colspan="8" class="muted">אין</td></tr>'}
+    </tbody></table></div><p class="note">"לא דיווח" = התוסף לא מותקן, או גרסה ישנה מאוד שעוד לא שלחה את הגרסה שלה.</p></section>`}`;
 }
 addEventListener("hashchange", () => { if (!$("#side").hidden) route(); });
 
 // ---------- טעינה וכניסה ----------
 let sb;
 async function load() {
-  if (window.DASH_DEMO) { RAW = window.DASH_DEMO; return render(); }   // תצוגה מקומית בלבד
+  if (window.DASH_DEMO) { RAW = window.DASH_DEMO; render(); await loadExtras(); return render(); }   // תצוגה מקומית בלבד
   app.querySelector(".kpis") || (app.innerHTML = '<p class="muted">טוען…</p>');
   const { data, error } = await sb.rpc("admin_dashboard", { p_days: 365 });
   if (error && /mfa_required/.test(error.message)) return mfaRequired();   // השרת דורש קוד מהטלפון
   if (error) { app.innerHTML = `<div class="login card"><h1>אין גישה</h1><p class="err">${/forbidden/.test(error.message) ? "הדף הזה פתוח רק למנהלים של Clearly." : esc(error.message)}</p><button class="btn" id="out" type="button">יציאה</button></div>`; $("#out").onclick = async () => { await sb.auth.signOut(); start(); }; return; }
   RAW = data; render();
+  await loadExtras(); if (!location.hash || location.hash === "#main") render();
 }
 function loginForm() {
   app.innerHTML = `<form class="login card" id="lf"><h1>Clearly · דאשבורד</h1><p class="muted small">כניסה למנהלים בלבד.</p>
@@ -572,10 +736,12 @@ async function start() {
   // חשבון הבדיקה (smtptest) מנהל, אבל הדאשבורד חסום לו בשרת – לא מגדירים לו קוד
   const { data: me } = isAdmin ? await sb.from("profiles").select("username, full_name").eq("id", session.user.id).maybeSingle() : { data: null };
   if (!isAdmin || me?.username === "smtptest") { $("#side").hidden = true; app.innerHTML = `<div class="login card"><h1>אין גישה</h1><p class="err">הדף הזה פתוח רק למנהלים של Clearly.</p><button class="btn" id="out" type="button">יציאה</button></div>`; $("#out").onclick = async () => { await sb.auth.signOut(); start(); }; return; }
-  MY_NAME = String(me?.full_name || "").trim().split(/\s+/)[0] || "";
+  MY_NAME = String(me?.full_name || "").trim().split(/\s+/)[0] || ""; $("#meAv").textContent = (MY_NAME || "?")[0];
   if (!(await mfaGate())) return;   // קוד מהטלפון (פעם ראשונה במכשיר)
   $("#side").hidden = false; route();
 }
+$("#bell").onclick = (e) => { e.preventDefault(); const go = () => $("#attn")?.scrollIntoView({ behavior: "smooth", block: "center" }); if (location.hash && location.hash !== "#main") { location.hash = "#main"; setTimeout(go, 1200); } else go(); };
+$("#logout").onclick = async () => { if (window.DASH_DEMO) return; await sb.auth.signOut(); location.hash = ""; start(); };
 start();
 </script>
 </body>

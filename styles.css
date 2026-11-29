@@ -108,6 +108,7 @@ main {
 .chip.warn { background: color-mix(in srgb, var(--red) 15%, transparent); color: var(--chip-warn); }
 .mark { background: linear-gradient(transparent 55%, var(--marker) 55%, var(--marker) 92%, transparent 92%); color: inherit; }
 .list { display: grid; gap: 10px; }
+.list > * { min-width: 0; }   /* 29.11: שורה עם הודעה ארוכה לא מרחיבה את הדף (התצוגה המקדימה נחתכת ב-…) */
 .item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px; text-decoration: none; color: var(--ink); min-height: 56px; }
 .item:hover { border-color: var(--blue); }
 .item .t { font-weight: 700; }
@@ -520,7 +521,8 @@ mark { background: var(--marker); color: #0F172A; border-radius: 3px; padding: 0
 .snav a[aria-current] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .av { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 17px/1 var(--font-display); }
 .av.big { width: 64px; height: 64px; font-size: 26px; box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--pink); }
-.stories { display: flex; gap: 14px; overflow-x: auto; padding: 6px 2px; }
+.stories { display: flex; gap: 14px; overflow-x: auto; padding: 6px 2px; min-width: 0; max-width: 100%; }
+*:has(> .stories) { min-width: 0; }   /* 29.11: עם הרבה חברים השורה גלשה מהמסך בטלפון – עכשיו נגללת בתוכה */
 .story { display: grid; justify-items: center; gap: 4px; width: 84px; flex: none; text-align: center; color: var(--ink); text-decoration: none; line-height: 1.25; }
 .feed { display: grid; gap: 14px; }
 .post { background: var(--paper); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 8px; min-width: 0; }

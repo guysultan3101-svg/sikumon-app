@@ -2,7 +2,7 @@
 // אף פעם לא שולחים טקסט מהמסך (גם לא aria-label) – כי לפעמים יש בו שם של אדם, קורס או סיכום.
 // שולחים רק: מזהה קבוע של כפתור (id), סוג המסך שהקישור מוביל אליו, או סוג הכפתור (data-…) / המחלקה שלו.
 // הלחיצות נאספות ונשלחות במנות (כל 20 שניות, וכשסוגרים/מחליפים אפליקציה) – לא בקשה על כל לחיצה.
-import { URL_, ANON, token, user } from "./api.js";
+import { URL_, ANON, token, user, isDemo } from "./api.js";
 
 // מסכים קבועים שיש בשם שלהם "-" (כל השאר עם "-" = מסך עם מזהה/שם → נשמר רק הסוג, למשל "sum-*")
 const STATIC = new Set(["social-friends", "friends-list", "messages-req", "quiz-new", "profile-liked", "profile-saved", "exam-focus", "missed-lesson", "settings-ai", "settings-study", "settings-account", "settings-privacy", "settings-access", "legal-terms", "legal-privacy", "legal-access"]);
@@ -31,6 +31,7 @@ export function label(el) {
 let q = [];
 async function flush(keep = false) {
   if (!q.length || !user() || !token()) return;
+  if (isDemo()) { q = []; return; }   // חשבון ההדגמה: לא שולחים פעילות לשרת
   const names = q.splice(0, 50);
   try {
     await fetch(`${URL_}/rest/v1/rpc/track_events`, {

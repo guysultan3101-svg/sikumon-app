@@ -1,6 +1,7 @@
 // חיבור לשרת של Clearly (Supabase): חשבונות, חברים, סיכומים, הודעות, התראות, פיד, משוב.
 // הכתובת והמפתח הציבורי (publishable) אינם סודות – ההרשאות נאכפות בשרת (RLS): כל משתמש רואה רק את מה שמותר לו.
 
+import { makeDemo } from "./demo.js";
 const SDK = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
 export const URL_ = "https://islplhnlvaukixaglxof.supabase.co";
 export const ANON = "sb_publishable_1fDG1GIaFERhcFPiRyx46g_38BIv8HZ";
@@ -19,7 +20,11 @@ export async function init() {
   const { createClient } = await import(SDK);
   sb = createClient(URL_, ANON, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "sikumon-auth" } });
   session = (await sb.auth.getSession()).data.session;
-  sb.auth.onAuthStateChange((e, s) => { session = s; if (!s) me = null; if (e === "PASSWORD_RECOVERY") recovering = true; });
+  sb.auth.onAuthStateChange((e, s) => {
+    session = s; if (!s) me = null; if (e === "PASSWORD_RECOVERY") recovering = true;
+    // יצאו מחשבון ההדגמה (בכל דרך) או שהתחבר משתמש אחר – טוענים מחדש, כדי שאף משתמש אמיתי לא יישאר עם הפונקציות של ההדגמה
+    if (DEMO && s?.user?.id !== demoUid) location.reload();
+  });
   if (session) await loadMe();
   return sb;
 }
@@ -27,7 +32,23 @@ export const client = () => sb;
 export const user = () => session?.user || null;
 export const profile = () => me;
 export const token = () => session?.access_token || "";
-async function loadMe() { const { data } = await sb.rpc("my_profile"); me = data?.[0] || null; return me; }
+async function loadMe() {
+  const { data } = await sb.rpc("my_profile"); me = data?.[0] || null;
+  // חשבון הדגמה ("בן כהן")? – פעם אחת לכל כניסה. אם ה-SQL עוד לא רץ – פשוט לא הדגמה
+  if (DEMO && session?.user?.id !== demoUid) { location.reload(); return new Promise(() => {}); }
+  if (me && demoCheckedFor !== session?.user?.id) { demoCheckedFor = session?.user?.id; try { const { data: d } = await sb.rpc("am_demo"); if (d === true) enterDemo(); } catch { /* */ } }
+  if (me && DEMO) me = { ...me, ...demoProfile };
+  return me;
+}
+// ---------- מצב הדגמה (demo.js): מה שהחשבון עושה נשמר רק במכשיר, ולא נשלח לשרת ----------
+let DEMO = false, demoCheckedFor = null, demoUid = null, demoProfile = {};   // הבדיקה "האם הדגמה" – לכל משתמש שמתחבר, גם בלי רענון
+export const isDemo = () => DEMO;
+function enterDemo() {
+  DEMO = true; demoUid = session?.user?.id;
+  const o = makeDemo({ summaries, profiles, signOut }, { uid: () => session?.user?.id, me: () => me, applyProfile: (p) => { demoProfile = { ...p }; me = { ...me, ...demoProfile }; return me; } });
+  try { demoProfile = { ...(JSON.parse(localStorage.getItem("clearly-demo-v1:" + session?.user?.id)) || {}).profile }; } catch { /* */ }
+  ({ updateMe, changePassword, resetPassword, deleteAccount, signOut, setAvatar, removeAvatar, track, touch, sendFeedback, report, notifyEmail, findUser, searchPeople, isPrivate, profiles, friendships, requestFriend, acceptFriend, removeFriend, birthdays, shares, share, unshare, blocks, block, unblock, suggestPeople, chatAccepts, acceptChat, deleteChatFrom, summaries, backupSummary, deleteSummary, setSummaryCourse, summarizeFile, summarizeText, courseNotebook, uploadRecording, transcribeStep, askStream, quotaToday, myExtVersion, myExtInfo, submitAssignment, submissionJobs, cancelSubmission, nbList, nbPut, nbGet, nbDel, messages, sendMessage, markRead, notifications, markNotifications, missed, posts, addPost, addPostWithMedia, deletePost, mediaUrls, likes, like, saves, save, comments, comment, groupDirectory, groupView, groupCreate, groupRequest, groupDecide, groupSend } = o);
+}
 
 // שגיאות של השרת -> עברית
 function heb(e) {
