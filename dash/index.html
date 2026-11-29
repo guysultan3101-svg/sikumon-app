@@ -7,101 +7,154 @@
 <title>Clearly · דאשבורד</title>
 <link rel="icon" href="../icons/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;700;900&display=swap">
 <style>
-/* דאשבורד המוצר – רק למנהלים. סינון אחד למעלה משפיע על כל המספרים והגרפים */
-:root { --bg:#F4F6FC; --card:#fff; --ink:#0F172A; --soft:#55617A; --line:#DCE3F3; --blue:#0017A0; --blue2:#7085FF; --good:#16A34A; --warn:#D97706; --bad:#DC2626; --fd:"Rubik",system-ui,sans-serif; --fb:"Heebo",system-ui,sans-serif; }
-@media (prefers-color-scheme: dark) { :root { --bg:#0B1120; --card:#121B30; --ink:#E7ECF7; --soft:#9AA6BF; --line:#26324D; --blue:#7085FF; --blue2:#3D4FC4; color-scheme:dark; } }
+/* דאשבורד המוצר – רק למנהלים. סינון אחד למעלה משפיע על כל המספרים והגרפים
+   עיצוב (29.11.2026): סצנת שקיעה מאחור, כרטיסים מזכוכית חלבית, תפריטים מ-Liquid Glass. מראה כהה אחד, בכוונה. */
+:root { color-scheme:dark;
+  --ink:#F6F7FB; --soft:rgba(246,247,251,.72); --faint:rgba(246,247,251,.5); --line:rgba(255,255,255,.16);
+  --card:rgba(255,255,255,.10); --bg:rgba(255,255,255,.08); --solid:#252851;
+  --blue:#8FA2FF; --blue2:#5B78FF; --deep:#0017A0; --good:#5BE3A3; --warn:#FFB547; --bad:#FF8A8A;
+  --fd:"Rubik",system-ui,sans-serif; --fb:"Heebo",system-ui,sans-serif;
+  --blur:blur(22px) saturate(140%); }
 * { box-sizing:border-box; }
-body { margin:0; background:var(--bg); color:var(--ink); font:14.5px/1.5 var(--fb); }
-.wrap { max-width:1260px; margin:0 auto; padding:20px max(16px, env(safe-area-inset-right)) 60px max(16px, env(safe-area-inset-left)); display:grid; gap:16px; }
-h1, h2 { font-family:var(--fd); margin:0; } h1 { font-size:26px; } h2 { font-size:16.5px; }
+[hidden] { display:none !important; }
+body { margin:0; background:#141B3A; color:var(--ink); font:14.5px/1.5 var(--fb); }
+/* ---------- הסצנה (מאחורי הכול) ---------- */
+.scene { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none;
+  background:linear-gradient(180deg, #141B3A 0%, #2A2D5A 30%, #4A3F6B 52%, #B9736A 70%, #E0956A 80%, #6E4A4A 100%); }
+.scene::before { content:""; position:absolute; left:50%; top:62%; width:70vmax; height:30vmax; transform:translate(-50%, -50%);
+  background:radial-gradient(closest-side, rgba(255,197,138,.75), rgba(255,160,110,.25) 55%, transparent 75%); filter:blur(10px); }
+.scene svg { position:absolute; inset:auto 0 0 0; width:100%; height:48%; }
+.scene .mull { position:absolute; inset:0; background:
+  linear-gradient(90deg, transparent calc(25% - 3px), rgba(10,8,20,.5) calc(25% - 3px) calc(25% + 3px), transparent calc(25% + 3px)),
+  linear-gradient(90deg, transparent calc(50% - 3px), rgba(10,8,20,.5) calc(50% - 3px) calc(50% + 3px), transparent calc(50% + 3px)),
+  linear-gradient(90deg, transparent calc(75% - 3px), rgba(10,8,20,.5) calc(75% - 3px) calc(75% + 3px), transparent calc(75% + 3px)); }
+.scene .vig { position:absolute; inset:0; background:radial-gradient(ellipse at center, transparent 50%, rgba(8,8,20,.6)); }
+/* ---------- זכוכית חלבית (כרטיסים) ---------- */
+.card, .filters, .utable, .login { background:var(--card); border:1px solid rgba(255,255,255,.22); -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 20px 50px rgba(5,5,20,.28); }
+/* ---------- Liquid Glass (תפריטים): זכוכית צלולה, שוליים מבריקים, ברק עליון, והבחירה = "עדשה" לבנה ---------- */
+.lg { position:relative; border-radius:999px;
+  background:linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.05) 55%, rgba(255,255,255,.10));
+  -webkit-backdrop-filter:blur(12px) saturate(200%) brightness(1.1); backdrop-filter:blur(12px) saturate(200%) brightness(1.1);
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.75), inset 0 -1px 1px rgba(255,255,255,.25), inset 1px 0 1px rgba(255,255,255,.2), inset -1px 0 1px rgba(255,255,255,.2), 0 10px 30px rgba(5,5,25,.35), 0 2px 6px rgba(5,5,25,.2); }
+.lg::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  background:radial-gradient(120% 70% at 30% -10%, rgba(255,255,255,.4), transparent 45%), radial-gradient(80% 60% at 85% 120%, rgba(255,255,255,.14), transparent 60%); }
+.lens, .seg button[aria-pressed=true], .side a[aria-current=page] { background:linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,255,255,.78)) !important; color:#12142A !important;
+  box-shadow:inset 0 1px 1px #fff, inset 0 -2px 6px rgba(60,80,200,.18), 0 4px 14px rgba(0,0,30,.25); }
+/* ---------- כללי ---------- */
+.shell { position:relative; z-index:1; display:grid; grid-template-columns:76px minmax(0, 1fr); min-height:100vh; }
+.wrap { max-width:1300px; margin:0 auto; padding:20px max(16px, env(safe-area-inset-right)) 60px max(16px, env(safe-area-inset-left)); display:grid; gap:16px; align-content:start; width:100%; }
+h1, h2 { font-family:var(--fd); margin:0; text-wrap:balance; } h1 { font-size:clamp(26px, 3vw, 34px); font-weight:900; } h2 { font-size:16.5px; }
+h1 .over { display:block; font:700 12px var(--fb); color:var(--soft); margin-bottom:2px; }
 .muted { color:var(--soft); } .small { font-size:12.5px; }
-.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; min-width:0; }
-.head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
-.filters { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 14px; box-shadow:0 4px 14px rgba(15,23,42,.06); }
+.card { border-radius:24px; padding:16px 18px; min-width:0; }
+.card h2 { margin-bottom:6px; }
+.head { display:flex; flex-wrap:wrap; gap:10px; align-items:end; justify-content:space-between; }
+.filters { position:sticky; top:8px; z-index:5; display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; border-radius:22px; padding:9px 12px; }
 .filters label { display:flex; gap:6px; align-items:center; font-size:13.5px; }
 select, input, button { font:inherit; color:inherit; }
-select, input[type=search] { background:var(--bg); border:1px solid var(--line); border-radius:9px; padding:5px 8px; }
-.seg { display:inline-flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; }
-.seg button { border:0; background:none; padding:5px 10px; cursor:pointer; }
-.seg button[aria-pressed=true] { background:var(--blue); color:var(--card); font-weight:700; }
+select, input[type=search] { background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:6px 12px; color:var(--ink); }
+select option { background:var(--solid); }
+input::placeholder { color:var(--faint); }
+.seg { display:inline-flex; gap:2px; padding:3px; }
+.seg button { position:relative; z-index:1; border:0; background:none; padding:5px 13px; border-radius:999px; cursor:pointer; font-size:13.5px; font-weight:500; transition:background .25s, color .25s; }
+.seg button[aria-pressed=true] { font-weight:700; }
+.seg button:not([aria-pressed=true]):hover { background:rgba(255,255,255,.12); }
 .switch { display:inline-flex; gap:6px; align-items:center; cursor:pointer; font-weight:700; }
-.switch input { width:18px; height:18px; accent-color:var(--blue); }
-.multi { position:relative; } .multi summary { cursor:pointer; list-style:none; background:var(--bg); border:1px solid var(--line); border-radius:9px; padding:5px 10px; font-size:13.5px; } .multi summary::after { content:" ▾"; color:var(--soft); }
-.multi .menu { position:absolute; top:calc(100% + 4px); inset-inline-start:0; z-index:10; min-width:240px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px; box-shadow:0 10px 30px rgba(15,23,42,.15); display:grid; gap:2px; }
-.multi .menu label { display:flex; gap:8px; align-items:center; padding:6px 8px; border-radius:8px; cursor:pointer; } .multi .menu label:hover { background:var(--bg); }
-.multi .menu input { width:17px; height:17px; accent-color:var(--blue); } .multi .row2 { display:flex; justify-content:space-between; padding:6px 8px 2px; border-top:1px solid var(--line); margin-top:4px; }
-.btn { border:1px solid var(--line); background:var(--card); border-radius:9px; padding:5px 10px; cursor:pointer; }
-.btn.pri { background:var(--blue); color:var(--card); border-color:var(--blue); font-weight:700; }
-.link { border:0; background:none; color:var(--blue); cursor:pointer; padding:0; text-decoration:underline; }
+.switch input { width:18px; height:18px; accent-color:var(--blue2); }
+.multi { position:relative; } .multi summary { cursor:pointer; list-style:none; background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:6px 13px; font-size:13.5px; } .multi summary::after { content:" ▾"; color:var(--soft); }
+.multi .menu { position:absolute; top:calc(100% + 6px); inset-inline-start:0; z-index:10; min-width:240px; background:rgba(37,40,81,.97); border:1px solid var(--line); border-radius:16px; padding:8px; box-shadow:0 14px 40px rgba(0,0,20,.45); display:grid; gap:2px; }
+.multi .menu label { display:flex; gap:8px; align-items:center; padding:6px 8px; border-radius:10px; cursor:pointer; } .multi .menu label:hover { background:rgba(255,255,255,.08); }
+.multi .menu input { width:17px; height:17px; accent-color:var(--blue2); } .multi .row2 { display:flex; justify-content:space-between; padding:6px 8px 2px; border-top:1px solid var(--line); margin-top:4px; }
+.btn { border:1px solid rgba(255,255,255,.22); background:var(--card); -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur); border-radius:999px; padding:8px 16px; cursor:pointer; font-weight:700; font-size:13.5px; }
+.btn:hover { background:rgba(255,255,255,.16); }
+.btn.pri { background:linear-gradient(135deg, #5B78FF, var(--deep)); color:#fff; border-color:transparent; box-shadow:0 8px 24px rgba(40,70,255,.45); }
+.link { border:0; background:none; color:#C9D3FF; cursor:pointer; padding:0; text-decoration:underline; }
 .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
-.kpi b { display:block; font:900 30px/1.1 var(--fd); font-variant-numeric:tabular-nums; }
+.kpi { transition:transform .2s; } .kpi:hover { transform:translateY(-3px); }
+.kpi b { display:block; font:900 30px/1.15 var(--fd); font-variant-numeric:tabular-nums; }
 .kpi span { color:var(--soft); font-size:12.5px; }
-.kpi .d { font-size:12px; font-weight:700; } .up { color:var(--good); } .down { color:var(--bad); }
+.kpi .d { font-size:12px; font-weight:700; } .up { color:var(--good) !important; } .down { color:var(--bad) !important; }
 .g2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:16px; }
 .g3 { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px; }
 @media (max-width:480px) { .g2, .g3 { grid-template-columns:1fr; } }
 .ret { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:8px; }
-.ret div { border:1px solid var(--line); border-radius:10px; padding:8px; text-align:center; }
+.ret div { border:1px solid var(--line); background:rgba(255,255,255,.06); border-radius:16px; padding:8px; text-align:center; }
 .ret b { display:block; font:900 24px var(--fd); }
-.bars { display:grid; gap:5px; margin-top:8px; }
+.bars { display:grid; gap:6px; margin-top:8px; }
 .bar { display:grid; grid-template-columns:minmax(80px, 38%) 1fr auto; gap:8px; align-items:center; font-size:13px; }
-.bar i { display:block; height:12px; border-radius:6px; background:var(--blue); min-width:3px; }
+.bar i { display:block; height:10px; border-radius:999px; background:linear-gradient(90deg, rgba(255,255,255,.8), rgba(255,255,255,.3)); min-width:3px; }
 .bar em { font-style:normal; color:var(--soft); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .bar .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
-th, td { text-align:right; padding:6px 7px; border-bottom:1px solid var(--line); white-space:nowrap; }
+th, td { text-align:right; padding:7px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
 th { color:var(--soft); font-weight:500; } th[data-k] { cursor:pointer; user-select:none; } th[data-k]:hover { color:var(--ink); }
 tr.off td { opacity:.4; }
+input[type=checkbox] { accent-color:var(--blue2); }
 .scroll { overflow-x:auto; }
-.cell { display:inline-block; min-width:42px; padding:2px 6px; border-radius:6px; text-align:center; }
-.pill { display:inline-block; padding:0 7px; border-radius:999px; font-size:11.5px; border:1px solid var(--line); }
-.pill.on { background:color-mix(in srgb, var(--good) 16%, var(--card)); color:var(--good); border-color:color-mix(in srgb, var(--good) 45%, var(--card)); } .pill.no { background:var(--bg); color:var(--soft); }
-.note { font-size:12px; color:var(--soft); margin:6px 0 0; }
-svg text { fill:var(--soft); font-size:10px; font-family:var(--fb); }
-.funnel { display:grid; gap:6px; margin-top:8px; }
+.cell { display:inline-block; min-width:44px; padding:3px 6px; border-radius:8px; text-align:center; }
+.pill { display:inline-block; padding:1px 9px; border-radius:999px; font-size:11.5px; font-weight:700; }
+.pill.on { background:rgba(91,227,163,.22); color:#B8FFD9; } .pill.no { background:rgba(255,255,255,.1); color:var(--faint); }
+.note { font-size:12px; color:var(--faint); margin:6px 0 0; }
+svg text { fill:var(--faint); font-size:10px; font-family:var(--fb); }
+.funnel { display:grid; gap:7px; margin-top:8px; }
 .fstep { display:grid; grid-template-columns:150px 1fr 90px; gap:8px; align-items:center; font-size:13px; }
-.fstep i { display:block; height:22px; border-radius:6px; background:var(--blue); }
+.fstep i { display:block; height:22px; border-radius:999px; background:linear-gradient(90deg, #8FA2FF, #4D6BFF); box-shadow:0 0 14px rgba(90,120,255,.45); }
 .fstep em { font-style:normal; color:var(--soft); }
-.login { max-width:380px; margin:12vh auto; display:grid; gap:12px; }
-.login input { padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--card); }
+.login { max-width:400px; margin:12vh auto; display:grid; gap:12px; border-radius:26px; padding:22px; }
+.login input { padding:11px 14px; border:1px solid var(--line); border-radius:14px; background:var(--bg); color:var(--ink); }
 .err { color:var(--bad); }
-/* תפריט צד: ראשי / טבלת משתמשים. בטלפון – שורה למעלה */
-.side[hidden] { display:none !important; }
-.shell { display:grid; grid-template-columns:210px minmax(0, 1fr); min-height:100vh; }
-.shell > .wrap { align-content:start; width:100%; }   /* בלי רווחים ריקים כשהתוכן קצר */
-.side { position:sticky; top:0; align-self:start; height:100vh; display:flex; flex-direction:column; gap:4px; padding:20px 12px; border-inline-end:1px solid var(--line); background:var(--card); }
-.side b { font:900 18px var(--fd); padding:4px 10px 12px; }
-.side a { display:flex; align-items:center; gap:8px; padding:9px 12px; border-radius:10px; color:var(--ink); text-decoration:none; font-weight:500; }
-.side a:hover { background:var(--bg); }
-.side a[aria-current=page] { background:var(--blue); color:var(--card); font-weight:700; }
-.side a:focus-visible, .ucell:focus-visible { outline:3px solid var(--blue2); outline-offset:2px; }
-@media (max-width:760px) { .shell { grid-template-columns:1fr; align-content:start; } .side { position:static; height:auto; flex-direction:row; flex-wrap:wrap; padding:10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); border-inline-end:0; border-bottom:1px solid var(--line); } .side b { padding:6px 4px; margin-inline-end:auto; } }
-/* טבלת המשתמשים */
-.utable { overflow:auto; max-height:calc(100vh - 210px); border:1px solid var(--line); border-radius:12px; background:var(--card); }
+code { background:rgba(255,255,255,.1); padding:1px 5px; border-radius:6px; }
+/* ---------- תפריט הצד: Dock מ-Liquid Glass. התווית קופצת מעל התוכן (לא מאחוריו) ---------- */
+.side { position:sticky; top:20px; z-index:40; align-self:start; margin:20px 0 0; margin-inline-start:14px; width:58px; display:flex; flex-direction:column; align-items:center; gap:6px; padding:6px; border-radius:40px; }
+.side b { display:none; }
+.side a { position:relative; z-index:1; width:46px; height:46px; border-radius:50%; display:grid; place-items:center; color:var(--ink); text-decoration:none; font-size:19px; transition:background .25s; }
+.side a:hover { background:rgba(255,255,255,.14); }
+.side a .ic { line-height:1; }
+.side a .lb { position:absolute; inset-inline-start:calc(100% + 14px); top:50%; transform:translateY(-50%); white-space:nowrap; font:700 13px var(--fb); padding:6px 12px; border-radius:999px;
+  background:rgba(12,12,32,.9); color:#fff; box-shadow:0 6px 18px rgba(0,0,0,.35); opacity:0; pointer-events:none; transition:opacity .15s; }
+.side a:hover .lb, .side a:focus-visible .lb { opacity:1; }
+.side a:focus-visible, .ucell:focus-visible, button:focus-visible, summary:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+@media (max-width:760px) {
+  .shell { grid-template-columns:1fr; align-content:start; }
+  .side { position:sticky; top:8px; flex-direction:row; width:auto; justify-self:center; margin:12px 16px 0; padding:4px; }
+  .side a { width:auto; height:40px; border-radius:999px; padding:0 14px; display:flex; gap:6px; align-items:center; font-size:15px; }
+  .side a .lb { position:static; transform:none; opacity:1; background:none; box-shadow:none; padding:0; color:inherit; }
+  .filters { position:static; }
+}
+/* ---------- טבלת המשתמשים ---------- */
+.utable { overflow:auto; max-height:calc(100vh - 210px); border-radius:20px; }
 .utable table { font-size:13px; }
-.utable th { position:sticky; top:0; z-index:2; background:var(--card); color:var(--ink); font-weight:700; border-bottom:2px solid var(--line); }
+.utable th { position:sticky; top:0; z-index:2; background:var(--solid); color:var(--ink); font-weight:700; border-bottom:2px solid var(--line); }
 .utable th small { display:block; font-weight:400; color:var(--soft); font-size:11px; }
 .utable td { max-width:260px; overflow:hidden; text-overflow:ellipsis; vertical-align:middle; }
-.utable td.sticky, .utable th.sticky { position:sticky; inset-inline-start:0; z-index:1; background:var(--card); box-shadow:-1px 0 0 var(--line) inset; }
+.utable td.sticky, .utable th.sticky { position:sticky; inset-inline-start:0; z-index:1; background:var(--solid); box-shadow:-1px 0 0 var(--line) inset; }
 .utable th.sticky { z-index:3; }
 .ucell { display:block; width:100%; min-height:24px; padding:2px 4px; border:1px dashed transparent; border-radius:6px; background:none; text-align:inherit; cursor:text; overflow:hidden; text-overflow:ellipsis; }
 .ucell:hover { border-color:var(--line); background:var(--bg); }
 .ro { color:var(--soft); }
-.empty { color:var(--line); }
-.uedit input, .uedit select { width:100%; min-width:140px; padding:4px 6px; border:1.5px solid var(--blue); border-radius:6px; background:var(--card); }
-.saved { animation:ok 1.4s ease-out; } @keyframes ok { from { background:color-mix(in srgb, var(--good) 30%, transparent); } to { background:transparent; } }
-@media (prefers-reduced-motion: reduce) { .saved { animation:none; } }
-.toast { position:fixed; bottom:20px; inset-inline-start:50%; transform:translateX(50%); z-index:30; background:var(--ink); color:var(--bg); padding:9px 16px; border-radius:10px; font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,.2); }
-.toast.bad { background:var(--bad); color:#fff; }
+.empty { color:rgba(255,255,255,.25); }
+.uedit input, .uedit select { width:100%; min-width:140px; padding:4px 8px; border:1.5px solid var(--blue); border-radius:8px; background:var(--solid); color:var(--ink); }
+.saved { animation:ok 1.4s ease-out; } @keyframes ok { from { background:rgba(91,227,163,.3); } to { background:transparent; } }
+@media (prefers-reduced-motion: reduce) { .saved { animation:none; } .kpi, .seg button { transition:none; } }
+.toast { position:fixed; bottom:20px; inset-inline-start:50%; transform:translateX(50%); z-index:50; background:rgba(255,255,255,.95); color:#12142A; padding:9px 18px; border-radius:999px; font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,.3); }
+.toast.bad { background:#E5484D; color:#fff; }
 .colpick .menu { max-height:60vh; overflow:auto; }
-.tip { position:fixed; pointer-events:none; background:var(--ink); color:var(--bg); padding:6px 9px; border-radius:8px; font-size:12px; z-index:20; white-space:nowrap; }
+.tip { position:fixed; pointer-events:none; background:rgba(12,12,32,.92); color:#fff; padding:6px 10px; border-radius:10px; font-size:12px; z-index:60; white-space:nowrap; }
 </style>
 </head>
 <body>
-<div class="shell"><nav class="side" id="side" aria-label="דפי הדאשבורד" hidden><b>Clearly</b>
-  <a href="#main" data-page="main">📊 ראשי</a><a href="#users" data-page="users">👥 טבלת משתמשים</a></nav>
+<div class="scene" aria-hidden="true">
+  <svg viewBox="0 0 1440 480" preserveAspectRatio="none">
+    <path d="M0 250 L120 190 L240 230 L360 150 L470 210 L600 140 L720 200 L860 120 L980 190 L1100 150 L1240 210 L1360 170 L1440 200 L1440 480 L0 480 Z" fill="#5B4A6E" opacity=".75"/>
+    <path d="M0 300 L150 240 L300 290 L430 230 L560 280 L700 220 L840 285 L990 235 L1130 290 L1270 245 L1440 285 L1440 480 L0 480 Z" fill="#3F3354" opacity=".9"/>
+    <path d="M0 350 L180 300 L330 345 L500 305 L680 350 L860 310 L1040 350 L1220 315 L1440 345 L1440 480 L0 480 Z" fill="#2A2238"/>
+  </svg><div class="mull"></div><div class="vig"></div>
+</div>
+<div class="shell"><nav class="side lg" id="side" aria-label="דפי הדאשבורד" hidden><b>Clearly</b>
+  <a href="#main" data-page="main"><span class="ic" aria-hidden="true">📊</span><span class="lb">ראשי</span></a><a href="#users" data-page="users"><span class="ic" aria-hidden="true">👥</span><span class="lb">טבלת משתמשים</span></a></nav>
 <div class="wrap" id="app"><p class="muted">טוען…</p></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="tip" id="tip" hidden></div>
@@ -207,9 +260,12 @@ function dailyChart(list) {
   const line = list.map((p, k) => `${k ? "L" : "M"}${x(k).toFixed(1)},${y(p.avg).toFixed(1)}`).join("");
   const step = Math.ceil(list.length / 8);
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="משתמשים פעילים בכל יום" style="direction:ltr">
+    <defs><linearGradient id="gb1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+      <linearGradient id="gb2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B4C1FF"/><stop offset="1" stop-color="#4D6BFF" stop-opacity=".45"/></linearGradient>
+      <filter id="glow" x="-50%" y="-20%" width="200%" height="140%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     ${[0, Math.round(m / 2), m].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${v}</text>`).join("")}
-    ${list.map((p, k) => `<rect x="${L + k * bw + 1.5}" y="${y(p.active)}" width="${Math.max(1.5, bw - 3)}" height="${H - B - y(p.active)}" rx="2.5" fill="var(--blue2)" data-tip="${fmtD(p.d)} · ${p.active} פעילים · ${p.new} חדשים"/>`).join("")}
-    <path d="${line}" fill="none" stroke="var(--blue)" stroke-width="2.2"/>
+    ${list.map((p, k) => `<rect x="${L + k * bw + 1.5}" y="${y(p.active)}" width="${Math.max(1.5, bw - 3)}" height="${H - B - y(p.active)}" rx="${Math.min(6, Math.max(1.5, bw - 3) / 2)}" fill="url(#${k === list.length - 1 ? "gb2" : "gb1"})"${k === list.length - 1 ? ' filter="url(#glow)"' : ""} data-tip="${fmtD(p.d)} · ${p.active} פעילים · ${p.new} חדשים"/>`).join("")}
+    <path d="${line}" fill="none" stroke="#fff" stroke-width="2" opacity=".9"/>
     ${list.map((p, k) => (p.new ? `<circle cx="${x(k)}" cy="${y(p.active) - 6}" r="3.5" fill="var(--warn)" data-tip="${fmtD(p.d)} · ${p.new} נרשמו"/>` : "")).join("")}
     ${list.map((p, k) => ((k % step === 0 && list.length - 1 - k >= step / 2) || k === list.length - 1 ? `<text x="${x(k)}" y="${H - 7}" text-anchor="middle">${fmtD(p.d)}</text>` : "")).join("")}
   </svg><p class="note">עמודה = אנשים שונים שנכנסו באותו יום · קו = ממוצע 7 ימים · נקודה כתומה = נרשמים חדשים</p>`;
@@ -220,8 +276,10 @@ function curveChart(c) {
   const x = (n) => L + (W - L - R) * (n / 28), y = (v) => Tp + (H - Tp - B) * (1 - v / 100);
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="עקומת חזרה" style="direction:ltr">
     ${[0, 50, 100].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 5}" y="${y(v) + 3}" text-anchor="end">${v}%</text>`).join("")}
-    <path d="${pts.map((p, k) => `${k ? "L" : "M"}${x(p.n).toFixed(1)},${y(p.v).toFixed(1)}`).join("")}" fill="none" stroke="var(--blue)" stroke-width="2.2"/>
-    ${pts.map((p) => `<circle cx="${x(p.n)}" cy="${y(p.v)}" r="3" fill="var(--blue)" data-tip="יום ${p.n}: ${p.v}% (מתוך ${p.el})"/>`).join("")}
+    <defs><linearGradient id="gcv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB58A" stop-opacity=".45"/><stop offset="1" stop-color="#FFB58A" stop-opacity="0"/></linearGradient></defs>
+    <path d="${pts.map((p, k) => `${k ? "L" : "M"}${x(p.n).toFixed(1)},${y(p.v).toFixed(1)}`).join("")}L${x(pts.at(-1).n).toFixed(1)},${y(0)}L${x(pts[0].n).toFixed(1)},${y(0)}Z" fill="url(#gcv)"/>
+    <path d="${pts.map((p, k) => `${k ? "L" : "M"}${x(p.n).toFixed(1)},${y(p.v).toFixed(1)}`).join("")}" fill="none" stroke="#FFC58A" stroke-width="2.4"/>
+    ${pts.map((p) => `<circle cx="${x(p.n)}" cy="${y(p.v)}" r="3" fill="#FFE2C4" data-tip="יום ${p.n}: ${p.v}% (מתוך ${p.el})"/>`).join("")}
     ${[0, 7, 14, 21, 28].map((n) => `<text x="${x(n)}" y="${H - 6}" text-anchor="middle">יום ${n}</text>`).join("")}
   </svg><p class="note">אחוז מהמשתמשים שהיו פעילים בדיוק ביום N אחרי ההרשמה.</p>`;
 }
@@ -229,10 +287,12 @@ function bars(list, nameOf, id, max = 10) {
   const open = st["more-" + id], top = open ? list : list.slice(0, max), m = Math.max(1, ...top.map((x) => x.n));
   return `<div class="bars">${top.map((x) => `<div class="bar" data-tip="${esc(nameOf(x.name))}: ${x.n} פעמים · ${x.u} אנשים"><span class="nm">${esc(nameOf(x.name))}</span><i style="width:${Math.max(2, (x.n / m) * 100)}%"></i><em>${x.n} · ${x.u} אנ׳</em></div>`).join("") || '<p class="muted small">אין נתונים בתקופה ובסינון שנבחרו.</p>'}</div>${list.length > max ? `<button class="link small" data-more="${id}" type="button">${open ? "פחות" : `הכול (${list.length})`}</button>` : ""}`;
 }
-const heat = (p) => `background:color-mix(in srgb, var(--blue) ${Math.round(p * 0.85)}%, transparent);color:${p > 45 ? "#fff" : "inherit"}`;
+const heat = (p) => `background:rgba(91,120,255,${(p / 100 * 0.9).toFixed(2)});color:${p > 45 ? "#fff" : "inherit"}`;
 const delta = (a, b) => (b ? `<span class="d ${a >= b ? "up" : "down"}">${a >= b ? "▲" : "▼"} ${Math.abs(a - b)} מול לפני</span>` : "");
 
 // ---------- ציור ----------
+let MY_NAME = "";
+const greet = () => { const h = +new Date().toLocaleString("en-US", { timeZone: "Asia/Jerusalem", hour: "numeric", hourCycle: "h23" }); const g = h < 5 ? "לילה טוב" : h < 12 ? "בוקר טוב" : h < 17 ? "צהריים טובים" : h < 21 ? "ערב טוב" : "לילה טוב"; return esc(MY_NAME ? `${g}, ${MY_NAME}` : g); };
 function render() {
   const unis = [...new Set(RAW.people.map((p) => p.uni || "לא ידוע"))].sort();
   if ([...st.unis].some((u) => !unis.includes(u))) { for (const u of [...st.unis]) if (!unis.includes(u)) st.unis.delete(u); save(); }
@@ -242,10 +302,10 @@ function render() {
   const th = (k, t) => `<th data-k="${k}">${t}${st.sort[0] === k ? (st.sort[1] > 0 ? " ▲" : " ▼") : ""}</th>`;
   const exN = st.excluded.size, filtered = st.onlyMoodle || st.unis.size || exN;
   app.innerHTML = `
-    <div class="head"><div><h1>Clearly · דאשבורד</h1><p class="muted small" style="margin:2px 0 0">עודכן ${new Date(RAW.generated_at).toLocaleString("he-IL")} · בלי מנהלים ובלי חשבון הבדיקה</p></div>
+    <div class="head"><div><h1><span class="over">Clearly · דאשבורד</span>${greet()}</h1><p class="muted small" style="margin:2px 0 0">עודכן ${new Date(RAW.generated_at).toLocaleString("he-IL")} · בלי מנהלים ובלי חשבון הבדיקה</p></div>
       <div style="display:flex;gap:8px"><button class="btn" id="csv" type="button">⬇ ייצוא משתמשים (CSV)</button><button class="btn pri" id="refresh" type="button">רענון</button></div></div>
     <div class="filters" role="group" aria-label="סינון – משפיע על כל הדף">
-      <span class="seg" role="group" aria-label="תקופה">${[[7, "7 ימים"], [30, "30 ימים"], [90, "90 ימים"], [0, "הכול"]].map(([n, t]) => `<button type="button" data-days="${n}" aria-pressed="${st.days === n}">${t}</button>`).join("")}</span>
+      <span class="seg lg" role="group" aria-label="תקופה">${[[7, "7 ימים"], [30, "30 ימים"], [90, "90 ימים"], [0, "הכול"]].map(([n, t]) => `<button type="button" data-days="${n}" aria-pressed="${st.days === n}">${t}</button>`).join("")}</span>
       <details class="multi" id="uniBox"><summary>מוסדות: <b>${st.unis.size ? (st.unis.size === 1 ? esc([...st.unis][0]) : st.unis.size + " נבחרו") : "כולם"}</b></summary>
         <div class="menu">${unis.map((u) => `<label><input type="checkbox" data-uni="${esc(u)}" ${st.unis.has(u) ? "checked" : ""}> ${esc(u)} <span class="muted small">(${RAW.people.filter((p) => (p.uni || "לא ידוע") === u).length})</span></label>`).join("")}
         <div class="row2"><button class="link" type="button" id="uniAll">כולם</button><button class="link" type="button" id="uniDone">סגירה</button></div></div></details>
@@ -510,8 +570,9 @@ async function start() {
   // קודם: האם בכלל מנהל? (am_admin מחזיר רק כן/לא). מי שלא מנהל – "אין גישה", בלי להגדיר קוד בחשבון שלו
   const { data: isAdmin } = await sb.rpc("am_admin");
   // חשבון הבדיקה (smtptest) מנהל, אבל הדאשבורד חסום לו בשרת – לא מגדירים לו קוד
-  const { data: me } = isAdmin ? await sb.from("profiles").select("username").eq("id", session.user.id).maybeSingle() : { data: null };
+  const { data: me } = isAdmin ? await sb.from("profiles").select("username, full_name").eq("id", session.user.id).maybeSingle() : { data: null };
   if (!isAdmin || me?.username === "smtptest") { $("#side").hidden = true; app.innerHTML = `<div class="login card"><h1>אין גישה</h1><p class="err">הדף הזה פתוח רק למנהלים של Clearly.</p><button class="btn" id="out" type="button">יציאה</button></div>`; $("#out").onclick = async () => { await sb.auth.signOut(); start(); }; return; }
+  MY_NAME = String(me?.full_name || "").trim().split(/\s+/)[0] || "";
   if (!(await mfaGate())) return;   // קוד מהטלפון (פעם ראשונה במכשיר)
   $("#side").hidden = false; route();
 }
