@@ -15,10 +15,14 @@ export function initExtras(ctx) {
   // הדבר הבא בתור לכל קורס (או לכולם)
   async function upcoming(course = null) {
     const ex = exams().filter((e) => daysTo(e.when) >= 0).map((e) => ({ kind: "exam", title: `${e.label ? e.label + " · " : "מבחן "}${e.course}${e.moed ? " – מועד " + e.moed : ""}`, course: e.course, when: e.when }));
-    const dl = (await deadlines()).filter((d) => !d.done && daysTo(d.due) >= 0).map((d) => ({ kind: "deadline", title: d.name, course: d.course, when: d.due, url: d.url }));
+    // מפתח לדף המטלה באפליקציה – רק למה שמופיע ב"הגשת עבודות" (אותו כלל כמו ב-assignments.js). בוחן/סקר – נפתח במודל כמו קודם
+    const isAsg = (d) => d.type !== "quiz" && (d.type === "assign" || /mod\/assign\//.test(d.url || "") || /הגשה|מטלה|עבודה|תרגיל|ש"ב|שיעורי בית/.test(d.name || ""));
+    const asgKey = (d) => (isAsg(d) ? (String(d.url || "").match(/[?&]id=(\d+)/) || [])[1] || d.url || "dl-" + d.id : null);
+    const isQuiz = (d) => d.type === "quiz" || /mod\/quiz\//.test(d.url || "");
+    const dl = (await deadlines()).filter((d) => !d.done && daysTo(d.due) >= 0).map((d) => ({ kind: isQuiz(d) ? "quiz" : "deadline", title: d.name, course: d.course, when: d.due, url: d.url, key: asgKey(d) }));
     return [...ex, ...dl].filter((x) => !course || x.course === course).sort((a, b) => a.when.localeCompare(b.when));
   }
-  const chip = (x) => `<span class="cd ${urgency(daysTo(x.when))}">${x.kind === "exam" ? "📝" : "📌"} ${esc(x.kind === "exam" ? "מבחן" : "הגשה")} ${inDays(daysTo(x.when))}</span>`;
+  const chip = (x) => `<span class="cd ${urgency(daysTo(x.when))}">${esc(x.kind === "exam" ? "מבחן" : x.kind === "quiz" ? "בוחן" : "הגשה")} ${inDays(daysTo(x.when))}</span>`;
 
   // ---------- תזכורות ביומן (קובץ ics: תזכורת שבוע, 3 ימים ויום לפני מבחן) ----------
   function ics(items) {
@@ -47,7 +51,7 @@ export function initExtras(ctx) {
     const done = prefs.get().doneExams || {};
     const n = list.filter((x) => done[x.url]).length;
     return `<section class="soft"><div class="row" style="justify-content:space-between"><h2 style="font-size:20px">📝 מבחנים משנים קודמות</h2><span class="chip">${n}/${list.length} נפתרו</span></div>
-      <p class="small muted">מבחנים לדוגמה שהמרצה העלה למודל. פותחים, פותרים, ומסמנים ✓ כשסיימתם.</p>
+      <p class="small muted">מבחנים לדוגמה שהמרצה העלה למודל. פותחים, פותרים, ומסמנים ✓ כשסיימת.</p>
       <div class="list" style="margin-top:8px">${list.map((x) => `<div class="pe-row"><button class="pe-done ${done[x.url] ? "on" : ""}" data-url="${esc(x.url)}" aria-label="סימון כנפתר">${done[x.url] ? "✓" : ""}</button><a class="item" href="${esc(x.url)}" target="_blank" rel="noopener"><span style="min-width:0"><span class="t">${esc(x.name)}</span><br><span class="small muted">${esc(x.section)}</span></span></a></div>`).join("")}</div></section>`;
   }
   function bindPastExams(rerender) {
@@ -70,16 +74,50 @@ export function initExtras(ctx) {
       <input type="date" class="ex-date" value="${e.date || ""}" aria-label="תאריך"><input type="time" class="ex-time" value="${e.time || "09:00"}" aria-label="שעה">
       <button class="link tt-del ex-del" aria-label="מחיקה">${svg("trash")}</button></div>`;
     const pe = (await Promise.all(courses.map(async (c) => [c, await pastExams(c)]))).filter(([, l]) => l.length);
+    // שתי לשוניות (30.11): "מבחנים" (ברירת המחדל – כמו שהשם אומר) ו"הגשות". הבחירה נזכרת עד סגירת האפליקציה
+    let tab = "exams"; try { tab = sessionStorage.getItem("dl-tab") || "exams"; } catch { /* */ }
+    const exams = items.filter((x) => x.kind === "exam"), subs = items.filter((x) => x.kind !== "exam");
+    const line = (x) => `<a class="item" ${x.key ? `href="#assign-${esc(encodeURIComponent(x.key))}"` : x.url ? `href="${esc(x.url)}" target="_blank" rel="noopener"` : ""}><span style="min-width:0"><span class="t">${esc(x.title)}</span><br><span class="small muted">${esc(x.course)} · <bdi>${fmtWhen(x.when)}</bdi></span></span><span class="cd ${urgency(daysTo(x.when))}">${inDays(daysTo(x.when))}</span></a>`;
     view.innerHTML = `<div class="page">
-      <h1 style="font-size:30px">⏳ לוח מבחנים והגשות</h1>
-      <section class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:20px">מה מחכה לך</h2><button class="btn ghost small-btn" id="toCal">📅 הוספה ליומן עם תזכורות</button></div>
-        <div class="list" style="margin-top:10px">${items.map((x) => `<a class="item" ${x.url ? `href="${esc(x.url)}" target="_blank" rel="noopener"` : ""}><span style="min-width:0"><span class="t">${x.kind === "exam" ? "📝" : "📌"} ${esc(x.title)}</span><br><span class="small muted">${esc(x.course)} · <bdi>${fmtWhen(x.when)}</bdi></span></span><span class="cd ${urgency(daysTo(x.when))}">${inDays(daysTo(x.when))}</span></a>`).join("") || '<p class="muted">אין מבחנים או הגשות קרובים. הוסיפו את תאריכי המבחנים למטה.</p>'}</div>
-        <p class="small muted" style="margin-top:8px">הגשות ובחנים מגיעים לבד מהמודל. התזכורות ביומן: שבוע, 3 ימים ויום לפני כל מבחן, ויום ו-3 שעות לפני כל הגשה.</p></section>
-      <section class="soft"><h2 style="font-size:20px">תאריכי המבחנים שלי</h2><p class="small muted">מעתיקים מלוח המבחנים של האוניברסיטה (במערכת המידע לסטודנט). פעם אחת בסמסטר.</p>
-        <div class="list" id="exList" style="margin-top:8px">${examRows.map(row).join("")}</div>
-        <div class="row" style="margin-top:10px"><button class="btn ghost" id="exAdd">${svg("plus")} מבחן</button><button class="btn" id="exSave">שמירה</button></div></section>
-      ${pe.map(([c, l]) => pastExamsBlock(l, c).replace("📝 מבחנים משנים קודמות", "📝 " + esc(c) + ": מבחנים קודמים")).join("")}
+      <h1 style="font-size:30px">⏳ לוח מבחנים והגשת עבודות</h1>
+      <div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div class="seg" role="tablist" aria-label="מה להציג">
+          <button type="button" role="tab" id="dlTabExams" aria-controls="dlExams" aria-selected="${tab === "exams"}" tabindex="${tab === "exams" ? 0 : -1}">📝 מבחנים${exams.length ? ` (${exams.length})` : ""}</button>
+          <button type="button" role="tab" id="dlTabSubs" aria-controls="dlSubs" aria-selected="${tab === "subs"}" tabindex="${tab === "subs" ? 0 : -1}">📤 הגשות${subs.length ? ` (${subs.length})` : ""}</button>
+        </div>
+        <button class="btn ghost small-btn" id="toCal">📅 הוספה ליומן עם תזכורות</button>
+      </div>
+      <div id="dlExams" role="tabpanel" aria-labelledby="dlTabExams" ${tab === "exams" ? "" : "hidden"} style="display:grid;gap:16px">
+        <section class="card"><h2 style="font-size:20px">המבחנים הקרובים</h2>
+          <div class="list" style="margin-top:10px">${exams.map(line).join("") || '<p class="muted">אין מבחנים קרובים. הוסף/י את תאריכי המבחנים למטה.</p>'}</div>
+          <p class="small muted" style="margin-top:8px">תזכורות ביומן: שבוע, 3 ימים ויום לפני כל מבחן.</p></section>
+        <section class="soft"><h2 style="font-size:20px">תאריכי המבחנים שלי</h2><p class="small muted">מעתיקים מלוח המבחנים של האוניברסיטה (במערכת המידע לסטודנט). פעם אחת בסמסטר.</p>
+          <div class="list" id="exList" style="margin-top:8px">${examRows.map(row).join("")}</div>
+          <div class="row" style="margin-top:10px"><button class="btn ghost" id="exAdd">${svg("plus")} מבחן</button><button class="btn" id="exSave">שמירה</button></div></section>
+        ${pe.map(([c, l]) => pastExamsBlock(l, c).replace("📝 מבחנים משנים קודמות", esc(c) + ": מבחנים קודמים")).join("")}
+      </div>
+      <div id="dlSubs" role="tabpanel" aria-labelledby="dlTabSubs" ${tab === "subs" ? "" : "hidden"}>
+        <section class="card"><h2 style="font-size:20px">הגשות קרובות</h2>
+          <div class="list" style="margin-top:10px">${subs.map(line).join("") || '<p class="muted">אין הגשות קרובות.</p>'}</div>
+          <p class="small muted" style="margin-top:8px">ההגשות והבחנים מגיעים לבד מהמודל. תזכורות ביומן: יום ו-3 שעות לפני כל הגשה. <a href="#assignments">לכל המטלות ←</a></p></section>
+      </div>
     </div>`;
+    const tabs = [...view.querySelectorAll('.seg [role="tab"]')];
+    const pick = (b, focus) => {
+      const t = b.id === "dlTabSubs" ? "subs" : "exams";
+      try { sessionStorage.setItem("dl-tab", t); } catch { /* */ }
+      tabs.forEach((x) => { x.setAttribute("aria-selected", String(x === b)); x.tabIndex = x === b ? 0 : -1; });
+      $("#dlExams").hidden = t !== "exams"; $("#dlSubs").hidden = t !== "subs";
+      if (focus) b.focus();
+    };
+    tabs.forEach((b, i) => {
+      b.onclick = () => pick(b);
+      // מקלדת: חצים עוברים בין הלשוניות (בעברית ימינה = הקודמת), Home/End לראשונה/לאחרונה
+      b.onkeydown = (e) => {
+        const n = tabs.length, to = { ArrowLeft: (i + 1) % n, ArrowRight: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+        if (to === undefined) return; e.preventDefault(); pick(tabs[to], true);
+      };
+    });
     $("#toCal").onclick = () => addToCalendar(items);
     const bindDel = () => view.querySelectorAll(".ex-del").forEach((b) => (b.onclick = () => b.closest(".ex-row").remove()));
     bindDel();
@@ -126,7 +164,7 @@ export function initExtras(ctx) {
     const recs = (await store.listRecordings()).filter((r) => (r.marks || []).length && (!recId || r.id === recId)).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
     const clips = recs.flatMap((r) => r.marks.map((m, i) => ({ r, m, i })));
     if (!clips.length) {
-      view.innerHTML = `<div class="page"><h1 style="font-size:30px">🎬 הרגעים החשובים</h1><p class="muted">עוד אין רגעים. בזמן הקלטה לוחצים על <b>⭐ רגע חשוב</b> כשהמרצה אומר משהו חשוב, וכאן תקבלו קטע של דקה סביב כל כוכב.</p></div>`;
+      view.innerHTML = `<div class="page"><h1 style="font-size:30px">🎬 הרגעים החשובים</h1><p class="muted">עוד אין רגעים. בזמן הקלטה לוחצים על <b>⭐ רגע חשוב</b> כשהמרצה אומר משהו חשוב, וכאן תקבל/י קטע של דקה סביב כל כוכב.</p></div>`;
       return;
     }
     view.innerHTML = `<div class="reels" id="reels">

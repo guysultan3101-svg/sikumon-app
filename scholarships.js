@@ -63,7 +63,7 @@ export function initScholarships({ view, $, esc, toast, prefs, api }) {
     };
     $("#scClear").onclick = async () => {
       try { await api.updateMe({ scholar: null }); toast("התשובות נמחקו"); page(); }
-      catch (e) { toast("לא הצלחנו למחוק – נסו שוב. " + (e.message || "")); }   // לא אומרים "נמחק" אם לא נמחק
+      catch (e) { toast("לא הצלחנו למחוק – נסה/י שוב. " + (e.message || "")); }   // לא אומרים "נמחק" אם לא נמחק
     };
     paint();
   }
@@ -89,7 +89,7 @@ export function initScholarships({ view, $, esc, toast, prefs, api }) {
       .filter(({ s, r, st }) => (all || r.score > 0) && (!onlyOpen || st.k === "open" || st.k === "always") && (s.inst === "all" || s.inst === a.inst || all))
       .sort((x, y) => (y.r.score - x.r.score) || (ORDER[x.st.k] - ORDER[y.st.k]));
     const note = a.inst === "ariel" ? '<p class="notice" style="margin:0 0 10px">המלגות של אוניברסיטת אריאל עצמה יתווספו בקרוב. בינתיים – כל המלגות הארציות.</p>' : "";
-    $("#scList").innerHTML = note + (rows.length ? `<div style="display:grid;gap:10px">${rows.map(({ s, r, st }) => card(s, r, st)).join("")}</div>` : '<p class="notice">לא מצאנו מלגות שמתאימות לסינון. נסו לבטל את "רק פתוחות עכשיו" או לסמן "להציג גם מלגות שלא מתאימות".</p>');
+    $("#scList").innerHTML = note + (rows.length ? `<div style="display:grid;gap:10px">${rows.map(({ s, r, st }) => card(s, r, st)).join("")}</div>` : '<p class="notice">לא מצאנו מלגות שמתאימות לסינון. נסה/י לבטל את "רק פתוחות עכשיו" או לסמן "להציג גם מלגות שלא מתאימות".</p>');
   }
 
   return { page };

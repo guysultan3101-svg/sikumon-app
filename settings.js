@@ -43,7 +43,7 @@ export function initSettings(ctx) {
         ${ai.builtIn() ? `<div class="ai-card${ai.provider() === "sikumon" ? " cur" : ""}" data-prov="sikumon">
           <div class="row" style="justify-content:space-between"><h3>🎁 העוזר של Clearly</h3>${ai.provider() === "sikumon" ? '<span class="chip ok">✓ בשימוש</span>' : '<button class="btn ghost" type="button" data-use="sikumon" style="min-height:32px;padding:2px 10px">להשתמש בזה</button>'}</div>
           <p class="small muted">כלול באפליקציה, בלי להתחבר לשום דבר. בתקופת הבדיקות: ${ai.quota().limit} שאלות ביום (נשארו היום: <b>${Math.max(ai.quota().limit - ai.quota().used, 0)}</b>).</p></div>
-          <details class="soft"><summary><b>רוצים בלי הגבלה? חברו AI משלכם</b></summary><div style="display:grid;gap:10px;margin-top:10px">` : ""}
+          <details class="soft"><summary><b>רוצה בלי הגבלה? חבר/י AI משלך</b></summary><div style="display:grid;gap:10px;margin-top:10px">` : ""}
         ${aiCard("gemini", "🆓 Gemini של גוגל", "חינם, בלי כרטיס אשראי, עם מפתח אישי של גוגל.",
           `<ol class="small"><li>נכנסים ל-<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a> עם חשבון גוגל <b>פרטי</b> (חשבון של מוסד לימודים חוסם את זה לפעמים).</li><li>לוחצים "Create API key", מעתיקים ומדביקים כאן.</li></ol>
           <p class="small muted">במסלול החינמי גוגל רשאית להשתמש בשאלות לשיפור המערכות שלה, אז לא כותבים פרטים אישיים.</p>`, "AIza…")}
@@ -156,8 +156,8 @@ export function initSettings(ctx) {
     $("#logout").onclick = logout;
     $("#delAcc").onclick = () => confirmModal(`<h2>מחיקת החשבון</h2><p>הפרופיל, החברים, ההודעות, הסיכומים והפוסטים יימחקו מהשרת לצמיתות.</p>
       <label class="row small" style="gap:8px"><input type="checkbox" id="delAll" style="width:auto"> למחוק גם את המחברות וההקלטות מהמכשיר</label>
-      <label>כדי לאשר, כתבו <b>מחיקה</b><input id="delTxt" autocomplete="off"></label>`, async (m) => {
-      if ($("#delTxt", m).value.trim() !== "מחיקה") { toast('כתבו "מחיקה" כדי לאשר'); return false; }
+      <label>כדי לאשר, כתוב/י <b>מחיקה</b><input id="delTxt" autocomplete="off"></label>`, async (m) => {
+      if ($("#delTxt", m).value.trim() !== "מחיקה") { toast('כתוב/י "מחיקה" כדי לאשר'); return false; }
       try { await api.deleteAccount(); } catch (e) { toast(e.message); return false; }
       if ($("#delAll", m).checked) { try { localStorage.clear(); } catch { /* */ } indexedDB.deleteDatabase("sikumon"); setTimeout(() => location.reload(), 300); return; }
       toast("החשבון נמחק"); location.hash = "#home"; dispatchEvent(new HashChangeEvent("hashchange"));

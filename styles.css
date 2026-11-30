@@ -24,7 +24,7 @@ html, body { height: 100%; }
 body {
   margin: 0; background-color: var(--bg); color: var(--ink);
   background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 28px 28px; background-attachment: fixed;
+  background-size: 28px 28px; background-attachment: scroll; background-position: var(--gx, 0px) var(--gy, 0px);
   font: 400 17px/1.6 var(--font-body); -webkit-tap-highlight-color: transparent;
 }
 h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; margin: 0; text-wrap: balance; }
@@ -1002,3 +1002,24 @@ a.plink:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .uni-label { display: flex; flex-direction: column; }
 .uni-label > .uni-search { order: 1; margin: 4px 0 6px; }
 .uni-label > select { order: 2; }
+
+/* הרשמה: "התחבר לחשבון" למעלה ליד הכותרת (30.11) */
+.sg-head { justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* 30.11 – הערות עיצוב: */
+/* כרטיסים באותה שורה: הכותרת, התיאור והקישור "←" מתחילים באותו גובה בכל הכרטיסים (גם כשכותרת נשברת לשתי שורות) */
+.quad > a.card { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 6px; align-content: stretch; }
+.quad .go { margin-top: 0; align-self: end; }
+.quad-3 .card-t { overflow-wrap: anywhere; }
+/* כותרת הבית על המשבצות (28px): התאריך בשורה אחת, הכותרת והאייקונים בשתי שורות, כל אייקון באמצע משבצת */
+.home-head .eyebrow { height: 28px; line-height: 28px; margin: 0; }
+.home-head .home-hrow { justify-content: space-between; align-items: flex-end; min-height: 56px; margin: 0; flex-wrap: nowrap; }
+/* גובה שורה = משבצת (28px): שם ארוך + 🔥 נשבר בתוך הכותרת לשורה נוספת של 28 – והאייקונים נשארים בשורה, על המשבצות */
+.home-head h1 { line-height: 28px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 600px) { .home-head h1 { line-height: 56px; } }
+.home-tools { gap: 28px; align-self: flex-end; flex: none; }
+.home-tools .tool { width: 28px; height: 28px; border-radius: 8px; position: relative; flex: none; }
+.home-tools .tool::after { content: ""; position: absolute; inset: -8px; }   /* אזור לחיצה נוח (44px) בלי להזיז את האייקון מהמשבצת */
+.home-tools .tool svg { width: 20px; height: 20px; }
+.home-tools .bell-n, .home-tools .bell-x { top: -8px; left: -8px; }
+.home-head .streak { line-height: 1; }   /* שלא תגדיל את גובה השורה מעבר למשבצת */

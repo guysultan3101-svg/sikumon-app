@@ -94,7 +94,7 @@ export function initRights({ view, $, esc, prefs, api }) {
       <label class="field">חיפוש<input type="search" id="rtQ" placeholder="למשל: מועד מיוחד, פטור, תוספת זמן" value="${esc(s.q || "")}" autocomplete="off"></label>
       <details class="card" id="rtForm" ${s.who?.length ? "" : "open"}>
         <summary><b>מה נכון לגביך?</b> <span class="small muted">(נשמר רק במכשיר שלך, ונמחק כשיוצאים מהחשבון)</span></summary>
-        <fieldset class="vis" style="margin-top:10px"><legend class="small muted">סמנו את כל מה שמתאים</legend>
+        <fieldset class="vis" style="margin-top:10px"><legend class="small muted">סמן/י את כל מה שמתאים</legend>
           ${WHO.map((w) => `<label><input type="checkbox" name="rtWho" value="${w.id}" ${(s.who || []).includes(w.id) ? "checked" : ""}> ${esc(w.t)}</label>`).join("")}
         </fieldset>
         <label class="field">איזה תואר?<select id="rtDeg"><option value="ba">תואר ראשון</option><option value="ma" ${s.degree === "ma" ? "selected" : ""}>תואר שני</option></select></label>
@@ -111,7 +111,7 @@ export function initRights({ view, $, esc, prefs, api }) {
         ${TOPICS.map((t) => `<button class="chip" type="button" data-t="${t.id}" aria-pressed="${s.topic === t.id}">${esc(t.t)}</button>`).join("")}
       </div>
       <div id="rtList" aria-live="polite"></div>
-      <p class="small muted" style="margin-top:18px">מידע כללי, לא ייעוץ משפטי. מה שקובע הוא הנוהל של המוסד – תמיד אפשר לבדוק בקישור למקור. נבדק לאחרונה: ${RIGHTS_CHECKED}. מצאתם טעות? <a href="#feedback">ספרו לנו</a>.</p>
+      <p class="small muted" style="margin-top:18px">מידע כללי, לא ייעוץ משפטי. מה שקובע הוא הנוהל של המוסד – תמיד אפשר לבדוק בקישור למקור. נבדק לאחרונה: ${RIGHTS_CHECKED}. מצאת טעות? <a href="#feedback">ספר/י לנו</a>.</p>
     </div>`;
     const read = () => {
       const num = (id) => { const v = $(id).value.trim(); return v === "" ? null : Math.max(0, +v); };
@@ -153,7 +153,7 @@ export function initRights({ view, $, esc, prefs, api }) {
     html += section("🇮🇱 לכל הסטודנטים בארץ", of("all"));
     const otherHtml = Object.keys(INSTITUTIONS_RIGHTS).filter((k) => k !== mine).map((k) => section(`🏛️ ${esc(INSTITUTIONS_RIGHTS[k].name)}`, of(k), contacts(k))).join("");
     if (otherHtml) html += `<details style="margin-top:14px"><summary><b>מוסדות אחרים</b></summary>${otherHtml}</details>`;
-    $("#rtList").innerHTML = rows.length ? html : `<p class="notice" style="margin-top:14px">לא מצאנו זכויות שמתאימות. נסו מילה אחרת, נושא "הכול", או נקו את השאלון.</p>`;
+    $("#rtList").innerHTML = rows.length ? html : `<p class="notice" style="margin-top:14px">לא מצאנו זכויות שמתאימות. נסה/י מילה אחרת, נושא "הכול", או נקה/י את השאלון.</p>`;
   }
 
   return { page };

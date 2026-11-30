@@ -227,7 +227,7 @@ export class LessonRecorder extends EventTarget {
     const disp = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
     disp.getVideoTracks().forEach((t) => t.stop()); // את התמונה לא שומרים, רק הקול
     const da = disp.getAudioTracks();
-    if (!da.length) { disp.getTracks().forEach((t) => t.stop()); throw Object.assign(new Error("לא סומן שיתוף אודיו. נסו שוב, ובחלון השיתוף סמנו את התיבה 'שיתוף אודיו'."), { code: "noaudio" }); }
+    if (!da.length) { disp.getTracks().forEach((t) => t.stop()); throw Object.assign(new Error("לא סומן שיתוף אודיו. נסה/י שוב, ובחלון השיתוף סמן/י את התיבה 'שיתוף אודיו'."), { code: "noaudio" }); }
     da[0].addEventListener("ended", () => this._interrupted("שיתוף הקול של המחשב הופסק"));
     this._disp = disp;
     if (this.source === "both") {
@@ -316,7 +316,7 @@ export class LessonRecorder extends EventTarget {
   async roll() {
     if (!this.running || this.rec?.status !== "recording") return;
     try { await this.resume(); this.dispatchEvent(new Event("change")); }
-    catch { this._interrupted("לא הצלחתי להמשיך את ההקלטה אחרי 12 דקות – לחצו המשך"); }
+    catch { this._interrupted("לא הצלחתי להמשיך את ההקלטה אחרי 12 דקות – לחץ/י המשך"); }
   }
 
   async resume() {

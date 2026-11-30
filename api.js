@@ -55,13 +55,13 @@ function heb(e) {
   const m = e?.message || String(e);
   if (/Invalid login credentials/i.test(m)) return "המייל או הסיסמה לא נכונים";
   if (/only request this after|rate limit|too many/i.test(m)) return "כבר שלחנו מייל. אפשר לבקש שוב בעוד דקה";
-  if (/token has expired|otp.*(expired|invalid)|invalid.*(token|otp)/i.test(m)) return "הקוד לא נכון או שכבר לא בתוקף. השתמשו בקוד מהמייל האחרון";
-  if (/already registered|already exists/i.test(m)) return "כבר יש חשבון עם המייל הזה. נסו להתחבר";
-  if (/profiles_username_key|duplicate key.*username/i.test(m)) return "שם המשתמש תפוס. בחרו שם אחר";
+  if (/token has expired|otp.*(expired|invalid)|invalid.*(token|otp)/i.test(m)) return "הקוד לא נכון או שכבר לא בתוקף. השתמש/י בקוד מהמייל האחרון";
+  if (/already registered|already exists/i.test(m)) return "כבר יש חשבון עם המייל הזה. נסה/י להתחבר";
+  if (/profiles_username_key|duplicate key.*username/i.test(m)) return "שם המשתמש תפוס. בחר/י שם אחר";
   if (/profiles_uni_email_key/i.test(m)) return "המייל של המוסד כבר רשום בחשבון אחר";
   if (/uni_email_check|profiles_uni_email/i.test(m)) return "המייל של המוסד צריך להיגמר ב-ac.il";
   if (/Password should be/i.test(m)) return "סיסמה של 8 תווים לפחות";
-  if (/rate limit|too many/i.test(m)) return "יותר מדי ניסיונות. חכו דקה ונסו שוב";
+  if (/rate limit|too many/i.test(m)) return "יותר מדי ניסיונות. חכה/י דקה ונסה/י שוב";
   if (/Failed to fetch|NetworkError/i.test(m)) return "אין חיבור לאינטרנט";
   return m;
 }
@@ -71,7 +71,7 @@ const ok = ({ data, error }) => { if (error) throw new Error(heb(error)); return
 // השם פנוי? (גם לפני התחברות). השרת מחזיר רק כן/לא, וחוסם שמות שמתחזים לצוות
 export async function usernameFree(u) {
   const { data, error } = await sb.rpc("username_available", { p_username: u });
-  if (error) throw new Error("לא הצלחנו לבדוק את שם המשתמש. נסו שוב");
+  if (error) throw new Error("לא הצלחנו לבדוק את שם המשתמש. נסה/י שוב");
   return data === true;
 }
 // סיסמה שכבר דלפה ברשת? (Have I Been Pwned, בשיטת k-anonymity: רק 5 התווים הראשונים של
@@ -89,8 +89,8 @@ export async function passwordLeaked(password) {
 // כל בדיקות הסיסמה במקום אחד (הרשמה ושינוי סיסמה)
 export async function checkPassword(password, confirm) {
   if (password.length < 8) throw new Error("סיסמה של 8 תווים לפחות");
-  if (confirm !== undefined && confirm !== password) throw new Error("הסיסמאות לא זהות. הקלידו את אותה סיסמה בשתי התיבות");
-  if (await passwordLeaked(password)) throw new Error("הסיסמה הזו כבר דלפה ברשת ומופיעה ברשימות של האקרים. בחרו סיסמה אחרת");
+  if (confirm !== undefined && confirm !== password) throw new Error("הסיסמאות לא זהות. הקלד/י את אותה סיסמה בשתי התיבות");
+  if (await passwordLeaked(password)) throw new Error("הסיסמה הזו כבר דלפה ברשת ומופיעה ברשימות של האקרים. בחר/י סיסמה אחרת");
 }
 // הגרסה של תנאי השימוש ומדיניות הפרטיות שהמשתמש/ת מאשר/ת בהרשמה (לעדכן יחד עם התאריך בדפים המשפטיים)
 export const TERMS_VERSION = "2026-11-23";
@@ -101,7 +101,7 @@ export async function signUp({ email, password, username, full_name, uni, degree
   if (!session) {
     const r = await sb.auth.signUp({ email, password });
     if (r.error) throw new Error(heb(r.error));
-    if (!r.data.session) throw new Error("צריך לאשר את המייל (בדקו את תיבת הדואר) ואז להתחבר");
+    if (!r.data.session) throw new Error("צריך לאשר את המייל (בדוק/י את תיבת הדואר) ואז להתחבר");
     session = r.data.session;
   }
   ok(await sb.from("profiles").insert({ id: session.user.id, username, full_name, uni, degree, birthday: birthday || null, uni_email: uni_email || null,
@@ -134,7 +134,7 @@ export async function changePassword(password, confirm) { await checkPassword(pa
 export async function updateMe(fields) { ok(await sb.from("profiles").update(fields).eq("id", user().id)); return loadMe(); }
 export async function deleteAccount() {
   const res = await fetch(`${URL_}/functions/v1/delete-account`, { method: "POST", headers: { Authorization: `Bearer ${token()}`, apikey: ANON } });
-  if (!res.ok) throw new Error("המחיקה לא הצליחה. נסו שוב");
+  if (!res.ok) throw new Error("המחיקה לא הצליחה. נסה/י שוב");
   await signOut();
 }
 // מעקב, משוב ודיווחים נשמרים באזור פרטי בשרת – רק דרך פונקציות (אין גישה ישירה לטבלאות)
@@ -197,18 +197,18 @@ export async function summarizeFile(file, course) {
   });
   const j = await res.json().catch(() => ({}));
   if (res.ok) return j;
-  const msg = { limit: j.limit === 0 ? NOT_CONNECTED : `הגעת ל-${j.limit || 10} סיכומים להיום. מחר יש עוד 🙂`, global_cap: "השרת עמוס היום. נסו שוב מחר", too_big: "הקובץ גדול מדי (עד 15MB)", unsupported: "אפשר להעלות PDF, מצגת (pptx), וורד (docx), תמונה או טקסט", provider: "ה-AI לא הצליח לסכם עכשיו. נסו שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש" }[j.error];
+  const msg = { limit: j.limit === 0 ? NOT_CONNECTED : `הגעת ל-${j.limit || 10} סיכומים להיום. מחר יש עוד 🙂`, global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "הקובץ גדול מדי (עד 15MB)", unsupported: "אפשר להעלות PDF, מצגת (pptx), וורד (docx), תמונה או טקסט", provider: "ה-AI לא הצליח לסכם עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש" }[j.error];
   throw new Error(msg || `תקלה (${res.status})`);
 }
 
 // ---------- תמלול הקלטות ----------
 const b64 = async (blob) => { const buf = new Uint8Array(await blob.arrayBuffer()); let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(bin); };
-const AI_ERR = { limit: "הגעתם למכסה היומית של תמלול. מחר ממשיכים מאותו מקום 🙂", global_cap: "השרת עמוס היום. נסו שוב מחר", too_big: "החלק גדול מדי", not_found: "הקובץ פג תוקף – מעלים שוב", forbidden: "אין הרשאה לקובץ", provider: "ה-AI לא הצליח עכשיו. נסו שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש", unsupported: "סוג קובץ לא נתמך", bad_input: "הבקשה לא תקינה. נסו שוב", origin: "הבקשה נחסמה" };
+const AI_ERR = { limit: "הגעת למכסה היומית של תמלול. מחר ממשיכים מאותו מקום 🙂", global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "החלק גדול מדי", not_found: "הקובץ פג תוקף – מעלים שוב", forbidden: "אין הרשאה לקובץ", provider: "ה-AI לא הצליח עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש", unsupported: "סוג קובץ לא נתמך", bad_input: "הבקשה לא תקינה. נסה/י שוב", origin: "הבקשה נחסמה" };
 // הקלטות ארוכות: כל קטע עולה לאחסון זמני ופרטי (<משתמש>/...), והשרת מעביר אותו ל-Gemini ומוחק אותו מיד
 export async function uploadRecording(name, blob, mime) {
   const path = `${user().id}/${name}`;
   const { error } = await sb.storage.from("recordings").upload(path, blob, { contentType: mime, upsert: false });
-  if (error) throw new Error(/exceed|too large|maximum|size/i.test(error.message) ? "הקטע גדול מדי להעלאה (עד 50MB)" : "ההעלאה נכשלה. בדקו את האינטרנט ונסו שוב");
+  if (error) throw new Error(/exceed|too large|maximum|size/i.test(error.message) ? "הקטע גדול מדי להעלאה (עד 50MB)" : "ההעלאה נכשלה. בדוק/י את האינטרנט ונסה/י שוב");
   return path;
 }
 // שלב בתמלול: prepare (מהאחסון ל-Gemini) / window (תמלול חלון) / cleanup (מחיקה מ-Gemini)
@@ -245,7 +245,7 @@ export async function submitAssignment({ cmid, name, course, file }) {
   if (!mime) throw new Error("אפשר להגיש PDF, וורד, מצגת, אקסל, ZIP, טקסט או תמונה");
   const path = `${user().id}/${crypto.randomUUID()}.${ext}`;
   const { error } = await sb.storage.from("submissions").upload(path, file, { contentType: mime, upsert: false });
-  if (error) throw new Error(/exceed|size|large/i.test(error.message) ? "הקובץ גדול מדי (עד 25MB)" : "ההעלאה נכשלה. בדקו את האינטרנט ונסו שוב");
+  if (error) throw new Error(/exceed|size|large/i.test(error.message) ? "הקובץ גדול מדי (עד 25MB)" : "ההעלאה נכשלה. בדוק/י את האינטרנט ונסה/י שוב");
   try { ok(await sb.from("submission_jobs").insert({ cmid: Number(cmid), assign_name: name.slice(0, 300), course: (course || "").slice(0, 200), file_path: path, file_name: file.name.slice(0, 255) })); }
   catch (e) { await sb.storage.from("submissions").remove([path]).catch(() => {}); throw e; }
 }
@@ -388,7 +388,7 @@ export async function mfaEnroll() {
 }
 export async function mfaVerify(factorId, code) {
   const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: String(code).replace(/\D/g, "") });
-  if (error) throw new Error("הקוד לא נכון או שפג תוקפו – נסו את הקוד שמופיע עכשיו");
+  if (error) throw new Error("הקוד לא נכון או שפג תוקפו – נסה/י את הקוד שמופיע עכשיו");
 }
 export async function amAdmin() { const { data } = await sb.rpc("am_admin"); return !!data; }
 export async function markRead(other) { ok(await sb.from("messages").update({ read_at: new Date().toISOString() }).eq("recipient", user().id).eq("sender", other).is("read_at", null)); }

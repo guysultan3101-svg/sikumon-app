@@ -60,7 +60,7 @@ export function initSocial(ctx) {
       <a class="back-btn" href="welcome/">→ חזרה לדף הפתיחה</a>
       ${notice ? `<p class="notice alert" role="alert">${esc(notice)}</p>` : ""}
       <p class="eyebrow">ברוכים הבאים ל-Clearly</p>
-      <h1 style="font-size:30px">${isUp ? "יצירת חשבון" : "כניסה לחשבון"}</h1>
+      <div class="row sg-head"><h1 style="font-size:30px">${isUp ? "יצירת חשבון" : "כניסה לחשבון"}</h1><button class="btn ghost small-btn" type="button" id="sgSwitch">${isUp ? "התחבר לחשבון" : "יצירת חשבון חדש"}</button></div>
       ${isUp ? '<p class="muted"><b>Early Access:</b> Clearly נפתח בהדרגה. נרשמים עכשיו, וכשמגיע התור שלך מקבלים מייל ונכנסים.</p>' : ""}
       <form id="sgForm" class="card" style="display:grid;gap:12px" novalidate>
         ${isUp ? `<label>שם משתמש (ייחודי – ככה חברים ימצאו אותך)<input id="sgUser" required autocomplete="username" dir="ltr" placeholder="guy_s" autocapitalize="none"></label>
@@ -75,7 +75,7 @@ export function initSocial(ctx) {
         ${isUp ? '<label>אימות סיסמה – אותה סיסמה שוב<input id="sgPass2" type="password" required minlength="8" autocomplete="new-password"></label>' : ""}
         ${isUp ? `<label>יום הולדת (לא חובה – חברים יקבלו תזכורת)<input id="sgBday" type="date"></label>
         <details class="sg-links"><summary>רשתות חברתיות (לא חובה)</summary>
-          <p class="small muted">מה שתמלאו יופיע כאייקון קטן בפרופיל. אפשר גם להוסיף או לשנות אחר כך ב"עריכת פרופיל".</p>
+          <p class="small muted">מה שתמלא/י יופיע כאייקון קטן בפרופיל. אפשר גם להוסיף או לשנות אחר כך ב"עריכת פרופיל".</p>
           <label>אינסטגרם<input id="sgIg" type="url" dir="ltr" autocomplete="off" placeholder="https://instagram.com/..."></label>
           <label>לינקדאין<input id="sgLi" type="url" dir="ltr" autocomplete="off" placeholder="https://linkedin.com/in/..."></label>
           <label>Solution (הרשת של הסטארטאפים)<input id="sgSol" type="url" dir="ltr" autocomplete="off" placeholder="https://www.solution.community/..."></label>
@@ -89,8 +89,7 @@ export function initSocial(ctx) {
           <button class="btn" type="button" id="sgCodeGo">אישור הקוד</button>
           <p class="small muted" style="margin:0">הקוד נמצא במייל האחרון ששלחנו, מעל הכפתור. הוא עובד פעם אחת.</p>
         </div>`}
-      </form>
-      <p style="text-align:center"><a href="#" id="sgSwitch">${isUp ? "כבר יש לי חשבון – כניסה" : "אין לי חשבון – הרשמה"}</a></p></div>`;
+      </form></div>`;
     $("#sgSwitch").onclick = (e) => { e.preventDefault(); signup(isUp ? "login" : "signup"); };
     addUniSearch(document.getElementById("sgUni"), UNIS, { aliases: ALIASES });
     if (isUp) {
@@ -100,16 +99,16 @@ export function initSocial(ctx) {
         if (!/^[a-z0-9_.]{3,20}$/.test(v)) { $("#sgUserHint").textContent = v ? "3–20 תווים: אותיות באנגלית, מספרים, _ ונקודה" : "אותיות באנגלית, מספרים, _ ונקודה"; return; }
         // הבדיקה יכולה לחזור אחרי שכבר עברו מסך (נרשמו מהר) – אז אין איפה לכתוב, ולא כותבים
         const hint = (s) => { const h = $("#sgUserHint"); if (h) h.textContent = s; };
-        t = setTimeout(async () => { try { hint((await api.usernameFree(v)) ? "✅ פנוי" : "❌ השם הזה תפוס או שמור – בחרו שם אחר"); } catch (e) { hint(e.message); } }, 400);
+        t = setTimeout(async () => { try { hint((await api.usernameFree(v)) ? "✅ פנוי" : "❌ השם הזה תפוס או שמור – בחר/י שם אחר"); } catch (e) { hint(e.message); } }, 400);
       };
     } else {
       // שכחתי סיסמה: לחיצה אחת שולחת מייל אחד. הכפתור ננעל לדקה – כי כל מייל חדש מבטל את הקישור של הקודם
       $("#sgReset").onclick = async () => {
-        const bt = $("#sgReset"), m = $("#sgMail").value.trim(); if (!m) return toast("כתבו קודם את המייל");
+        const bt = $("#sgReset"), m = $("#sgMail").value.trim(); if (!m) return toast("כתוב/י קודם את המייל");
         if (bt.disabled) return; bt.disabled = true;
         try {
           await api.resetPassword(m);
-          toast("שלחנו מייל לאיפוס. פתחו את המייל האחרון – או הקלידו כאן את הקוד שבו");
+          toast("שלחנו מייל לאיפוס. פתח/י את המייל האחרון – או הקלד/י כאן את הקוד שבו");
           $("#sgCodeBox").hidden = false; $("#sgCode").focus();
           let left = 60; bt.textContent = `נשלח ✓ (שוב בעוד ${left})`;
           const t = setInterval(() => { left--; if (!document.body.contains(bt)) return clearInterval(t); if (left <= 0) { clearInterval(t); bt.disabled = false; bt.textContent = "שכחתי סיסמה"; } else bt.textContent = `נשלח ✓ (שוב בעוד ${left})`; }, 1000);
@@ -121,8 +120,8 @@ export function initSocial(ctx) {
       // הקוד מהמייל → נכנסים, ומיד בוחרים סיסמה חדשה
       $("#sgCodeGo").onclick = async () => {
         const m = $("#sgMail").value.trim(), c = $("#sgCode").value.replace(/\D/g, "");
-        if (!m) return toast("כתבו קודם את המייל");
-        if (c.length < 6) return toast("הקלידו את הקוד מהמייל");
+        if (!m) return toast("כתוב/י קודם את המייל");
+        if (c.length < 6) return toast("הקלד/י את הקוד מהמייל");
         const bt = $("#sgCodeGo"); bt.disabled = true;
         try {
           await api.verifyRecoveryCode(m, c);
@@ -140,10 +139,10 @@ export function initSocial(ctx) {
         $("#sgGo").disabled = true;
         if (isUp) {
           const u = $("#sgUser").value.trim().toLowerCase(), name = $("#sgName").value.trim();
-          if (!/^[a-z0-9_.]{3,20}$/.test(u)) throw new Error("בחרו שם משתמש תקין");
+          if (!/^[a-z0-9_.]{3,20}$/.test(u)) throw new Error("בחר/י שם משתמש תקין");
           if (!name) throw new Error("חסר שם מלא");
           const uniMail = $("#sgUniMail").value.trim().toLowerCase();
-          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) throw new Error("כתבו מייל אישי תקין (למשל ג'ימייל)");
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) throw new Error("כתוב/י מייל אישי תקין (למשל ג'ימייל)");
           if (/\.ac\.il$/i.test(mail)) throw new Error("בשדה הראשון כותבים את המייל האישי (למשל ג'ימייל). את המייל של המוסד – בשדה השני");
           if (!/^[^@\s]+@[^@\s]+\.ac\.il$/i.test(uniMail)) throw new Error("המייל של מוסד הלימודים צריך להיגמר ב-ac.il");
           // רשתות – לא חובה, אבל מה שמולא חייב להיות קישור אמיתי לאתר הנכון
@@ -152,7 +151,7 @@ export function initSocial(ctx) {
           for (const [id, host, k, msg] of LNK) { const v = $("#" + id).value.trim(); if (!v) continue; const ok = safeLink(v, host); if (!ok) { $(".sg-links").open = true; $("#" + id).focus(); throw new Error(msg); } links[k] = ok; }
           if (!$("#sgTerms").checked) throw new Error("צריך לאשר את התנאים");
           // לפני שנוצר חשבון: השם פנוי, והסיסמה ארוכה מספיק ולא דלפה. מייל כפול – השרת חוסם ("כבר יש חשבון")
-          if (!(await api.usernameFree(u))) throw new Error("שם המשתמש תפוס או שמור – בחרו שם אחר");
+          if (!(await api.usernameFree(u))) throw new Error("שם המשתמש תפוס או שמור – בחר/י שם אחר");
           await api.checkPassword(pass, $("#sgPass2").value);
           await api.signUp({ email: mail, password: pass, username: u, full_name: name, uni: $("#sgUni").value, degree: $("#sgDeg").value.trim(), birthday: $("#sgBday").value, uni_email: uniMail, links });
           // השאלון מתחיל מאפס במכשיר הזה
@@ -263,7 +262,7 @@ export function initSocial(ctx) {
     friend_request: (n) => ({ icon: "👋", title: `${nameOf(n.actor)} שלח/ה לך בקשת חברות`, body: "לאישור בפרופיל", link: "#social-friends" }),
     friend_accepted: (n) => ({ icon: "🤝", title: `${nameOf(n.actor)} אישר/ה את בקשת החברות`, body: "אפשר לשתף סיכומים מאותה כיתה", link: "#u-" + unameOf(n.actor) }),
     message: (n) => ({ icon: "💬", title: `הודעה מ${nameOf(n.actor)}`, body: esc(n.data?.preview || ""), link: "#dm-" + unameOf(n.actor) }),
-    course_share: (n) => ({ icon: "🎓", title: `${nameOf(n.actor)} משתף/ת איתך סיכומים ב${n.data?.course || ""}`, body: "שתפו גם אתם בחזרה כדי לראות אותם", link: "#share-" + unameOf(n.actor) }),
+    course_share: (n) => ({ icon: "🎓", title: `${nameOf(n.actor)} משתף/ת איתך סיכומים ב${n.data?.course || ""}`, body: "שתף/י גם את/ה בחזרה כדי לראות אותם", link: "#share-" + unameOf(n.actor) }),
     summary_ready: (n) => ({ icon: "📚", title: `סיכום חדש: ${n.data?.title || ""}`, body: esc(n.data?.course || ""), link: "#sum-srv-" + n.data?.id }),
     missed: (n) => ({ icon: "🙋", title: `${nameOf(n.actor)} פספס/ה שיעור ב${n.data?.course || ""}`, body: `מ-${n.data?.date || ""}. אפשר לשלוח לו/לה הודעה או לשתף סיכומים`, link: "#dm-" + unameOf(n.actor) }),
     comment: (n) => ({ icon: "💬", title: `${nameOf(n.actor)} הגיב/ה על "${n.data?.title || ""}"`, body: "", link: "#social" }),
@@ -352,10 +351,10 @@ export function initSocial(ctx) {
       <div class="list"><button class="item" type="button" id="pmRep">⚠️ דיווח על הפוסט</button><button class="item" type="button" id="pmBlock">🚫 חסימת ${esc(nameOf(p.author))}</button><a class="item" href="#u-${esc(unameOf(p.author))}">👤 לפרופיל</a></div>
       <button class="btn ghost" data-x type="button">סגירה</button>`);
     $("#pmRep", m).onclick = () => { m.remove(); reportModal({ target: p.author, post: p.id, what: "פוסט", after: again }); };
-    $("#pmBlock", m).onclick = async () => { if (!confirm(`לחסום את ${nameOf(p.author)}? לא תראו את הפוסטים וההודעות שלו/ה.`)) return; await api.block(p.author); m.remove(); toast("נחסם/ה"); again(); };
+    $("#pmBlock", m).onclick = async () => { if (!confirm(`לחסום את ${nameOf(p.author)}? לא תראה/י את הפוסטים וההודעות שלו/ה.`)) return; await api.block(p.author); m.remove(); toast("נחסם/ה"); again(); };
   }
   function renderPosts(el, d, again) {
-    el.innerHTML = d.ps.map((p) => postCard(p, d)).join("") || '<p class="muted">עוד אין כאן פוסטים. שתפו משהו ראשון 🙂</p>';
+    el.innerHTML = d.ps.map((p) => postCard(p, d)).join("") || '<p class="muted">עוד אין כאן פוסטים. שתף/י משהו ראשון 🙂</p>';
     el.querySelectorAll("[data-post]").forEach((a) => {
       const id = a.dataset.post, p = d.ps.find((x) => x.id === id);
       const run = async (fn) => { try { await fn(); again(); } catch (e) { toast(e.message); } };
@@ -428,7 +427,7 @@ export function initSocial(ctx) {
     const def = prefs.get()?.privacy?.posts || "friends";
     let files = [];
     const m = modal(`<h2>פוסט חדש</h2>
-      <label>מה רציתם לשתף?<textarea id="pbTxt" rows="3" maxlength="1000" placeholder="למשל: מישהו הבין את שאלה 4 בתרגיל? / טיפ למבחן במיקרו"></textarea></label>
+      <label>מה רצית לשתף?<textarea id="pbTxt" rows="3" maxlength="1000" placeholder="למשל: מישהו הבין את שאלה 4 בתרגיל? / טיפ למבחן במיקרו"></textarea></label>
       <div class="row"><label class="btn ghost">🖼️ תמונות<input type="file" id="pbImg" accept="image/*" multiple hidden></label><label class="btn ghost">📎 קבצים<input type="file" id="pbFile" accept=".pdf,.pptx,.docx,.xlsx,.txt" multiple hidden></label></div>
       <div id="pbPrev" class="pb-prev"></div>
       <label>לצרף סיכום (לא חובה)<select id="pbSum"><option value="">בלי סיכום</option>${sums.map((x) => `<option value="${esc(x.id)}">${esc(x.course || "")} – ${esc(x.title)}</option>`).join("")}</select></label>
@@ -449,10 +448,10 @@ export function initSocial(ctx) {
     $("#pbSum", m).onchange = () => { const sm = sums.find((x) => x.id === $("#pbSum", m).value); if (sm?.course) $("#pbCourse", m).value = myCourses().includes(sm.course) ? sm.course : ""; };
     $("#pbGo", m).onclick = async () => {
       const body = $("#pbTxt", m).value.trim(), sm = sums.find((x) => x.id === $("#pbSum", m).value);
-      if (!body && !files.length && !sm) return toast("כתבו משהו, הוסיפו תמונה או צרפו סיכום");
-      if (!$("#pbOwn", m).checked) return toast("צריך לאשר שהתוכן שלכם ומותר לשתף אותו");
+      if (!body && !files.length && !sm) return toast("כתוב/י משהו, הוסף/י תמונה או צרף/י סיכום");
+      if (!$("#pbOwn", m).checked) return toast("צריך לאשר שהתוכן שלך ומותר לשתף אותו");
       const vis = $('input[name="vis"]:checked', m).value;
-      if ((vis === "course" || vis === "course_friends") && !($("#pbCourse", m).value || sm?.course)) return toast("בחרו לאיזה קורס הפוסט");
+      if ((vis === "course" || vis === "course_friends") && !($("#pbCourse", m).value || sm?.course)) return toast("בחר/י לאיזה קורס הפוסט");
       $("#pbGo", m).disabled = true; $("#pbGo", m).textContent = "מעלה…";
       try {
         const post = { course: $("#pbCourse", m).value || sm?.course || "", title: sm ? sm.title.slice(0, 200) : "", body, md: sm ? htmlToMd(sm.html).slice(0, 20000) : "", visibility: vis };
@@ -513,19 +512,19 @@ export function initSocial(ctx) {
     try {
       const g = await graph();
       const row = (id, btns, sub = "") => `<div class="item">${avatar(id)}<a href="#u-${esc(unameOf(id))}" style="flex:1;min-width:0;color:inherit;text-decoration:none"><span class="t">${esc(nameOf(id))}</span><br><span class="small muted"><span dir="ltr">@${esc(unameOf(id))}</span>${sub}</span></a>${btns}</div>`;
-      const shareSub = (id) => { const a = g.iShare(id).length, b = g.theyShare(id).length; return a && b ? " · 🎓 אותה כיתה" : b ? " · 🎓 משתף/ת איתך – שתפו בחזרה" : a ? " · 🎓 מחכה שגם הוא/היא ישתף" : ""; };
+      const shareSub = (id) => { const a = g.iShare(id).length, b = g.theyShare(id).length; return a && b ? " · 🎓 אותה כיתה" : b ? " · 🎓 משתף/ת איתך – שתף/י בחזרה" : a ? " · 🎓 מחכה שגם הוא/היא ישתף" : ""; };
       host.innerHTML = `${g.incoming.length ? `<section style="display:grid;gap:8px"><h2 style="font-size:18px;margin:0">🙋 בקשות חברות חדשות (${g.incoming.length})</h2>${g.incoming.map((f) => row(f.requester, `<button class="btn" data-ok="${f.id}" data-who="${f.requester}" type="button">אישור</button><button class="btn ghost" data-no="${f.id}" type="button">לא עכשיו</button>`)).join("")}</section>` : ""}
         <section class="soft" style="display:grid;gap:10px"><h2 style="font-size:18px;margin:0">הוספת חבר/ה</h2>
           <form class="fr-form" id="frForm"><input type="text" id="frQ" dir="ltr" placeholder="שם המשתמש של החבר/ה" aria-label="שם משתמש של החבר/ה" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="btn" type="submit">➕ שליחת בקשה</button></form>
           <p class="small muted">החבר/ה צריך/ה לאשר. השם שלך: <b dir="ltr">@${esc(api.profile()?.username || "")}</b></p>
-          <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" type="button" id="frShare">📨 הזמינו חברים ל-Clearly</button><span class="small muted">שולחים קישור אישי (בוואטסאפ או בהודעה). מי שנרשם דרכו שולח לך בקשת חברות, ואת/ה מאשר/ת.</span></div>
+          <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" type="button" id="frShare">📨 הזמן/י חברים ל-Clearly</button><span class="small muted">שולחים קישור אישי (בוואטסאפ או בהודעה). מי שנרשם דרכו שולח לך בקשת חברות, ואת/ה מאשר/ת.</span></div>
         </section>
         <section class="soft" id="frSuggest" style="display:grid;gap:8px"><p class="small muted" style="margin:0">טוען הצעות לחברים…</p></section>
         ${g.outgoing.length ? `<section style="display:grid;gap:8px"><h2 style="font-size:18px;margin:0">ממתינים לאישור</h2>${g.outgoing.map((f) => row(f.addressee, `<button class="btn ghost" data-no="${f.id}" type="button">ביטול</button>`)).join("")}</section>` : ""}
-        <section style="display:grid;gap:8px"><h2 style="font-size:18px;margin:0">החברים שלי (${g.friends.length})</h2>${g.friends.map((f) => { const id = g.other(f); return row(id, `<button class="btn ghost" data-share="${id}" type="button" aria-label="אותה כיתה">🎓</button><a class="btn ghost" href="#dm-${esc(unameOf(id))}" aria-label="הודעה">💬</a>`, shareSub(id)); }).join("") || '<p class="muted small">עוד אין חברים. הוסיפו לפי שם משתמש 👆</p>'}</section>`;
+        <section style="display:grid;gap:8px"><h2 style="font-size:18px;margin:0">החברים שלי (${g.friends.length})</h2>${g.friends.map((f) => { const id = g.other(f); return row(id, `<button class="btn ghost" data-share="${id}" type="button" aria-label="אותה כיתה">🎓</button><a class="btn ghost" href="#dm-${esc(unameOf(id))}" aria-label="הודעה">💬</a>`, shareSub(id)); }).join("") || '<p class="muted small">עוד אין חברים. הוסף/י לפי שם משתמש 👆</p>'}</section>`;
       $("#frForm").onsubmit = async (e) => {
         e.preventDefault();
-        const u = $("#frQ").value.trim().replace(/^@/, "").toLowerCase(); if (!u) return toast("כתבו קודם את שם המשתמש של החבר/ה");
+        const u = $("#frQ").value.trim().replace(/^@/, "").toLowerCase(); if (!u) return toast("כתוב/י קודם את שם המשתמש של החבר/ה");
         try {
           const p = await api.findUser(u);
           if (!p) return toast("לא מצאנו משתמש בשם הזה");
@@ -535,13 +534,13 @@ export function initSocial(ctx) {
           toast(`הבקשה נשלחה ל${p.full_name}`); api.track("friend_request"); again();
         } catch (err) { toast(err.message); }
       };
-      // אנשים שאולי תכירו (הסדר בשרת): קורס+מוסד+שנה, קורס+מוסד, קורס, מוסד, ואז כולם
+      // אנשים שאולי תכיר/י (הסדר בשרת): קורס+מוסד+שנה, קורס+מוסד, קורס, מוסד, ואז כולם
       api.suggestPeople(30).then((list) => {
         const box = $("#frSuggest"); if (!box) return;
         if (!list.length) { box.remove(); return; }
         list.forEach((p) => people.set(p.id, { ...p, ...(people.get(p.id) || {}), avatar_url: p.avatar_url }));
         const why = (p) => p.same_uni && p.shared ? `${esc(p.uni)} · ${p.shared} ${p.shared === 1 ? "קורס משותף" : "קורסים משותפים"}` : p.same_uni ? esc(p.uni) : p.shared ? `${p.shared} ${p.shared === 1 ? "קורס משותף" : "קורסים משותפים"}` : esc(p.uni || "");
-        box.innerHTML = `<h2 style="font-size:18px;margin:0">👋 אנשים שאולי תכירו</h2>${list.map((p) => `<div class="item">${avatar(p.id)}<a href="#u-${esc(p.username)}" style="flex:1;min-width:0;color:inherit;text-decoration:none"><span class="t">${esc(p.full_name)}</span><br><span class="small muted">${why(p)}</span></a><button class="btn small-btn" type="button" data-sug="${esc(p.id)}" aria-label="שליחת בקשת חברות ל${esc(p.full_name)}">+ הוספה</button></div>`).join("")}`;
+        box.innerHTML = `<h2 style="font-size:18px;margin:0">👋 אנשים שאולי תכיר/י</h2>${list.map((p) => `<div class="item">${avatar(p.id)}<a href="#u-${esc(p.username)}" style="flex:1;min-width:0;color:inherit;text-decoration:none"><span class="t">${esc(p.full_name)}</span><br><span class="small muted">${why(p)}</span></a><button class="btn small-btn" type="button" data-sug="${esc(p.id)}" aria-label="שליחת בקשת חברות ל${esc(p.full_name)}">+ הוספה</button></div>`).join("")}`;
         box.querySelectorAll("[data-sug]").forEach((b) => (b.onclick = async () => {
           b.disabled = true;
           try { await api.requestFriend(b.dataset.sug); b.textContent = "✓ נשלחה בקשה"; toast("נשלחה בקשת חברות"); }
@@ -638,7 +637,7 @@ export function initSocial(ctx) {
           ${course ? `<p class="small muted">קבוצת כיתה לקורס <b>${esc(course)}</b>. כל מי שלומד את הקורס יראה אותה ויוכל לבקש להצטרף. את/ה המנהל/ת.</p>` : `<fieldset class="vis"><legend>מי בקבוצה?</legend>${(t?.friendIds || []).map((id) => `<label class="row small" style="gap:8px"><input type="checkbox" value="${esc(id)}" style="width:auto"> ${esc(nameOf(id))}</label>`).join("") || '<p class="small muted">עוד אין לך חברים. אפשר לפתוח קבוצה ולהוסיף אחר כך.</p>'}</fieldset>`}
           <div class="row"><button class="btn" type="button" id="gGo">יצירה</button><button class="btn ghost" data-x type="button">ביטול</button></div>`);
         $("#gGo", m).onclick = async () => {
-          const name = $("#gName", m).value.trim(); if (!name) return toast("כתבו שם לקבוצה");
+          const name = $("#gName", m).value.trim(); if (!name) return toast("כתוב/י שם לקבוצה");
           try { const id = await api.groupCreate({ name, kind: course ? "class" : "group", course: course || null, members: [...m.querySelectorAll("input[type=checkbox]:checked")].map((x) => x.value) }); m.remove(); location.hash = "g-" + id; } catch (e) { toast(e.message); }
         };
       };
@@ -667,7 +666,7 @@ export function initSocial(ctx) {
       view.innerHTML = `<div class="page dm" style="max-width:720px"><h1 class="vh">${esc(g.name)}</h1>
         <div class="row" style="justify-content:space-between"><span class="row"><span class="av" style="background:${color(g.id)}" aria-hidden="true">${g.kind === "class" ? "🎓" : "👥"}</span><span><b>${esc(g.name)}</b><br><span class="small muted">👥 ${g.member_count} · ${g.members.slice(0, 4).map((x) => esc(nameOf(x.user_id).split(" ")[0])).join(", ")}${g.member_count > 4 ? "…" : ""}</span></span></span><button class="btn ghost small-btn" type="button" id="gInfo">חברי הקבוצה</button></div>
         ${isAdmin && g.requests.length ? `<section class="soft"><b>🙋 בקשות להצטרף (${g.requests.length})</b><div class="list" style="margin-top:8px">${g.requests.map((r) => `<div class="item">${avatar(r.user_id)}<span style="flex:1">${esc(nameOf(r.user_id))}</span><button class="btn small-btn" type="button" data-ok="${esc(r.user_id)}">אישור</button><button class="btn ghost small-btn" type="button" data-no="${esc(r.user_id)}">דחייה</button></div>`).join("")}</div></section>` : ""}
-        <div class="dm-log" id="gLog">${g.messages.map((m, i) => `<div class="bubble ${m.sender === me ? "me" : "bot"}" tabindex="0" data-i="${i}">${m.sender === me ? "" : `<b class="small">${esc(nameOf(m.sender))}</b><br>`}${msgBody(m.body)}</div>`).join("") || '<p class="muted small">עוד אין הודעות. כתבו משהו ראשון 🙂</p>'}</div>
+        <div class="dm-log" id="gLog">${g.messages.map((m, i) => `<div class="bubble ${m.sender === me ? "me" : "bot"}" tabindex="0" data-i="${i}">${m.sender === me ? "" : `<b class="small">${esc(nameOf(m.sender))}</b><br>`}${msgBody(m.body)}</div>`).join("") || '<p class="muted small">עוד אין הודעות. כתוב/י משהו ראשון 🙂</p>'}</div>
         <div class="reply-bar" id="gReply" hidden></div>
         <form class="chat-form" id="gForm"><textarea id="gIn" rows="1" placeholder="הודעה לקבוצה…" aria-label="הודעה לקבוצה" maxlength="2000"></textarea><button class="btn" type="submit">שליחה</button></form></div>`;
       const log = $("#gLog"); log.scrollTop = log.scrollHeight;
@@ -888,16 +887,16 @@ export function initSocial(ctx) {
         if ($("#dmDel")) $("#dmDel").onclick = async () => { await api.deleteChatFrom(p.id); location.hash = "#messages-req"; };
         if (ms.length === shown) return;
         shown = ms.length;
-        $("#dmLog").innerHTML = ms.map((m, i) => `<div class="bubble ${m.sender === p.id ? "bot" : "me"}" tabindex="0" data-i="${i}">${msgBody(m.body)}</div>`).join("") || '<p class="muted small">עוד אין הודעות. תגידו היי 👋</p>';
+        $("#dmLog").innerHTML = ms.map((m, i) => `<div class="bubble ${m.sender === p.id ? "bot" : "me"}" tabindex="0" data-i="${i}">${msgBody(m.body)}</div>`).join("") || '<p class="muted small">עוד אין הודעות. תגיד/י היי 👋</p>';
         bindMsgActions($("#dmLog"), (i) => ms[i], { reply, mine: (m) => m.sender !== p.id, report: (m) => { reportModal({ target: p.id, what: "הודעה", after: null }); setTimeout(() => { const t = $("#rrTxt"); if (t) t.value = ("ההודעה: " + plainBody(m.body)).slice(0, 300); }, 50); } });
         $("#dmLog").scrollTop = $("#dmLog").scrollHeight;
       };
       $("#dmIn").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#dmForm").requestSubmit(); } };
       $("#dmForm").onsubmit = async (e) => {
-        e.preventDefault(); const v = $("#dmIn").value.trim(); if (!v) return toast("כתבו הודעה קודם");
+        e.preventDefault(); const v = $("#dmIn").value.trim(); if (!v) return toast("כתוב/י הודעה קודם");
         try { await api.sendMessage(p.id, reply.wrap(v)); $("#dmIn").value = ""; reply.clear(); api.track("message"); await draw(); } catch (err) { toast(err.message); }
       };
-      $("#dmBlock").onclick = async () => { if (!confirm(`לחסום את ${p.full_name}? לא תקבלו ממנו/ה הודעות.`)) return; await api.block(p.id); toast("נחסם/ה"); location.hash = "#messages"; };
+      $("#dmBlock").onclick = async () => { if (!confirm(`לחסום את ${p.full_name}? לא תקבל/י ממנו/ה הודעות.`)) return; await api.block(p.id); toast("נחסם/ה"); location.hash = "#messages"; };
       $("#dmReport").onclick = async () => { await api.report({ target: p.id, reason: "דיווח מהודעות" }); toast("תודה, הדיווח נשלח לבדיקה"); };
       await draw();
       // בודקים הודעות חדשות כל 8 שניות, כל עוד המסך פתוח
@@ -911,7 +910,7 @@ export function initSocial(ctx) {
     let g = null; try { g = await graph(); } catch { /* בלי אינטרנט */ }
     const fr = g ? g.friends.map((f) => g.other(f)) : [];
     const AUD = [["friends", "👥 כל החברים"], ["course_friends", "🎓 החברים שבקורס"], ["picked", "✋ לבחור חברים"], ["course", "🏫 כל מי שבקורס"]];
-    const HINT = { friends: "כל החברים שלך יקבלו התראה.", course_friends: "רק חברים שלומדים את הקורס הזה.", picked: "רק החברים שתסמנו למטה.", course: "כל מי שלומד את הקורס הזה במוסד שלך ב-Clearly – גם מי שעוד לא חבר שלך." };
+    const HINT = { friends: "כל החברים שלך יקבלו התראה.", course_friends: "רק חברים שלומדים את הקורס הזה.", picked: "רק החברים שתסמן/י למטה.", course: "כל מי שלומד את הקורס הזה במוסד שלך ב-Clearly – גם מי שעוד לא חבר שלך." };
     view.innerHTML = `<div class="page">
       <h1 style="font-size:30px">🙋 פספסתי שיעור</h1>
       <section class="card" style="display:grid;gap:12px"><h2>לא הייתי בשיעור</h2>
@@ -924,7 +923,7 @@ export function initSocial(ctx) {
         </fieldset>
         <button class="btn" type="button" id="msGo">📨 שליחת הבקשה</button></section>
       <section class="soft" style="display:grid;gap:8px"><h2 style="font-size:18px;margin:0">עוד דרכים להשלים</h2>
-        <a class="item" href="#upload"><span><span class="t">📄 העלאת המצגת של השיעור</span><br><span class="small muted">ותקבלו סיכום אישי לפי השאלון שלך</span></span></a>
+        <a class="item" href="#upload"><span><span class="t">📄 העלאת המצגת של השיעור</span><br><span class="small muted">ותקבל/י סיכום אישי לפי השאלון שלך</span></span></a>
         <a class="item" href="#social-friends"><span><span class="t">🎓 אותה כיתה</span><br><span class="small muted">חברים שמשתפים איתך את הקורס – הסיכומים שלהם אצלך אוטומטית</span></span></a></section></div>`;
     let aud = "friends";
     view.querySelectorAll("[data-aud]").forEach((b) => (b.onclick = () => {
@@ -933,9 +932,9 @@ export function initSocial(ctx) {
       $("#msHint").textContent = HINT[aud]; $("#msPick").hidden = aud !== "picked";
     }));
     $("#msGo").onclick = async () => {
-      const c = $("#msC").value; if (!c) return toast("הוסיפו קורסים בהגדרות ← לימודים");
+      const c = $("#msC").value; if (!c) return toast("הוסף/י קורסים בהגדרות ← לימודים");
       const picked = [...view.querySelectorAll("#msPick input:checked")].map((x) => x.value);
-      if (aud === "picked" && !picked.length) return toast("סמנו לפחות חבר/ה אחד/ת");
+      if (aud === "picked" && !picked.length) return toast("סמן/י לפחות חבר/ה אחד/ת");
       try { await api.missed(c, $("#msD").value, aud, picked); toast("✅ הבקשה נשלחה"); api.track("missed"); } catch (e) { toast(e.message); }
     };
   }
@@ -966,7 +965,7 @@ export function initSocial(ctx) {
       view.innerHTML = `<div class="page hero-page" style="max-width:760px">${hero}<div class="phero-sheet">
         ${bioRow(p.bio ? esc(p.bio) : "", linksHtml(p))}
         <div class="row pchips" style="gap:8px"><span class="chip">${priv ? "🔒 חשבון סגור" : "🌍 חשבון פתוח"}</span>${same ? `<span class="chip">${same}</span>` : ""}</div>
-        ${locked ? `<section class="plock"><span class="plock-ico" aria-hidden="true">${ICO.lock}</span><h2>החשבון הזה סגור</h2><p class="muted">אחרי שתהיו חברים תוכלו לראות את הפוסטים והסיכומים ש${first} משתף/ת.</p></section>` : `<h2 style="font-size:20px">מה ${first} שיתף/ה</h2><div class="feed" id="pfFeed"></div>`}
+        ${locked ? `<section class="plock"><span class="plock-ico" aria-hidden="true">${ICO.lock}</span><h2>החשבון הזה סגור</h2><p class="muted">אחרי שתהיו חברים תוכל/י לראות את הפוסטים והסיכומים ש${first} משתף/ת.</p></section>` : `<h2 style="font-size:20px">מה ${first} שיתף/ה</h2><div class="feed" id="pfFeed"></div>`}
       </div></div>`;
       if (!locked) renderPosts($("#pfFeed"), d, () => profileView(username));
       const act = (fn) => async () => { try { await fn(); profileView(username); } catch (e) { toast(e.message); } };
@@ -1018,7 +1017,7 @@ export function initSocial(ctx) {
         ${hero}<div class="phero-sheet">
         ${priv ? "" : bioRow(me.bio ? esc(me.bio) : "", linksHtml(me, { preview: true }))}
         <div class="row pchips" style="gap:8px"><span class="chip">${priv ? "🔒 חשבון סגור" : "🌍 חשבון פתוח"}</span></div>
-        ${priv ? `<section class="plock"><span class="plock-ico" aria-hidden="true">${ICO.lock}</span><h2>החשבון הזה סגור</h2><p class="muted">אחרי שתהיו חברים תוכלו לראות את הפוסטים והסיכומים ש${first} משתף/ת.</p></section>`
+        ${priv ? `<section class="plock"><span class="plock-ico" aria-hidden="true">${ICO.lock}</span><h2>החשבון הזה סגור</h2><p class="muted">אחרי שתהיו חברים תוכל/י לראות את הפוסטים והסיכומים ש${first} משתף/ת.</p></section>`
           : `<h2 style="font-size:20px">מה ${first} שיתף/ה</h2><div class="feed" id="vaFeed" inert></div>`}
         <p class="small muted" style="text-align:center">${priv ? "כך רואה אותך מי שעוד לא חבר שלך. חברים רואים גם את התיאור, הרשתות והפוסטים." : "זו רק תצוגה – הכפתורים כאן לא לחיצים. פוסטים ששיתפת רק עם חברים לא מופיעים כאן, ופוסט לקורס רואה רק מי שלומד אותו."} את המלגות, הזכויות וה-AI רואה רק את/ה.</p>
       </div></div>`;
@@ -1070,7 +1069,7 @@ export function initSocial(ctx) {
       view.querySelectorAll("[data-share]").forEach((b) => (b.onclick = () => shareModal(b.dataset.share, g)));
     } catch (e) { fail(e); }
   }
-  // ---------- דף החברים (משלו): חדש אצלך, בקשות, הוספה, אנשים שאולי תכירו, ממתינים, החברים שלי ----------
+  // ---------- דף החברים (משלו): חדש אצלך, בקשות, הוספה, אנשים שאולי תכיר/י, ממתינים, החברים שלי ----------
   async function friendsPage() {
     view.innerHTML = `<div class="page" style="max-width:760px"><h1 style="font-size:30px">👥 החברים שלי</h1>
       <section class="soft" id="profNotes" hidden></section>
@@ -1097,7 +1096,7 @@ export function initSocial(ctx) {
       <label>על עצמי<textarea id="eBio" rows="3" maxlength="300">${esc(me.bio)}</textarea></label>
       <label>מוסד<select id="eUni">${(me.uni && !UNIS.includes(me.uni) ? [me.uni, ...UNIS] : UNIS).map((u) => `<option ${u === me.uni ? "selected" : ""}>${esc(u)}</option>`).join("")}</select></label>
       <label>תואר ושנה<input id="eDeg" value="${esc(me.degree)}" maxlength="80"></label>
-      <label>שנת לימודים (בשביל "אנשים שאולי תכירו")<select id="eYear"><option value="">לא נבחר</option>${api.STUDY_YEARS.map((y, i) => `<option value="${i + 1}" ${i + 1 === me.study_year ? "selected" : ""}>${y}</option>`).join("")}</select></label>
+      <label>שנת לימודים (בשביל "אנשים שאולי תכיר/י")<select id="eYear"><option value="">לא נבחר</option>${api.STUDY_YEARS.map((y, i) => `<option value="${i + 1}" ${i + 1 === me.study_year ? "selected" : ""}>${y}</option>`).join("")}</select></label>
       <label>מייל של מוסד הלימודים (רק את/ה רואה)<input id="eUniMail" type="email" dir="ltr" value="${esc(me.uni_email || "")}" placeholder="name@msmail.ariel.ac.il"></label>
       <p class="small muted">המייל האישי (להתחברות ולשחזור סיסמה): <b dir="ltr">${esc(api.user()?.email || "")}</b></p>
       <label>יום הולדת<input id="eBday" type="date" value="${esc(me.birthday || "")}"></label>

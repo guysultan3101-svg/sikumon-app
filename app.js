@@ -156,7 +156,7 @@ function onboarding(step = 0, answers = {}) {
     addUniSearch($("#inst"), [...INSTITUTIONS, "אחר"], { aliases: ALIASES });
     $("#go").onclick = () => {
       const studyYear = +$("#year").value || null;
-      if (!studyYear) { toast("בחרו באיזו שנה את/ה בלימודים"); $("#year").focus(); return; }
+      if (!studyYear) { toast("בחר/י באיזו שנה את/ה בלימודים"); $("#year").focus(); return; }
       onboarding(1, { ...answers, name: $("#name").value.trim(), inst: $("#inst").value, studyYear });
     };
     return;
@@ -203,9 +203,9 @@ async function home() {
   const newSums = items.filter((x) => x.type === "summary" && x.kind !== "formulas" && (x.date || "") >= weekAgo).sort((a, b) => b.date.localeCompare(a.date));
   const evLine = (e) => `<bdi>${esc(e.time || "")}</bdi> ${e.kind === "exam" ? "📝" : e.kind === "deadline" ? "📌" : "🎓"} ${esc(e.kind === "lesson" ? e.course : e.title)}`;
   view.innerHTML = `<div class="page home-page">
-    <div>
+    <div class="home-head">
       <p class="eyebrow">${new Date().toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })}</p>
-      <div class="row" style="justify-content:space-between;margin-top:8px"><h1 style="font-size:clamp(30px,5vw,44px)">היי${p.name ? " " + esc(p.name) : ""}${(p.streak || 0) > 1 && p.streakDay >= new Date(Date.now() - 864e5).toLocaleDateString("en-CA") ? ` <span class="streak">🔥 ${p.streak}</span>` : ""}</h1><span class="row" style="gap:4px"><a href="#search" class="tool" aria-label="חיפוש בכל החומר">${svg("search")}</a><a href="#inbox" class="tool bell" aria-label="הודעות">${svg("bell")}<span class="bell-n" hidden></span></a><a href="#profile" class="tool bell" aria-label="הפרופיל והחברים">${svg("user")}<span class="prof-n bell-x" hidden></span></a></span></div>
+      <div class="row home-hrow"><h1 style="font-size:clamp(30px,5vw,44px)">היי${p.name ? " " + esc(p.name) : ""}${(p.streak || 0) > 1 && p.streakDay >= new Date(Date.now() - 864e5).toLocaleDateString("en-CA") ? ` <span class="streak">🔥 ${p.streak}</span>` : ""}</h1><span class="row home-tools"><a href="#search" class="tool" aria-label="חיפוש בכל החומר">${svg("search")}</a><a href="#inbox" class="tool bell" aria-label="הודעות">${svg("bell")}<span class="bell-n" hidden></span></a><a href="#profile" class="tool bell" aria-label="הפרופיל והחברים">${svg("user")}<span class="prof-n bell-x" hidden></span></a></span></div>
     </div>
     <div class="quad">
       <a class="card" href="#summaries"><b class="card-t">📄 סיכומים חדשים</b><p class="small muted">${newSums.length ? `${newSums.length} מהשבוע האחרון · ${esc(newSums[0].course)}` : "עוד אין סיכומים חדשים השבוע"}</p><span class="small go">לסיכומים ←</span></a>
@@ -213,13 +213,13 @@ async function home() {
       <a class="card" href="#calendar"><b class="card-t">📅 היום ביומן</b><p class="small muted">${todayEv.length ? todayEv.slice(0, 3).map(evLine).join("<br>") : "אין היום שיעורים, הגשות או מבחנים"}</p><span class="small go">ליומן ←</span></a>
       <a class="card" href="#missed-lesson"><b class="card-t">🙋 פספסתי שיעור</b><p class="small muted">מבקשים מהחברים בקורס סיכום, תמונה של הלוח או הקלטה</p><span class="small go">לבקש ←</span></a>
     </div>
-    ${connected ? "" : '<a class="notice" href="#connect" style="display:block;text-decoration:none;color:inherit"><b>🔒 סיכומים, מבחנים ושאלות ל-AI נפתחים אחרי חיבור המודל.</b><br><span class="small">מתקינים את התוסף במחשב (כ-3 דקות), והוא מביא את הקורסים. לחצו לפרטים ←</span></a>'}
+    ${connected ? "" : '<a class="notice" href="#connect" style="display:block;text-decoration:none;color:inherit"><b>🔒 סיכומים, מבחנים ושאלות ל-AI נפתחים אחרי חיבור המודל.</b><br><span class="small">מתקינים את התוסף במחשב (כ-3 דקות), והוא מביא את הקורסים. לחץ/י לפרטים ←</span></a>'}
     <a class="card" href="#record" hidden style="text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:16px">
       <div><h2 style="font-size:24px">${nowSlot ? "עכשיו: " + esc(nowSlot.course) : "מתחיל שיעור?"}</h2><p class="muted">${nowSlot ? `<bdi>${nowSlot.start}–${nowSlot.end}</bdi> · לחיצה אחת, וההקלטה נכנסת ישר למחברת של הקורס.` : "לחיצה אחת ומתחילים להקליט. ההקלטה נכנסת למחברת של השיעור."}</p></div>
       <span class="rec-btn" style="width:84px;height:84px;box-shadow:3px 3px 0 var(--ink);flex:none">${svg("mic")}</span>
     </a>
     ${false && news && news.length ? `<section class="soft"><div class="row" style="justify-content:space-between"><h3>חדש במודל <span class="chip new">${news.length}</span></h3><a class="small" href="#notebooks">לפי קורסים</a></div><div class="list" style="margin-top:10px">${news.slice(0, 5).map((it) => study.moodleItem(it, true)).join("")}</div></section>` : ""}
-    ${next.length ? `<section class="soft"><div class="row" style="justify-content:space-between"><h3>📌 הגשת עבודות</h3><a class="small" href="#deadlines">לוח מבחנים</a></div><div class="list" style="margin-top:10px">${next.map((x) => `<a class="item" href="#deadlines"><span style="min-width:0"><span class="t">${x.kind === "exam" ? "📝" : "📌"} ${esc(x.title)}</span><br><span class="small muted">${esc(x.course)}</span></span>${extras.chip(x)}</a>`).join("")}</div></section>` : ""}
+    ${next.length ? `<section class="soft"><div class="row" style="justify-content:space-between"><h3>⏳ לוח מבחנים והגשת עבודות</h3><a class="small" href="#deadlines">לכל הלוח</a></div><div class="list" style="margin-top:10px">${next.map((x) => `<a class="item" href="${x.key ? "#assign-" + esc(encodeURIComponent(x.key)) : "#deadlines"}"><span style="min-width:0"><span class="t">${esc(x.title)}</span><br><span class="small muted">${esc(x.course)}</span></span>${extras.chip(x)}</a>`).join("")}</div></section>` : ""}
     <section class="soft" id="homeFeedSec" hidden><div class="row" style="justify-content:space-between"><h3>📰 מהחברים</h3><a class="small" href="#social">לכל הפיד</a></div><div class="feed" id="homeFeed" style="margin-top:10px"><p class="small muted">טוען…</p></div></section>
     ${tq.length ? `<a class="item" href="#questions"><span style="min-width:0"><span class="t">🙋 ${tq.length} שאלות למתרגל</span><br><span class="small muted">${esc(tq[0].course)}: ${esc(tq[0].text)}</span></span></a>` : ""}
     ${hasMarks ? `<a class="item" href="#reels"><span><span class="t">🎬 הרגעים החשובים מהשיעורים</span><br><span class="small muted">קטע של דקה סביב כל ⭐ שסימנת</span></span></a>` : ""}
@@ -234,7 +234,7 @@ async function home() {
       </section>
     </div>
     <section class="soft"><div class="row" style="justify-content:space-between"><h3>להמשיך מאיפה שהפסקת</h3><a href="#notebooks" class="small">כל המחברות</a></div>
-      <div class="list" style="margin-top:12px">${recent.length ? recent.map((l) => lessonItem(l, true)).join("") : '<p class="muted">עוד אין שיעורים. פתחו <a href="#notebooks">מחברת</a> או התחילו הקלטה, והשיעור יופיע כאן.</p>'}</div>
+      <div class="list" style="margin-top:12px">${recent.length ? recent.map((l) => lessonItem(l, true)).join("") : '<p class="muted">עוד אין שיעורים. פתח/י <a href="#notebooks">מחברת</a> או התחל/י הקלטה, והשיעור יופיע כאן.</p>'}</div>
     </section>
   </div>`;
   $("#hideInstall") && ($("#hideInstall").onclick = () => {
@@ -288,7 +288,7 @@ function installHint() {
   const how = ios
     ? '<ol class="steps small" style="margin:6px 0 0"><li>לוחצים על <b>כפתור השיתוף</b> למעלה <span aria-hidden="true">(ריבוע עם חץ ⬆️)</span>.</li><li>גוללים קצת ובוחרים <b>"הוסף למסך הבית"</b>.</li><li>לוחצים <b>"הוסף"</b>. זהו – Clearly מופיע במסך הבית כמו כל אפליקציה.</li></ol>'
     : '<ol class="steps small" style="margin:6px 0 0"><li>בשורת הכתובת למעלה, בצד ימין, לוחצים על הסמל <b>⊕</b> או <b>"התקנה"</b>.</li><li>לוחצים <b>"התקנה"</b>. זהו.</li></ol>';
-  return `<div class="notice install"><div><b>📲 התקינו את Clearly כמו אפליקציה (חצי דקה):</b>${how}</div><button class="link" id="hideInstall">הבנתי</button></div>`;
+  return `<div class="notice install"><div><b>📲 התקן/י את Clearly כמו אפליקציה (חצי דקה):</b>${how}</div><button class="link" id="hideInstall">הבנתי</button></div>`;
 }
 
 function recItem(r) {
@@ -351,7 +351,7 @@ async function attachAI(id) {
     $("#chatForm").onsubmit = (e) => {
       e.preventDefault();
       if (ctrl) { ctrl.abort(); return; }
-      const q = $("#chatIn").value.trim(); if (!q) { $("#chatIn").focus(); return toast("כתבו שאלה קודם"); }
+      const q = $("#chatIn").value.trim(); if (!q) { $("#chatIn").focus(); return toast("כתוב/י שאלה קודם"); }
       $("#chatIn").value = ""; send(q);
     };
     $("#chatIn").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#chatForm").requestSubmit(); } };
@@ -489,7 +489,7 @@ function record() {
   view.innerHTML = `<div class="page">
     <h1 style="font-size:32px">הקלטת שיעור</h1>
     ${problems.map((x) => `<p class="notice alert">${x}</p>`).join("")}
-    <label class="field">איזה קורס?<select id="course" name="course" ${active ? "disabled" : ""}><option value="" ${(recorder?.rec?.course || slot?.course) ? "" : "selected"} disabled>בחרו קורס…</option>${(p.courses || []).map((c) => `<option ${(recorder?.rec?.course || slot?.course) === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
+    <label class="field">איזה קורס?<select id="course" name="course" ${active ? "disabled" : ""}><option value="" ${(recorder?.rec?.course || slot?.course) ? "" : "selected"} disabled>בחר/י קורס…</option>${(p.courses || []).map((c) => `<option ${(recorder?.rec?.course || slot?.course) === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
     ${(p.courses || []).length ? "" : '<p class="notice">עוד אין קורסים. מוסיפים אותם ב<a href="#settings-study">הגדרות ← לימודים</a>.</p>'}
     <p class="small ${slot ? "" : "muted"}" style="margin-top:-12px">${active ? "" : slot ? `🕘 זוהה לפי מערכת השעות: <b>${esc(slot.course)}</b> (${DAYS[slot.day]} <bdi>${slot.start}–${slot.end}</bdi>). ההקלטה תיכנס למחברת שלו, לשיעור של היום.` : `אין שיעור במערכת השעות עכשיו, אז בוחרים קורס. <a href="#timetable">למערכת השעות</a>`}</p>
     ${s.display && !active ? `<label class="field">מה להקליט?<select id="recSrc" name="recSrc">
@@ -506,11 +506,11 @@ function record() {
       </button>
       <p class="saved-line" id="savedLine" aria-live="polite">${savedLine()}</p>
       ${recorder?.running ? `<button class="btn star-btn" id="starBtn">⭐ רגע חשוב <span id="starN">${(recorder.rec.marks || []).length || ""}</span></button><p class="small muted">לוחצים כשהמרצה אומר משהו חשוב. אחרי השיעור כל כוכב הופך לקטע של דקה ב"רילס".</p>` : ""}
-      ${recorder?.running && recorder.rec.slotEnd ? `<p class="small muted">🕘 ההקלטה תיעצר לבד בסוף השיעור (<bdi>${new Date(recorder.rec.slotEnd).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}</bdi>), אחרי שתאשרו.</p>` : ""}
-      ${paused ? '<p class="notice alert" style="text-align:right">ההקלטה נעצרה. לחצו "המשך" כדי להמשיך מאותה נקודה, או סיימו ושמרו את מה שכבר הוקלט.</p><button class="btn ghost" id="finishPaused">לסיים ולשמור</button>' : ""}
+      ${recorder?.running && recorder.rec.slotEnd ? `<p class="small muted">🕘 ההקלטה תיעצר לבד בסוף השיעור (<bdi>${new Date(recorder.rec.slotEnd).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}</bdi>), אחרי שתאשר/י.</p>` : ""}
+      ${paused ? '<p class="notice alert" style="text-align:right">ההקלטה נעצרה. לחץ/י "המשך" כדי להמשיך מאותה נקודה, או סיים/י ושמור/י את מה שכבר הוקלט.</p><button class="btn ghost" id="finishPaused">לסיים ולשמור</button>' : ""}
     </div>
     <div class="notice"><strong>כדי שההקלטה תחזיק את כל השיעור:</strong>
-      <ul class="tips"><li>השאירו את Clearly פתוח על המסך. אפשר לכתוב במקביל במסך מפוצל.</li><li>לא לנעול את המסך. ${s.wakeLock ? "האפליקציה מנסה להשאיר אותו דלוק לבד." : "כדאי לכבות נעילה אוטומטית בהגדרות."}</li><li>חברו למטען אם השיעור ארוך.</li></ul>
+      <ul class="tips"><li>השאר/י את Clearly פתוח על המסך. אפשר לכתוב במקביל במסך מפוצל.</li><li>לא לנעול את המסך. ${s.wakeLock ? "האפליקציה מנסה להשאיר אותו דלוק לבד." : "כדאי לכבות נעילה אוטומטית בהגדרות."}</li><li>חבר/י למטען אם השיעור ארוך.</li></ul>
     </div>
     <p class="small muted">ההקלטה נכנסת אוטומטית למחברת של הקורס, לשיעור של היום. מקליטים רק כשזה מותר לפי מדיניות המרצה והמוסד. ההקלטה נשמרת רק במכשיר שלך.</p>
   </div>`;
@@ -521,7 +521,7 @@ function record() {
   // כפתור ההקלטה כבוי עד שבוחרים קורס (כדי שההקלטה תיכנס למחברת הנכונה)
   $("#course").onchange = () => $("#course").classList.remove("need");
   const srcSel = $("#recSrc");
-  if (srcSel) { const srcHint = () => { $("#recSrcHint").textContent = srcSel.value === "mic" ? "" : 'כשתלחצו "הקלט", ייפתח חלון של כרום — בחרו את חלון/לשונית הזום, וסמנו למטה את "שיתוף אודיו". אפשר אז לעבור לזום, ההקלטה ממשיכה.'; }; srcSel.onchange = srcHint; srcHint(); }
+  if (srcSel) { const srcHint = () => { $("#recSrcHint").textContent = srcSel.value === "mic" ? "" : 'כשתלחץ/י "הקלט", ייפתח חלון של כרום — בחר/י את חלון/לשונית הזום, וסמן/י למטה את "שיתוף אודיו". אפשר אז לעבור לזום, ההקלטה ממשיכה.'; }; srcSel.onchange = srcHint; srcHint(); }
   $("#starBtn") && ($("#starBtn").onclick = starNow);
   $("#finishPaused") && ($("#finishPaused").onclick = finish);
   bindRecorderUi();
@@ -529,7 +529,7 @@ function record() {
 
 // שורת המצב מתחת לכפתור: מה כבר שמור במכשיר
 function savedLine() {
-  if (!recorder?.rec) return "לחצו כשהשיעור מתחיל. ההקלטה נשמרת במכשיר כל דקה.";
+  if (!recorder?.rec) return "לחץ/י כשהשיעור מתחיל. ההקלטה נשמרת במכשיר כל דקה.";
   const mins = recorder.chunkCount;
   const saved = mins ? `✓ ${mins === 1 ? "נשמרה דקה אחת" : "נשמרו " + mins + " דקות"}` : "החתיכה הראשונה תישמר אחרי דקה";
   return recorder.running ? `מקליט · ${saved}` : saved;
@@ -555,7 +555,7 @@ setInterval(async () => {
   const r0 = recorder;
   if (r0?.running && r0.rec.slotEnd && !r0.rec.warned15) {
     const e0 = new Date(r0.rec.slotEnd).getTime();
-    if (Date.now() >= e0 - 15 * 60e3 && Date.now() < e0) { r0.rec.warned15 = true; toast("🕘 השיעור נגמר בעוד ~15 דקות. ההקלטה תיעצר לבד בסוף, ותוכלו להאריך."); }
+    if (Date.now() >= e0 - 15 * 60e3 && Date.now() < e0) { r0.rec.warned15 = true; toast("🕘 השיעור נגמר בעוד ~15 דקות. ההקלטה תיעצר לבד בסוף, ותוכל/י להאריך."); }
   }
   const end = recorder?.running && recorder.rec.slotEnd ? new Date(recorder.rec.slotEnd) : null;
   if (!end || Date.now() < end || endPrompt) return;
@@ -563,7 +563,7 @@ setInterval(async () => {
   try { const reg = await navigator.serviceWorker?.getRegistration(); if (Notification?.permission === "granted") reg?.showNotification("השיעור נגמר", { body: "לסיים את ההקלטה? היא תיעצר לבד בעוד 3 דקות.", tag: "lesson-end" }); } catch { /* */ }
   let left = 180;
   document.body.insertAdjacentHTML("beforeend", `<div class="modal" id="endModal" role="alertdialog" aria-labelledby="endT"><div class="card"><h2 id="endT">השיעור ב${esc(recorder.rec.course)} נגמר</h2>
-    <p class="muted">לפי מערכת השעות. לסיים ולשמור את ההקלטה? אם לא תענו, היא תיעצר ותישמר לבד בעוד <b id="endLeft">3:00</b>.</p>
+    <p class="muted">לפי מערכת השעות. לסיים ולשמור את ההקלטה? אם לא תענה/י, היא תיעצר ותישמר לבד בעוד <b id="endLeft">3:00</b>.</p>
     <div class="row"><button class="btn" id="endYes">סיום ושמירה</button><button class="btn ghost" id="endMore">להמשיך עוד 15 דק׳</button></div></div></div>`);
   const close = () => { clearInterval(endPrompt); endPrompt = null; $("#endModal")?.remove(); };
   endPrompt = setInterval(async () => {
@@ -619,7 +619,7 @@ async function onRecClick() {
   } catch (e) {
     busy = false;
     if ($("#recBtn")) $("#recBtn").disabled = false;
-    toast(e.code === "noaudio" ? e.message : e.name === "NotAllowedError" ? "צריך לאשר גישה למיקרופון/לשיתוף. באייפון: הגדרות ← Safari ← מיקרופון ← לאפשר." : "לא הצלחתי להתחיל להקליט (" + e.name + "). נסו שוב.");
+    toast(e.code === "noaudio" ? e.message : e.name === "NotAllowedError" ? "צריך לאשר גישה למיקרופון/לשיתוף. באייפון: הגדרות ← Safari ← מיקרופון ← לאפשר." : "לא הצלחתי להתחיל להקליט (" + e.name + "). נסה/י שוב.");
   }
 }
 
@@ -636,7 +636,7 @@ async function finish(navigate = true) {
   return rec;
 }
 function bindRecorder(r) {
-  r.addEventListener("interrupted", (e) => { toast(e.detail + ". לחצו 'המשך' כדי להמשיך להקליט."); if (location.hash === "#record") record(); });
+  r.addEventListener("interrupted", (e) => { toast(e.detail + ". לחץ/י 'המשך' כדי להמשיך להקליט."); if (location.hash === "#record") record(); });
 }
 let uiTimer = null;
 function bindRecorderUi() {
@@ -879,11 +879,11 @@ async function recordingDetail(id) {
   bindTranscript(() => recordingDetail(id));
   $("#copy").onclick = async () => {
     try { await navigator.clipboard.writeText($("#report").textContent); toast("הדוח הועתק"); }
-    catch { getSelection().selectAllChildren($("#report")); toast("סמנו והעתיקו את הדוח"); }
+    catch { getSelection().selectAllChildren($("#report")); toast("סמן/י והעתק/י את הדוח"); }
   };
   $("#del").onclick = async () => {
     if ($("#del").dataset.sure) { await removeRecording(id); toast("ההקלטה נמחקה"); location.hash = r.lessonId ? "lesson-" + r.lessonId : "recordings"; }
-    else { $("#del").dataset.sure = "1"; $("#del").lastChild.textContent = " לחצו שוב למחיקה"; }
+    else { $("#del").dataset.sure = "1"; $("#del").lastChild.textContent = " לחץ/י שוב למחיקה"; }
   };
 }
 
@@ -997,7 +997,7 @@ async function notebooks(sel = null) { // sel = אינדקס הקורס, או nu
         </div>
       </div>
       ${course ? await courseRecordings(course) : ""}
-      <div class="cards" id="cards">${list.map(card).join("") || `<p class="muted">${course ? 'עוד אין שיעורים בתיקייה הזו. לחצו "חדש" כדי לפתוח דף, או "ייבוא מ-Notability" כדי להכניס את מה שכתבתם בעבר.' : "עוד אין שיעורים. בחרו תיקייה מהרשימה ולחצו \"חדש\"."}</p>`}</div>
+      <div class="cards" id="cards">${list.map(card).join("") || `<p class="muted">${course ? 'עוד אין שיעורים בתיקייה הזו. לחץ/י "חדש" כדי לפתוח דף, או "ייבוא מ-Notability" כדי להכניס את מה שכתבת בעבר.' : "עוד אין שיעורים. בחר/י תיקייה מהרשימה ולחץ/י \"חדש\"."}</p>`}</div>
       ${!course && list.length === 0 ? "" : ""}
       ${course ? extras.pastExamsBlock(await extras.pastExams(course), course) : ""}
       ${course ? study.moodleSection(await study.moodleCourse(course)) : ""}
@@ -1010,7 +1010,7 @@ async function notebooks(sel = null) { // sel = אינדקס הקורס, או nu
   $("#editNb").onclick = () => {
     const on = !view.querySelector(".nb").classList.toggle("editing") ? false : true;
     $("#editNb").setAttribute("aria-pressed", on); $("#editNb").textContent = on ? "סיום" : "עריכה";
-    if (on) toast("לחצו על פח האשפה כדי למחוק שיעור או תיקייה");
+    if (on) toast("לחץ/י על פח האשפה כדי למחוק שיעור או תיקייה");
   };
   view.querySelectorAll(".card-del").forEach((b) => (b.onclick = async (e) => {
     e.preventDefault(); e.stopPropagation();
@@ -1039,7 +1039,7 @@ async function notebooks(sel = null) { // sel = אינדקס הקורס, או nu
   };
   $("#newLesson").onclick = async () => {
     const target = course || (sel === null && courses.length === 1 ? courses[0] : null);
-    if (!target) { toast("בחרו קודם תיקייה מהרשימה, ואז \"חדש\""); return; }
+    if (!target) { toast("בחר/י קודם תיקייה מהרשימה, ואז \"חדש\""); return; }
     const l = newLesson(target);
     await store.saveLesson(l);
     location.hash = "lesson-" + l.id;
@@ -1402,7 +1402,7 @@ async function diag() {
     <p class="muted">לחיצה אחת בודקת את כל מה ש-Clearly צריך במכשיר הזה. בסוף שולחים את הדוח, וככה אפשר לראות מרחוק מה עובד ומה לא.</p>
     <div class="row"><button class="btn" id="runDiag">התחלת בדיקה</button></div>
     <div class="list" id="diagList"></div>
-    <section class="soft" id="penBox" hidden><h3>בדיקת עט / אצבע</h3><p class="small muted">כתבו קו קטן בתוך המסגרת, עם העט ואחר כך עם האצבע.</p>
+    <section class="soft" id="penBox" hidden><h3>בדיקת עט / אצבע</h3><p class="small muted">כתוב/י קו קטן בתוך המסגרת, עם העט ואחר כך עם האצבע.</p>
       <div id="penPad" class="pen-pad"></div><p class="small" id="penOut">עוד לא נגעת</p></section>
     <div class="row" id="diagShare" hidden><button class="btn" id="sendDiag">${svg("share")} שליחת הדוח</button><button class="btn ghost" id="copyDiag">העתקה</button></div>
   </div>`;
@@ -1432,7 +1432,7 @@ async function diag() {
     if (!e.buttons && e.pointerType === "mouse") return;
     pen[e.pointerType] = (pen[e.pointerType] || 0) + 1;
     if (e.pointerType === "pen" && e.pressure) { pen.maxP = Math.max(pen.maxP, e.pressure); pen.minP = Math.min(pen.minP, e.pressure); }
-    $("#penOut").textContent = pen.pen ? `✅ עט זוהה. לחץ בין ${pen.minP.toFixed(2)} ל-${pen.maxP.toFixed(2)} ${pen.maxP - pen.minP > 0.15 ? "(רגישות ללחץ עובדת)" : "(נסו ללחוץ חזק ואז חלש)"}` : `זוהתה ${e.pointerType === "touch" ? "אצבע" : "עכבר"}. נסו גם עם העט.`;
+    $("#penOut").textContent = pen.pen ? `✅ עט זוהה. לחץ בין ${pen.minP.toFixed(2)} ל-${pen.maxP.toFixed(2)} ${pen.maxP - pen.minP > 0.15 ? "(רגישות ללחץ עובדת)" : "(נסה/י ללחוץ חזק ואז חלש)"}` : `זוהתה ${e.pointerType === "touch" ? "אצבע" : "עכבר"}. נסה/י גם עם העט.`;
   });
 
   $("#runDiag").onclick = async () => {
@@ -1484,9 +1484,9 @@ async function diag() {
   $("#sendDiag").onclick = async () => {
     const text = report();
     try { if (navigator.share) { await navigator.share({ title: "דוח בדיקת מכשיר – Clearly", text }); return; } } catch (e) { if (e.name === "AbortError") return; }
-    try { await navigator.clipboard.writeText(text); toast("הדוח הועתק"); } catch { toast("לא הצלחתי לשתף. צלמו מסך"); }
+    try { await navigator.clipboard.writeText(text); toast("הדוח הועתק"); } catch { toast("לא הצלחתי לשתף. צלם/י מסך"); }
   };
-  $("#copyDiag").onclick = async () => { try { await navigator.clipboard.writeText(report()); toast("הדוח הועתק. הדביקו אותו לקלוד"); } catch { toast("לא הצלחתי להעתיק"); } };
+  $("#copyDiag").onclick = async () => { try { await navigator.clipboard.writeText(report()); toast("הדוח הועתק. הדבק/י אותו לקלוד"); } catch { toast("לא הצלחתי להעתיק"); } };
 }
 
 function timetable() {
@@ -1537,10 +1537,10 @@ async function profile() {
   view.innerHTML = `<div class="page hero-page" style="max-width:760px">
     ${hero}<div class="phero-sheet">${bio}
     <div class="quad">
-      <a class="card" href="#social-friends"><b class="card-t">👥 חברים <span class="prof-n chip new" hidden></span></b><p class="small muted">בקשות חברות, הוספת חברים ואנשים שאולי תכירו</p><span class="small go">לחברים ←</span></a>
+      <a class="card" href="#social-friends"><b class="card-t">👥 חברים <span class="prof-n chip new" hidden></span></b><p class="small muted">בקשות חברות, הוספת חברים ואנשים שאולי תכיר/י</p><span class="small go">לחברים ←</span></a>
       <a class="card" href="#scholarships"><b class="card-t">🎓 מלגות</b><p class="small muted">מלגות שמתאימות לך, עם ציון התאמה ומתי מגישים</p><span class="small go">למלגות ←</span></a>
       <a class="card" href="#rights"><b class="card-t">⚖️ הזכויות שלי</b><p class="small muted">מילואים, הריון ולידה, מפונים ועוד – לפי המוסד שלך</p><span class="small go">לזכויות ←</span></a>
-      <a class="card" href="#settings-ai"><b class="card-t">🤖 ${ownAI ? "ה-AI שלך מחובר" : "חברו את ה-AI שלכם"}</b><p class="small muted">${ownAI ? `✓ ${esc(ai.PROVIDERS[ai.provider()]?.name || "")} – בלי הגבלה` : "רוצים בלי הגבלה? חברו את ה-AI שלכם (גם בחינם)"}</p><span class="small go">${ownAI ? "להגדרות ←" : "לחבר ←"}</span></a>
+      <a class="card" href="#settings-ai"><b class="card-t">🤖 ${ownAI ? "ה-AI שלך מחובר" : "חבר/י את ה-AI שלך"}</b><p class="small muted">${ownAI ? `✓ ${esc(ai.PROVIDERS[ai.provider()]?.name || "")} – בלי הגבלה` : "רוצה בלי הגבלה? חבר/י את ה-AI שלך (גם בחינם)"}</p><span class="small go">${ownAI ? "להגדרות ←" : "לחבר ←"}</span></a>
     </div>
     <section class="my-content" aria-label="התוכן שלי"><h2 style="font-size:20px;margin:0 0 8px">התוכן שלי</h2>
       <nav class="snav" aria-label="התוכן שלי">${[["posts", "📝 שפרסמתי"], ["liked", "❤️ אהבתי"], ["saved", "🔖 שמורים"]].map(([k, l], i) => `<a href="#profile" data-ct="${k}" ${i ? "" : 'aria-current="page"'}>${l}</a>`).join("")}</nav>
@@ -1572,7 +1572,7 @@ function termsNotice() {
   let seen = ""; try { seen = localStorage.getItem("clearly-terms-seen") || ""; } catch { /* */ }
   if (seen >= api.TERMS_VERSION || view.querySelector("#termsNotice")) return;
   view.insertAdjacentHTML("afterbegin", `<div class="notice" id="termsNotice" role="status" style="margin:12px auto;max-width:900px">
-    <b>עדכנו את תנאי השימוש ואת מדיניות הפרטיות.</b> הוספנו סעיף על החיבור לחשבון שלכם במוסד, הבהרנו מה מותר לשתף עם חברים לקורס, ופירטנו מה קורה לדף שנשלח דרך "הדף שלי לא נתמך" (בתוקף מ-26.11.2026). בנוסף, נתוני שימוש (אילו מסכים נפתחו ועל אילו כפתורים לחצו – בלי התוכן עצמו) נשמרים מעכשיו כל עוד החשבון קיים, ומשמשים רק ללמידה ולשיפור האפליקציה.
+    <b>עדכנו את תנאי השימוש ואת מדיניות הפרטיות.</b> הוספנו סעיף על החיבור לחשבון שלך במוסד, הבהרנו מה מותר לשתף עם חברים לקורס, ופירטנו מה קורה לדף שנשלח דרך "הדף שלי לא נתמך" (בתוקף מ-26.11.2026). בנוסף, נתוני שימוש (אילו מסכים נפתחו ועל אילו כפתורים לחצו – בלי התוכן עצמו) נשמרים מעכשיו כל עוד החשבון קיים, ומשמשים רק ללמידה ולשיפור האפליקציה.
     <div class="row" style="margin-top:8px"><a class="btn ghost" href="#legal-terms">לתנאי השימוש</a><a class="btn ghost" href="#legal-privacy">למדיניות הפרטיות</a><button class="btn" id="termsOk">הבנתי</button></div></div>`);
   $("#termsOk").onclick = () => { try { localStorage.setItem("clearly-terms-seen", api.TERMS_VERSION); } catch { /* */ } $("#termsNotice")?.remove(); };
 }
@@ -1583,14 +1583,32 @@ async function route() {
     // במקום מסך ריק: הודעה ברורה, כפתור רענון, ופרטים לדוח תקלה
     logError("route " + location.hash, e);
     view.innerHTML = `<div class="page"><h1 style="font-size:28px">משהו השתבש במסך הזה</h1>
-      <p class="muted">הנתונים שלך שמורים. אפשר לנסות שוב, ואם זה חוזר – שלחו לנו את הפרטים מ"בדיקת מכשיר" בפרופיל.</p>
+      <p class="muted">הנתונים שלך שמורים. אפשר לנסות שוב, ואם זה חוזר – שלח/י לנו את הפרטים מ"בדיקת מכשיר" בפרופיל.</p>
       <div class="row"><button class="btn" onclick="location.reload()">רענון</button><a class="btn ghost" href="#home">למסך הבית</a></div>
       <pre class="small muted" style="white-space:pre-wrap;direction:ltr;text-align:left">${esc(e?.message || e)}</pre></div>`;
   }
   // כותרת הלשונית לפי המסך (קורא מסך מקריא אותה במעבר בין מסכים)
   const h1 = view.querySelector("h1")?.textContent.trim();
   document.title = h1 ? `${h1.slice(0, 60)} · Clearly` : "Clearly";
+  alignGrid();
 }
+// רקע המשבצות (30.11): נגלל עם הדף ומיושר לקצה התוכן – כך שהכותרת, התאריך והאייקונים בבית יושבים בדיוק על המשבצות.
+// לרוחב: לפי קצה התוכן של הדף. לגובה: לפי ראש הכותרת בבית (או ראש הדף בשאר המסכים).
+const GRID = 28;
+function alignGrid() {
+  try {
+    const pg = view.querySelector(".page"); if (!pg) return;
+    const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    const anchor = pg.querySelector(".home-head") || pg;
+    const r = pg.getBoundingClientRect(), a = anchor.getBoundingClientRect(), cs = getComputedStyle(pg);
+    const x = (r.left + scrollX) / z + parseFloat(cs.paddingLeft || 0);
+    const y = (a.top + scrollY) / z + (anchor === pg ? parseFloat(cs.paddingTop || 0) : 0);
+    const mod = (v) => ((v % GRID) + GRID) % GRID;
+    document.body.style.setProperty("--gx", mod(x).toFixed(2) + "px");
+    document.body.style.setProperty("--gy", mod(y).toFixed(2) + "px");
+  } catch { /* רק עיצוב */ }
+}
+addEventListener("resize", () => alignGrid());
 async function routeInner() {
   let hash = location.hash.slice(1) || "home";
   try { hash = decodeURIComponent(hash); } catch { /* כתובת לא תקינה */ }
@@ -1602,7 +1620,7 @@ async function routeInner() {
     renderTabs(null); assistant.mount(null);
     // הגיעו מקישור במייל שלא עבד: מסך כניסה (לא יצירת חשבון) עם הסבר
     const ae = !api.user() && api.authError();
-    if (ae) { api.clearAuthError(); return social.signup("login", /expired|otp|invalid|not found/i.test(ae.code + ae.desc) ? "הקישור מהמייל כבר לא בתוקף. כל קישור עובד פעם אחת, ורק הקישור האחרון ששלחנו. אם ביקשת איפוס סיסמה – כתבו את המייל ולחצו שוב \"שכחתי סיסמה\", ופתחו את המייל החדש ביותר. אם אימתת מייל – פשוט נכנסים כאן." : "לא הצלחנו להשלים את הפעולה מהקישור במייל. נסו שוב."); }
+    if (ae) { api.clearAuthError(); return social.signup("login", /expired|otp|invalid|not found/i.test(ae.code + ae.desc) ? "הקישור מהמייל כבר לא בתוקף. כל קישור עובד פעם אחת, ורק הקישור האחרון ששלחנו. אם ביקשת איפוס סיסמה – כתוב/י את המייל ולחץ/י שוב \"שכחתי סיסמה\", ופתח/י את המייל החדש ביותר. אם אימתת מייל – פשוט נכנסים כאן." : "לא הצלחנו להשלים את הפעולה מהקישור במייל. נסה/י שוב."); }
     return social.signup(api.user() ? "signup" : undefined);
   }
   if (api.profile().access === "waitlist") { renderTabs(null); assistant.mount(null); return waitlistPage(); }
@@ -1661,8 +1679,8 @@ async function routeInner() {
   else if (hash === "quizzes") {
     await study.quizzes();
     const nx = (await extras.upcoming())[0];
-    view.querySelector(".page > .row")?.insertAdjacentHTML("afterend", `<div class="quad quad-top"><a class="card" href="#assignments"><b class="card-t">📤 הגשת עבודות <span class="asg-n chip new" hidden></span></b><p class="small muted">כל המטלות מהמודל, ומה נשאר להגיש</p><span class="small go">להגשות ←</span></a><a class="card" href="#deadlines"><b class="card-t">⏳ לוח מבחנים והגשות</b><p class="small muted">${nx ? esc(nx.title) + " · " + extras.inDays(extras.daysTo(nx.when)) : "הוסיפו את תאריכי המבחנים"}</p><span class="small go">ללוח ←</span></a></div>
-    <div class="quad quad-3"><a class="card" href="#cards"><b class="card-t">🃏 כרטיסיות</b><p class="small muted">חזרה מרווחת</p></a><a class="card" href="#progress"><b class="card-t">📈 ההתקדמות</b><p class="small muted">ציונים ובמה לחזור</p></a><a class="card" href="#sim"><b class="card-t">⏱️ סימולציה</b><p class="small muted">מבחן עם טיימר</p></a></div><p class="small muted">היום נשארו לך <b>${quizzesLeft()}</b> מבחנים. רוצים עוד? משתפים את Clearly עם חבר/ה.</p>`);
+    view.querySelector(".page > .row")?.insertAdjacentHTML("afterend", `<div class="quad quad-top"><a class="card" href="#assignments"><b class="card-t">📤 הגשת עבודות <span class="asg-n chip new" hidden></span></b><p class="small muted">כל המטלות מהמודל, ומה נשאר להגיש</p><span class="small go">להגשות ←</span></a><a class="card" href="#deadlines"><b class="card-t">⏳ לוח מבחנים והגשת עבודות</b><p class="small muted">${nx ? esc(nx.title) + " · " + extras.inDays(extras.daysTo(nx.when)) : "הוסף/י את תאריכי המבחנים"}</p><span class="small go">ללוח ←</span></a></div>
+    <div class="quad quad-3"><a class="card" href="#cards"><b class="card-t">🃏 כרטיסיות</b><p class="small muted">חזרה מרווחת</p></a><a class="card" href="#progress"><b class="card-t">📈 התקדמות</b><p class="small muted">ציונים ובמה לחזור</p></a><a class="card" href="#sim"><b class="card-t">⏱️ סימולציה</b><p class="small muted">מבחן עם טיימר</p></a></div><p class="small muted">היום נשארו לך <b>${quizzesLeft()}</b> מבחנים. רוצה עוד? אפשר לשתף את Clearly עם חבר/ה.</p>`);
   }
   else if (hash === "quiz-new") study.quizEditor();
   else if (hash.startsWith("quiz-mix-")) await study.mixQuiz(+hash.slice(9));
@@ -1841,7 +1859,7 @@ async function applyCourseMaterials() {
   if (add.length) {
     p.courses = [...(p.courses || []), ...add];
     prefs.set(p);
-    social.pushPrefs();   // הקורסים נשלחים גם לשרת (בשביל "אנשים שאולי תכירו" ושיתוף קורסים)
+    social.pushPrefs();   // הקורסים נשלחים גם לשרת (בשביל "אנשים שאולי תכיר/י" ושיתוף קורסים)
     if (["#notebooks", "#home", "", "#summaries", "#record", "#calendar"].includes(location.hash)) route();
   }
 }
@@ -1877,7 +1895,7 @@ async function extUpdateCheck() {
       <p class="small muted" style="margin:0">מתקינים משם פעם אחת – ומאז כל עדכון מגיע לבד, בלי להוריד קבצים.</p>` : `<h2 id="extT" style="margin:0">🔄 יש עדכון לתוסף של Clearly</h2>
       <p class="small muted" style="margin:0">גרסה <bdi>${esc(latest.version)}</bdi>${mine ? ` (אצלך מותקנת <bdi>${esc(mine)}</bdi>)` : ""}. מה חדש:</p>
       <ul class="tips" style="margin:0">${(latest.notes || []).map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`}
-      ${desktop ? "" : '<p class="notice" style="margin:0">💻 את העדכון עושים <b>במחשב</b> שבו מותקן התוסף (בכרום). אפשר לסגור כאן ולעשות את זה כשתגיעו למחשב.</p>'}
+      ${desktop ? "" : '<p class="notice" style="margin:0">💻 את העדכון עושים <b>במחשב</b> שבו מותקן התוסף (בכרום). אפשר לסגור כאן ולעשות את זה כשתגיע/י למחשב.</p>'}
       ${store ? `<section class="soft" style="display:grid;gap:6px"><b>⭐ מעכשיו בלי להוריד קבצים: מתקינים מהחנות של כרום (פעם אחת)</b>
         <ol style="margin:0;padding-inline-start:20px;display:grid;gap:6px"><li><b>מתקינים:</b> הכפתור הכחול ← "הוספה ל-Chrome".</li><li><b>מתחברים:</b> לוחצים על סמל התוסף 🧩, מתחברים עם המייל והסיסמה של Clearly ובוחרים את המודל.</li><li><b>מסירים את הישן:</b> ב-<code dir="ltr">chrome://extensions</code> מסירים את "המחבר של Clearly" שכתוב בו "נטען מתיקייה" (או בחלון של התוסף הישן: "הסרת הגרסה הישנה").</li></ol>
         <p class="small" style="margin:0"><b>מאז כל עדכון מגיע לבד. מה שכבר סוכם לא הולך לאיבוד.</b></p>
@@ -1967,7 +1985,7 @@ function ownSummaryModal(course) {
   m.addEventListener("click", (e) => { if (e.target === m) close(); });
   $("#myGo").onclick = async () => {
     const f = $("#myF").files[0], pasted = $("#myText").value.trim();
-    if (!f && !pasted) return toast("בחרו קובץ או הדביקו טקסט");
+    if (!f && !pasted) return toast("בחר/י קובץ או הדבק/י טקסט");
     const title = $("#myT").value.trim() || (f ? f.name.replace(/\.[^.]+$/, "") : "הסיכום שלי");
     $("#myGo").disabled = true; $("#myState").textContent = "⏳ שומר…";
     try {
@@ -1998,7 +2016,7 @@ function uploadPage() {
     <p class="small muted">🔒 הקובץ נשלח לסיכום ולא נשמר אצלנו – רק הסיכום נשמר בחשבון שלך. משתמשים רק בחומר שקיבלת כסטודנט/ית בקורס.</p>
   </div>`;
   $("#upGo").onclick = async () => {
-    const f = $("#upF").files[0]; if (!f) return toast("בחרו קובץ");
+    const f = $("#upF").files[0]; if (!f) return toast("בחר/י קובץ");
     $("#upGo").disabled = true; $("#upState").textContent = "⏳ קורא את הקובץ וכותב סיכום… (חצי דקה עד דקה)";
     try {
       const r = await social.upload(f, $("#upC").value || "כללי");
@@ -2024,7 +2042,7 @@ function waitlistPage() {
     <p class="eyebrow">Early Access</p>
     <h1 style="font-size:32px">נרשמת – את/ה ברשימה 🎉</h1>
     <p class="muted">אנחנו פותחים את Clearly בהדרגה, כדי שהכול יעבוד מצוין לכל מי שנכנס. כשיגיע תורך נשלח מייל ל-<b dir="ltr">${esc(api.user()?.email || "")}</b>, ואז פשוט נכנסים.</p>
-    <section class="soft" style="text-align:right;display:grid;gap:6px;width:100%"><b>בינתיים:</b><ul class="tips" style="margin:0"><li>אפשר לקרוא <a href="welcome/">איך Clearly עובד</a>.</li><li>ספרו לחברים מהכיתה, כדי שגם הם יירשמו.</li></ul></section>
+    <section class="soft" style="text-align:right;display:grid;gap:6px;width:100%"><b>בינתיים:</b><ul class="tips" style="margin:0"><li>אפשר לקרוא <a href="welcome/">איך Clearly עובד</a>.</li><li>ספר/י לחברים מהכיתה, כדי שגם הם יירשמו.</li></ul></section>
     <div class="row" style="justify-content:center"><button class="btn" type="button" id="wlCheck">בדיקה אם כבר נפתח</button><button class="btn ghost" type="button" id="wlOut">יציאה מהחשבון</button></div>
   </div>`;
   $("#wlCheck").onclick = () => location.reload();
@@ -2121,7 +2139,7 @@ async function adminPage() {
   $("#adExtOneF").onsubmit = async (ev) => {
     ev.preventDefault();
     const who = $("#adExtOne").value.trim();
-    if (!who) { toast("כתבו שם משתמש או מייל"); $("#adExtOne").focus(); return; }
+    if (!who) { toast("כתוב/י שם משתמש או מייל"); $("#adExtOne").focus(); return; }
     if (!confirm(`לשלוח את מייל עדכון התוסף רק ל-${who}?`)) return;
     const b = $("#adExtOneB"); b.disabled = true; b.textContent = "שולח…";
     try { const x = await api.notifyEmail({ action: "ext_update", to_user: who }); toast(`✓ נשלח ל-${x.name || who} (${x.to}), גרסה ${x.version}`); $("#adExtOne").value = ""; }
@@ -2169,13 +2187,13 @@ function connectPage() {
         <li><b>מדליקים את המתג "מצב פיתוח"</b> (Developer mode) – בפינה העליונה של הדף.</li>
         <li><b>לוחצים "טעינת פריט לא ארוז"</b> (Load unpacked), בוחרים את התיקייה מצעד 2, ולוחצים "בחירת תיקייה".</li>
         <li><b>מתחברים:</b> לוחצים על סמל הפאזל 🧩 למעלה בכרום ← "המחבר של Clearly" ← מתחברים עם <b>אותו מייל וסיסמה של Clearly</b>.</li>
-        <li><b>בוחרים את המוסד שלכם</b> מהרשימה ← "שמירה" ← "פתיחת המודל", ומתחברים למודל כרגיל. מוסד אחר? בוחרים "מוסד אחר" ומדביקים את הכתובת שמופיעה למעלה כשאתם בתוך המודל.</li>
+        <li><b>בוחרים את המוסד שלך</b> מהרשימה ← "שמירה" ← "פתיחת המודל", ומתחברים למודל כרגיל. מוסד אחר? בוחרים "מוסד אחר" ומדביקים את הכתובת שמופיעה למעלה כשאת/ה בתוך המודל.</li>
       </ol>
       <p class="notice">✅ <b>זהו!</b> מעכשיו הכול מגיע לבד. כשהמחשב דלוק וכרום פתוח, התוסף בודק את המודל כל כמה שעות.</p>
     </section>
-    <p class="small muted">🔒 התוסף לא רואה ולא שומר את הסיסמה שלך למודל. נתקעת? כתבו ל-<a href="mailto:clearlyappsupport@gmail.com">clearlyappsupport@gmail.com</a> ונעזור. אין מחשב? אפשר תמיד <a href="#upload">להעלות מצגת</a> מהאייפד.</p>
+    <p class="small muted">🔒 התוסף לא רואה ולא שומר את הסיסמה שלך למודל. נתקעת? כתוב/י ל-<a href="mailto:clearlyappsupport@gmail.com">clearlyappsupport@gmail.com</a> ונעזור. אין מחשב? אפשר תמיד <a href="#upload">להעלות מצגת</a> מהאייפד.</p>
   </div>`;
-  $("#cpExt").onclick = async () => { try { await navigator.clipboard.writeText("chrome://extensions"); toast("הועתק ✓ עכשיו מדביקים בשורת הכתובת"); } catch { toast("סמנו את הכתובת והעתיקו אותה ידנית"); } };
+  $("#cpExt").onclick = async () => { try { await navigator.clipboard.writeText("chrome://extensions"); toast("הועתק ✓ עכשיו מדביקים בשורת הכתובת"); } catch { toast("סמן/י את הכתובת והעתק/י אותה ידנית"); } };
 }
 const assistant = initAssistant({ store, esc, ai, prefs });
 settings.applyUI();
@@ -2226,7 +2244,7 @@ window.addEventListener("beforeunload", (e) => { if (recorder?.running) { e.prev
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushLesson(true); });
 window.addEventListener("pagehide", () => flushLesson());
 // חזרה מההתחברות ל-OpenRouter: מחליפים את הקוד במפתח של המשתמש
-ai.finishOpenRouterLogin().then((k) => k && toast("OpenRouter חובר ✓ בחרו מודל")).catch((e) => toast(e.message));
+ai.finishOpenRouterLogin().then((k) => k && toast("OpenRouter חובר ✓ בחר/י מודל")).catch((e) => toast(e.message));
 recoverOrphans().then(migrateRecordings).catch(() => {})
   .then(() => api.init().catch((e) => logError("api.init", e)))
   .then(() => { social.restorePrefs(); api.touch(); ai.loadQuota(); serverSync(true); adminCheck(); })
@@ -2245,7 +2263,7 @@ setTimeout(autoSync, 1500);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") autoSync(); });
 
 try { const r = new URLSearchParams(location.search).get("ref"); if (r && /^[a-z0-9_.]{2,30}$/i.test(r)) localStorage.setItem("clearly-ref", r.toLowerCase()); } catch { /* בלי אחסון – אין הזמנה */ }
-const APP_VERSION = "105";
+const APP_VERSION = "106";
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
     reg.update();
@@ -2254,7 +2272,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
   let reloading = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (reloading) return;
-    if (recorder?.running || editingLesson) { toast("יש גרסה חדשה – היא תיכנס בפעם הבאה שתפתחו את האפליקציה"); return; }
+    if (recorder?.running || editingLesson) { toast("יש גרסה חדשה – היא תיכנס בפעם הבאה שתפתח/י את האפליקציה"); return; }
     reloading = true; location.reload();
   });
 }

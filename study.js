@@ -24,7 +24,7 @@ export function initStudy(ctx) {
   // ---------- ייבוא החבילה מ-Drive ----------
   async function importPack(file) {
     let pack;
-    try { pack = JSON.parse(await file.text()); } catch { throw new Error("הקובץ לא נקרא. בחרו את 'סיכומון - החומר שלי.json'."); }
+    try { pack = JSON.parse(await file.text()); } catch { throw new Error("הקובץ לא נקרא. בחר/י את 'סיכומון - החומר שלי.json'."); }
     return applyPack(pack);
   }
   async function applyPack(pack) {
@@ -69,7 +69,7 @@ export function initStudy(ctx) {
     const cached = await store.getItem("pod-audio-" + pod.key);
     if (cached?.blob) return cached.blob;
     const res = await fetch(SYNC_BASE + pod.file, { cache: "no-store" });
-    if (!res.ok) throw new Error("הפרק עוד לא זמין להורדה. נסו שוב בעוד כמה דקות.");
+    if (!res.ok) throw new Error("הפרק עוד לא זמין להורדה. נסה/י שוב בעוד כמה דקות.");
     const blob = new Blob([await decryptBytes(getCode(), await res.json())], { type: "audio/mpeg" });
     await store.putItem({ id: "pod-audio-" + pod.key, type: "pod-audio", blob });
     return blob;
@@ -80,10 +80,10 @@ export function initStudy(ctx) {
     if (syncing) return syncing;
     syncing = (async () => {
       const res = await fetch(SYNC_BASE + (await syncFileName(code)) + "?t=" + Date.now(), { cache: "no-store" });
-      if (res.status === 404) throw new Error("לא נמצא עדכון לקוד הזה. בדקו שהקוד הוקלד נכון.");
+      if (res.status === 404) throw new Error("לא נמצא עדכון לקוד הזה. בדוק/י שהקוד הוקלד נכון.");
       if (!res.ok) throw new Error("אין חיבור לאינטרנט כרגע.");
       let pack;
-      try { pack = await decrypt(code, await res.json()); } catch { throw new Error("הקוד לא מתאים. בדקו שהוקלד נכון."); }
+      try { pack = await decrypt(code, await res.json()); } catch { throw new Error("הקוד לא מתאים. בדוק/י שהוקלד נכון."); }
       const p0 = prefs.get();
       const fresh = !p0.lastSync || pack.createdAt !== p0.lastSyncPack;
       const r = await applyPack(pack);
@@ -181,7 +181,7 @@ export function initStudy(ctx) {
       <a class="notice" href="#extras" style="display:block;text-decoration:none;color:inherit">🧩 <b>תוספים לשיעורים</b>: דפי עבודה, תרגילים, פתרונות, סילבוס ודפי נוסחאות, מהמודל ←</a>
       ${pairCard()}
       ${groups.map(([course, list], gi) => `<section class="soft"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:20px">${esc(course)}</h2>${list.some((x) => !isNb(x) && x.kind !== "formulas" && !x.from && !x.demo) ? `<button class="btn ghost small-btn nb-btn" data-g="${gi}" type="button">${list.some((x) => isNb(x) && !x.from) ? "🔄 עדכון המחברת המסכמת" : "📓 מחברת מסכמת"}</button>` : ""}<button class="btn ghost small-btn sh-btn" data-g="${gi}" type="button" aria-expanded="false" aria-controls="shp-${gi}">🤝 שיתפו איתי (${list.filter((x) => x.from).length})</button><button class="btn ghost small-btn my-up" data-g="${gi}" type="button">📝 העלאת סיכום שלי</button></div>${levelPicker(course)}${sharedPanel(list, gi)}<div class="list" style="margin-top:10px">${list.filter((s) => !s.from).map(sumItem).join("")}</div></section>`).join("")}
-      ${items.length ? "" : `<section class="soft"><h2 style="font-size:20px;margin:0">עוד אין סיכומים</h2><p class="small muted">העלו מצגת או PDF של שיעור, או חברו את המודל – והסיכומים יגיעו לכאן, מותאמים לאיך שאת/ה לומד/ת.</p><div class="row" style="margin-top:8px"><a class="btn" href="#upload">📄 העלאת מצגת</a><a class="btn ghost" href="#connect">🔗 חיבור למודל</a></div></section>`}
+      ${items.length ? "" : `<section class="soft"><h2 style="font-size:20px;margin:0">עוד אין סיכומים</h2><p class="small muted">העלה/י מצגת או PDF של שיעור, או חבר/י את המודל – והסיכומים יגיעו לכאן, מותאמים לאיך שאת/ה לומד/ת.</p><div class="row" style="margin-top:8px"><a class="btn" href="#upload">📄 העלאת מצגת</a><a class="btn ghost" href="#connect">🔗 חיבור למודל</a></div></section>`}
 
     </div>`;
     bindImport(summaries);
@@ -443,11 +443,11 @@ export function initStudy(ctx) {
       <section class="soft"><h2 style="font-size:20px">היסטוריה</h2>
         ${attempts.length ? `<div class="list" style="margin-top:10px">${attempts.slice(0, 30).map((a) => `<div class="item"><span style="min-width:0"><span class="t">${escT(a.title)}</span><br><span class="small muted">${esc(a.course)} · <bdi>${new Date(a.at).toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}</bdi></span></span><b class="score ${a.score === a.total ? "full" : ""}"><bdi>${a.score}/${a.total}</bdi></b></div>`).join("")}</div>` : '<p class="muted small" style="margin-top:6px">עוד לא עשית מבחנים. כל מבחן שתעשה יישמר כאן, עם הציון והתאריך.</p>'}
       </section>
-      ${qs.length ? "" : `<section class="soft"><h2 style="font-size:20px;margin:0">עוד אין מבחנים</h2><p class="small muted">מבחן קצר נוצר לבד עם כל סיכום. העלו מצגת של שיעור כדי להתחיל.</p><a class="btn" href="#upload" style="margin-top:8px">📄 העלאת מצגת</a></section>`}
+      ${qs.length ? "" : `<section class="soft"><h2 style="font-size:20px;margin:0">עוד אין מבחנים</h2><p class="small muted">מבחן קצר נוצר לבד עם כל סיכום. העלה/י מצגת של שיעור כדי להתחיל.</p><a class="btn" href="#upload" style="margin-top:8px">📄 העלאת מצגת</a></section>`}
     </div>`;
     $("#mixGo") && ($("#mixGo").onclick = () => { location.hash = "quiz-mix-" + $("#mixCourse").value; });
     view.querySelectorAll(".del-quiz").forEach((b) => (b.onclick = async () => {
-      if (!b.dataset.sure) { b.dataset.sure = "1"; b.classList.add("danger-text"); toast("לחצו שוב כדי למחוק את המבחן"); return; }
+      if (!b.dataset.sure) { b.dataset.sure = "1"; b.classList.add("danger-text"); toast("לחץ/י שוב כדי למחוק את המבחן"); return; }
       await store.deleteItem(b.dataset.id); toast("המבחן נמחק"); quizzes();
     }));
   }
@@ -519,12 +519,12 @@ export function initStudy(ctx) {
     const courses = prefs.get().courses || [];
     const qBlock = (n) => `<fieldset class="soft fs qblock"><legend>שאלה ${n}</legend>
       <label class="field">השאלה<textarea class="qq" rows="2" autocomplete="off" placeholder="למשל: מהי הזהות החשבונאית?"></textarea></label>
-      <div class="options">${[0, 1, 2, 3].map((k) => `<label class="opt-edit"><input type="radio" name="ans${n}" value="${k}" ${k === 0 ? "checked" : ""} aria-label="תשובה נכונה"><input type="text" class="qo" autocomplete="off" placeholder="תשובה ${k + 1}${k === 0 ? " (סמנו את הנכונה בעיגול)" : ""}"></label>`).join("")}</div>
+      <div class="options">${[0, 1, 2, 3].map((k) => `<label class="opt-edit"><input type="radio" name="ans${n}" value="${k}" ${k === 0 ? "checked" : ""} aria-label="תשובה נכונה"><input type="text" class="qo" autocomplete="off" placeholder="תשובה ${k + 1}${k === 0 ? " (סמן/י את הנכונה בעיגול)" : ""}"></label>`).join("")}</div>
       <label class="field">הסבר (לא חובה)<input type="text" class="qw" autocomplete="off" placeholder="למה זו התשובה הנכונה…"></label></fieldset>`;
     view.innerHTML = `<div class="page">
       <a href="#quizzes" class="small">→ כל המבחנים</a>
       <h1 style="font-size:30px">מבחן חדש</h1>
-      <p class="muted">כותבים שאלות בעצמכם, למשל ממבחן משנה קודמת או ממה שהמרצה אמר שחשוב. המבחן נשמר אצלכם, ואפשר לחזור עליו כמה שרוצים.</p>
+      <p class="muted">כותבים שאלות בעצמך, למשל ממבחן משנה קודמת או ממה שהמרצה אמר שחשוב. המבחן נשמר אצלך, ואפשר לחזור עליו כמה שרוצים.</p>
       <label class="field">שם המבחן<input type="text" id="qtitle" name="qtitle" autocomplete="off" placeholder="למשל: מיקרו – מבחן תשפ״ה מועד א׳"></label>
       <label class="field">קורס<select id="qcourse" name="qcourse">${courses.map((c) => `<option>${esc(c)}</option>`).join("")}</select></label>
       <div id="qlist">${qBlock(1)}</div>

@@ -28,7 +28,7 @@ function unlockModal() {
     document.getElementById("qlModal")?.remove();
     document.body.insertAdjacentHTML("beforeend", `<div class="modal" id="qlModal" role="dialog" aria-modal="true" aria-labelledby="qlT"><div class="card" style="display:grid;gap:12px;max-width:440px">
       <h2 id="qlT">🎯 עשית ${FREE} מבחנים היום</h2>
-      <p>רוצה עוד מבחן? שתפו את Clearly עם חבר/ה מהכיתה, וכל שיתוף פותח לכם מבחן נוסף היום.</p>
+      <p>רוצה עוד מבחן? שתף/י את Clearly עם חבר/ה מהכיתה, וכל שיתוף פותח לך מבחן נוסף היום.</p>
       <p class="small muted" id="qlMsg" aria-live="polite"></p>
       <div class="row"><button class="btn" type="button" id="qlShare">📤 שיתוף עם חבר/ה</button><button class="btn ghost" type="button" id="qlNo">לא עכשיו</button></div></div></div>`);
     const m = document.getElementById("qlModal");
@@ -38,14 +38,14 @@ function unlockModal() {
     const grant = () => { const v = load(); v.bonus += 1; save(v); pending = true; };
     document.getElementById("qlNo").onclick = () => done(false);
     document.getElementById("qlShare").onclick = async () => {
-      const text = "מצאתי אפליקציה שמסכמת לבד את השיעורים מהמודל ועושה מבחנים. נסו:";
+      const text = "מצאתי אפליקציה שמסכמת לבד את השיעורים מהמודל ועושה מבחנים. נסה/י:";
       if (navigator.share) {
         try { await navigator.share({ title: "Clearly", text, url: LINK }); grant(); done(true); }
         catch { /* ביטלו את השיתוף – לא נפתח מבחן */ }
         return;
       }
       try { await navigator.clipboard.writeText(`${text} ${LINK}`); } catch { /* */ }
-      document.getElementById("qlMsg").textContent = "הקישור הועתק. שלחו אותו לחבר/ה בוואטסאפ, והמבחן נפתח.";
+      document.getElementById("qlMsg").textContent = "הקישור הועתק. שלח/י אותו לחבר/ה בוואטסאפ, והמבחן נפתח.";
       grant();
       setTimeout(() => done(true), 1800);
     };

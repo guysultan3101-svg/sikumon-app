@@ -94,7 +94,7 @@ export function initTools(ctx) {
         <label class="field">קורס<select id="smC" name="smC">${courses.map((c) => `<option>${esc(c)}</option>`).join("")}</select></label>
         <label class="field">מספר שאלות<select id="smN" name="smN"><option>10</option><option selected>15</option><option>20</option><option>30</option></select></label>
         <label class="field">זמן (דקות)<select id="smT" name="smT"><option>10</option><option selected>20</option><option>30</option><option>45</option><option>60</option></select></label>
-        <div class="row"><button class="btn" id="smGo">מתחילים ⏱️</button></div></div>` : '<p class="notice">עוד אין שאלות. הן נכנסות עם הסיכומים (מבחן לכל סיכום), או ממבחנים שכותבים בעצמכם.</p>'}
+        <div class="row"><button class="btn" id="smGo">מתחילים ⏱️</button></div></div>` : '<p class="notice">עוד אין שאלות. הן נכנסות עם הסיכומים (מבחן לכל סיכום), או ממבחנים שכותבים בעצמך.</p>'}
     </div>`;
     $("#smGo") && ($("#smGo").onclick = async () => {
       if (!(await takeQuizSlot())) return; // עד 3 מבחנים ביום
@@ -278,7 +278,7 @@ export function initTools(ctx) {
     const run = () => {
       Q = makeQuery($("#gq").value);
       const gres = $("#gres");
-      if (!Q.ok) { gres.innerHTML = '<p class="muted">מקלידים לפחות 2 אותיות. החיפוש עובר על סיכומים, דפי נוסחאות, מה שכתבתם בשיעורים, שאלות מבחן, כרטיסיות, שאלות למתרגל – ובתוך הקבצים של הקורס מהמודל.</p>'; return; }
+      if (!Q.ok) { gres.innerHTML = '<p class="muted">מקלידים לפחות 2 אותיות. החיפוש עובר על סיכומים, דפי נוסחאות, מה שכתבת בשיעורים, שאלות מבחן, כרטיסיות, שאלות למתרגל – ובתוך הקבצים של הקורס מהמודל.</p>'; return; }
       const course = $("#gc").value;
       const pool = docs.concat(fileDocs).filter((d) => (!course || d.course === course) && (kind === "all" || d.kind === kind));
       const hits = [];
@@ -292,7 +292,7 @@ export function initTools(ctx) {
         else { g.pages.push(h); if (h.score > g.score) Object.assign(g, { d: h.d, score: h.score }); }
       }
       const all = rest.concat([...files.values()].map((g) => ({ ...g, score: g.score + Math.min(g.pages.length, 6) }))).sort((a, b) => b.score - a.score).slice(0, 120);
-      if (!all.length) { gres.innerHTML = `<p class="muted">לא נמצא כלום${course ? " בקורס הזה" : ""}. נסו מילה אחרת, או פחות מילים.</p>`; return; }
+      if (!all.length) { gres.innerHTML = `<p class="muted">לא נמצא כלום${course ? " בקורס הזה" : ""}. נסה/י מילה אחרת, או פחות מילים.</p>`; return; }
       // מקבצים לפי קורס: רואים במקום אחד איפה המושג מופיע – בסיכום, באיזה קובץ ובאיזה עמוד
       const groups = new Map();
       for (const h of all) { const c = h.d.course || "כללי"; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(h); }
@@ -376,7 +376,7 @@ export function initTools(ctx) {
     const open = list.filter((x) => !x.done);
     view.innerHTML = `<div class="page">
       <h1 style="font-size:30px">🙋 שאלות למתרגל</h1>
-      <p class="muted">משהו לא ברור בשיעור? רושמים כאן, ובתרגול שואלים. אחרי שקיבלתם תשובה, מסמנים ✓ וכותבים אותה.</p>
+      <p class="muted">משהו לא ברור בשיעור? רושמים כאן, ובתרגול שואלים. אחרי שקיבלת תשובה, מסמנים ✓ וכותבים אותה.</p>
       <section class="card" style="display:grid;gap:10px">
         <label class="field">קורס<select id="tqC" name="tqC">${(p.courses || []).map((c) => `<option>${esc(c)}</option>`).join("")}</select></label>
         <label class="field">השאלה<textarea id="tqT" name="tqT" rows="2" autocomplete="off" placeholder="למשל: למה העקומה קעורה ולא קמורה?"></textarea></label>
@@ -388,7 +388,7 @@ export function initTools(ctx) {
         ${x.done ? `<textarea class="tq-ans" rows="2" placeholder="מה המתרגל ענה?" autocomplete="off">${esc(x.answer || "")}</textarea>` : ""}</div>`).join("") || '<p class="muted">אין שאלות פתוחות.</p>'}</div>
     </div>`;
     $("#tqAdd").onclick = async () => {
-      const text = $("#tqT").value.trim(); if (!text) return toast("כתבו את השאלה קודם");
+      const text = $("#tqT").value.trim(); if (!text) return toast("כתוב/י את השאלה קודם");
       await store.putItem({ id: "tq-" + Date.now(), type: "tq", course: $("#tqC").value, text, at: new Date().toISOString(), done: false });
       toast("נוספה שאלה"); questions();
     };

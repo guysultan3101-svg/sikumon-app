@@ -130,7 +130,7 @@ export function initAssignments(ctx) {
       <section class="card" style="display:grid;gap:10px;margin-top:14px">
         <h2 style="font-size:19px;margin:0">📤 ההגשה שלי</h2>
         <div class="as-card ${a.status}" data-key="${esc(a.key)}" style="border:0;padding:0">${workControls(a)}</div>
-        <p class="small muted">העוזר יכול להסביר ולבדוק, אבל לא כותב עבודה להגשה במקומכם. ההעלאה למודל נעשית דרך המחבר בכרום, ואתם לוחצים שם "הגשת המטלה".</p>
+        <p class="small muted">העוזר יכול להסביר ולבדוק, אבל לא כותב עבודה להגשה במקומך. ההעלאה למודל נעשית דרך המחבר בכרום, ואת/ה לוחץ/ת שם "הגשת המטלה".</p>
       </section>
     </div>`;
     bind([a]);
@@ -138,7 +138,7 @@ export function initAssignments(ctx) {
       const f = attach[+b.dataset.afile];
       b.disabled = true;
       try { window.open(await api.assignmentFileUrl(f.path), "_blank", "noopener"); }
-      catch { toast("הקובץ עוד לא מוכן. נסו שוב אחרי בדיקה של המחבר במחשב"); }
+      catch { toast("הקובץ עוד לא מוכן. נסה/י שוב אחרי בדיקה של המחבר במחשב"); }
       finally { b.disabled = false; }
     }));
   }
@@ -152,9 +152,9 @@ export function initAssignments(ctx) {
       <h1 style="font-size:30px">📝 הגשת עבודות ${open.length ? `<span class="chip new">${open.length} פתוחות</span>` : ""}</h1>
       <section class="soft as-how"><b>איך זה עובד</b>
         <ol class="small"><li>כל המטלות מהמודל מופיעות כאן לפי קורסים, עם כמה זמן נשאר.</li>
-        <li>מצרפים את הקובץ שהכנתם (העבודה נשמרת במכשיר שלכם).</li>
-        <li>"להעלות למודל" – המחבר לכרום במחשב שם את הקובץ במטלה (בדרך כלל כטיוטה), ואתם רק לוחצים שם "הגשת המטלה".</li></ol>
-        <p class="small muted">העוזר החכם יכול להסביר את המטלה, לבדוק ולתת הערות – אבל לא כותב עבודה להגשה במקומכם. זה הכלל באוניברסיטה.</p></section>
+        <li>מצרפים את הקובץ שהכנת (העבודה נשמרת במכשיר שלך).</li>
+        <li>"להעלות למודל" – המחבר לכרום במחשב שם את הקובץ במטלה (בדרך כלל כטיוטה), ואת/ה רק לוחץ/ת שם "הגשת המטלה".</li></ol>
+        <p class="small muted">העוזר החכם יכול להסביר את המטלה, לבדוק ולתת הערות – אבל לא כותב עבודה להגשה במקומך. זה הכלל באוניברסיטה.</p></section>
       ${[...byCourse].map(([c, l]) => `<section><h2 style="font-size:20px">${esc(c)} <span class="chip">${l.length}</span></h2><div class="as-list">${l.map(card).join("")}</div></section>`).join("")}
       ${open.length ? "" : `<section class="soft"><h2 style="font-size:20px;margin:0">🎉 אין עבודות פתוחות</h2><p class="small muted">${list.length ? "כל מה שהיה פתוח הוגש או שהמועד עבר." : "כשמרצה יפתח מטלה במודל, היא תופיע כאן לבד (דרך החיבור למודל)."}</p></section>`}
       ${rest.length ? `<details class="soft"><summary><b>הוגשו / עבר המועד (${rest.length})</b></summary><div class="as-list" style="margin-top:10px">${rest.map(card).join("")}</div></details>` : ""}
@@ -184,7 +184,7 @@ export function initAssignments(ctx) {
     view.querySelectorAll("[data-moodle]").forEach((b) => (b.onclick = async () => {
       const a = find(b), f = a.work?.files?.slice(-1)[0];
       if (!f) return toast("קודם מצרפים את הקובץ");
-      const okGo = confirm(`להעלות את "${f.name}" למטלה "${a.name}" במודל?\n\nבדרך כלל הקובץ נשמר במודל כטיוטה, ואתם לוחצים שם "הגשת המטלה".\nשימו לב: במטלות מסוימות השמירה היא כבר ההגשה הסופית – העלו רק את הגרסה הסופית.\n\nההעלאה נעשית דרך המחבר לכרום במחשב שלכם (צריך שהמחשב יהיה דלוק).`);
+      const okGo = confirm(`להעלות את "${f.name}" למטלה "${a.name}" במודל?\n\nבדרך כלל הקובץ נשמר במודל כטיוטה, ואת/ה לוחץ/ת שם "הגשת המטלה".\nשים/י לב: במטלות מסוימות השמירה היא כבר ההגשה הסופית – העלה/י רק את הגרסה הסופית.\n\nההעלאה נעשית דרך המחבר לכרום במחשב שלך (צריך שהמחשב יהיה דלוק).`);
       if (!okGo) return;
       b.disabled = true; b.textContent = "מעלה…";
       try { await api.submitAssignment({ cmid: a.key, name: a.name, course: a.course, file: new File([f.blob], f.name, { type: f.type }) }); toast("✓ נשלח. המחבר במחשב יעלה למודל תוך כמה דקות"); page(); }

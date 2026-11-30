@@ -18,7 +18,7 @@ export function addUniSearch(select, list, { always = ["אחר"], aliases = {} }
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const input = document.createElement("input");
   input.type = "search"; input.className = "uni-search"; input.autocomplete = "off";
-  input.placeholder = "🔍 חיפוש מוסד לימודים (למשל: בית ברל)";
+  input.placeholder = "🔍 חיפוש מוסד (למשל: בית ברל)";
   input.setAttribute("aria-label", "חיפוש מוסד לימודים");
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
   // בתוך התווית אבל אחרי הרשימה: התווית ממשיכה לשייך את שמה לרשימה (הפקד הראשון בה),

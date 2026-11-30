@@ -77,7 +77,7 @@ export async function finishOpenRouterLogin() {
   sessionStorage.removeItem("or-verifier");
   history.replaceState(null, "", location.pathname + "#settings-ai");
   const res = await fetch("https://openrouter.ai/api/v1/auth/keys", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, code_verifier: verifier, code_challenge_method: "S256" }) });
-  if (!res.ok) throw new Error("ההתחברות ל-OpenRouter לא הצליחה. נסו שוב.");
+  if (!res.ok) throw new Error("ההתחברות ל-OpenRouter לא הצליחה. נסה/י שוב.");
   const { key } = await res.json();
   setKeyOf("openrouter", key); setProvider("openrouter");
   return key;
@@ -109,7 +109,7 @@ async function askOpenAICompat({ p, system, history, question, onText, signal })
     } else {
       const url = p === "openrouter" ? "https://openrouter.ai/api/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";
       const model = modelOf(p) || (p === "openrouter" ? "openrouter/auto" : "");
-      if (!model) throw Object.assign(new Error("בחרו מודל בהגדרות ← AI"), { code: "nomodel" });
+      if (!model) throw Object.assign(new Error("בחר/י מודל בהגדרות ← AI"), { code: "nomodel" });
       const headers = { "Content-Type": "application/json", Authorization: "Bearer " + keyOf(p) };
       if (p === "openrouter") { headers["HTTP-Referer"] = location.origin; headers["X-Title"] = "Sikumon"; }
       res = await fetch(url, { method: "POST", signal, headers, body: JSON.stringify({ model, stream: true, messages: [{ role: "system", content: system }, ...history, { role: "user", content: question }] }) });
@@ -123,14 +123,14 @@ async function askOpenAICompat({ p, system, history, question, onText, signal })
     const ej = await res.json().catch(() => ({})); const err = ej?.error;
     if (err === "limit" && ej?.limit === 0) throw Object.assign(new Error(api.NOT_CONNECTED), { code: "not_connected" });
     if (err === "limit") { const q = quota(); throw Object.assign(new Error(`נגמרו ${q.limit} השאלות של היום 🙂 מחר יש עוד. (במנוי פרו יהיו הרבה יותר שאלות.)`), { code: "limit" }); }
-    if (err === "global_cap") throw new Error("העוזר עמוס היום. נסו שוב מחר.");
-    throw new Error("העוזר לא זמין כרגע. נסו שוב בעוד כמה דקות.");
+    if (err === "global_cap") throw new Error("העוזר עמוס היום. נסה/י שוב מחר.");
+    throw new Error("העוזר לא זמין כרגע. נסה/י שוב בעוד כמה דקות.");
   }
   if (!res.ok) {
     const msg = (await res.json().catch(() => ({})))?.error?.message || "";
-    if (res.status === 401) throw new Error("המפתח לא תקין או שההתחברות פגה. חברו שוב בהגדרות ← AI.");
-    if (res.status === 402) throw new Error("נגמר הקרדיט בחשבון. בחרו מודל חינמי או הוסיפו קרדיט.");
-    if (res.status === 429) throw new Error("יותר מדי בקשות כרגע (או שנגמרה המכסה היומית). נסו שוב בעוד דקה.");
+    if (res.status === 401) throw new Error("המפתח לא תקין או שההתחברות פגה. חבר/י שוב בהגדרות ← AI.");
+    if (res.status === 402) throw new Error("נגמר הקרדיט בחשבון. בחר/י מודל חינמי או הוסף/י קרדיט.");
+    if (res.status === 429) throw new Error("יותר מדי בקשות כרגע (או שנגמרה המכסה היומית). נסה/י שוב בעוד דקה.");
     throw new Error(`תקלה (${res.status}). ${msg.slice(0, 120)}`);
   }
   const reader = res.body.getReader(); const dec = new TextDecoder();
@@ -172,9 +172,9 @@ async function askGemini({ system, history, question, onText, signal, web }) {
   }
   if (!res.ok) {
     const msg = (await res.json().catch(() => ({})))?.error?.message || "";
-    if (res.status === 400 && /API key/i.test(msg)) throw new Error("מפתח Gemini לא תקין. בדקו אותו בהגדרות.");
-    if (res.status === 403) throw new Error("למפתח הזה אין הרשאה. צרו מפתח חדש ב-Google AI Studio.");
-    if (res.status === 429) throw new Error("נגמרה המכסה החינמית לרגע. נסו שוב בעוד דקה (או מחר).");
+    if (res.status === 400 && /API key/i.test(msg)) throw new Error("מפתח Gemini לא תקין. בדוק/י אותו בהגדרות.");
+    if (res.status === 403) throw new Error("למפתח הזה אין הרשאה. צור/י מפתח חדש ב-Google AI Studio.");
+    if (res.status === 429) throw new Error("נגמרה המכסה החינמית לרגע. נסה/י שוב בעוד דקה (או מחר).");
     throw new Error(`תקלה ב-Gemini (${res.status}). ${msg.slice(0, 120)}`);
   }
   // התשובה מגיעה בחלקים (SSE): "data: {...}"
@@ -261,18 +261,18 @@ ${lessonText}
     }, { signal });
     stream.on("text", (t) => onText?.(t));
     const msg = await stream.finalMessage();
-    if (msg.stop_reason === "refusal") throw Object.assign(new Error("המודל לא ענה על השאלה הזו. נסו לנסח אחרת."), { code: "refusal" });
+    if (msg.stop_reason === "refusal") throw Object.assign(new Error("המודל לא ענה על השאלה הזו. נסה/י לנסח אחרת."), { code: "refusal" });
     return msg.content.filter((b) => b.type === "text").map((b) => b.text).join("");
   } catch (e) {
     const A = Anthropic;
     if (e?.code) throw e;
     if (e?.name === "AbortError" || (A.APIUserAbortError && e instanceof A.APIUserAbortError)) throw Object.assign(new Error("בוטל"), { code: "abort" });
-    if (e instanceof A.AuthenticationError) throw new Error("מפתח ה-API לא תקין. בדקו אותו בפרופיל.");
-    if (e instanceof A.PermissionDeniedError) throw new Error("למפתח הזה אין הרשאה. בדקו את החשבון ב-Anthropic Console.");
-    if (e instanceof A.RateLimitError) throw new Error("יותר מדי בקשות כרגע. נסו שוב בעוד דקה.");
+    if (e instanceof A.AuthenticationError) throw new Error("מפתח ה-API לא תקין. בדוק/י אותו בפרופיל.");
+    if (e instanceof A.PermissionDeniedError) throw new Error("למפתח הזה אין הרשאה. בדוק/י את החשבון ב-Anthropic Console.");
+    if (e instanceof A.RateLimitError) throw new Error("יותר מדי בקשות כרגע. נסה/י שוב בעוד דקה.");
     if (e instanceof A.BadRequestError) throw new Error("הבקשה נדחתה: " + (e.message || "").slice(0, 160));
     if (e instanceof A.APIConnectionError) throw netError();
-    if (e instanceof A.APIError) throw new Error(`תקלה בשרת (${e.status}). נסו שוב.`);
+    if (e instanceof A.APIError) throw new Error(`תקלה בשרת (${e.status}). נסה/י שוב.`);
     throw e;
   }
 }
