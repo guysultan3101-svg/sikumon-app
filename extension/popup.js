@@ -1,5 +1,6 @@
 // החלון של התוסף: התחברות ל-Clearly, בחירת המודל, ובדיקה עכשיו
 import { login, logout, MOODLES, moodleRoot, resolveBase, sendPageSample } from "./sync.js";
+import { ALIASES } from "./institutions.js";
 
 const $ = (s) => document.querySelector(s);
 const get = (k) => chrome.storage.local.get(k).then((o) => o[k]);
@@ -15,8 +16,8 @@ async function draw() {
   }
   $("#who").textContent = auth.email;
   const cur = (await get("moodle")) || "";
-  const opts = { ...MOODLES, "מוסד אחר (להקליד כתובת)": "other" };
-  $("#moodle").innerHTML = Object.entries(opts).map(([n, u]) => `<option value="${u}" ${u === cur ? "selected" : ""}>${n}</option>`).join("");
+  baseMoodle = !cur ? "" : Object.values(MOODLES).includes(cur) ? cur : "other";
+  fillMoodles($("#moodleSearch").value);
   if (cur && !Object.values(MOODLES).includes(cur)) { $("#moodle").value = "other"; $("#otherUrl").value = cur; }
   $("#otherBox").hidden = $("#moodle").value !== "other";
   const st = (await get("status")) || {};
@@ -30,7 +31,30 @@ $("#loginBtn").onclick = async () => {
   try { $("#loginBtn").disabled = true; await login($("#email").value.trim(), $("#pass").value); draw(); }
   catch (e) { alert(e.message); } finally { $("#loginBtn").disabled = false; }
 };
-$("#moodle").onchange = () => { $("#otherBox").hidden = $("#moodle").value !== "other"; };
+$("#moodle").onchange = () => { baseMoodle = $("#moodle").value; $("#otherBox").hidden = $("#moodle").value !== "other"; };
+// חיפוש מוסד (1.6.22): מסננים את הרשימה תוך כדי הקלדה. "בן גוריון" מוצא "בן־גוריון", "Beit Berl" / "ברל" מוצאים את בית ברל.
+// baseMoodle = הבחירה האמיתית: מה ששמור, או מה שבחרו בעצמם מהרשימה. הקלדה בחיפוש לא משנה אותה (רק מציגה),
+// כך שחיפוש שבסוף לא מצא כלום – או ניקוי – מחזיר אליה.
+const normUni = (t) => String(t || "").toLowerCase().replace(/[־\-–"'׳״().]/g, " ").replace(/\s+/g, " ").trim();
+const OTHER = ["מוסד אחר (להקליד כתובת)", "other"];
+const GENERIC = new Set(["מכללת", "מכללה", "המכללה", "האקדמית", "אקדמית", "האקדמי", "אוניברסיטת", "אוניברסיטה", "האוניברסיטה", "מכון", "המכון", "המרכז", "מרכז", "college", "university", "academic"]);
+let baseMoodle = "";
+function fillMoodles(q = "") {
+  const typed = normUni(q).split(" ").filter(Boolean), specific = typed.filter((w) => !GENERIC.has(w));
+  const words = specific.length ? specific : typed;   // "מכללת שנקר" מחפש "שנקר"
+  const all = Object.entries(MOODLES);
+  const hits = all.filter(([n]) => { const hay = [n, ...(ALIASES[n] || [])].map(normUni); return words.every((w) => hay.some((h) => h.includes(w))); });
+  let pick = !words.length ? baseMoodle : hits.some(([, u]) => u === baseMoodle) ? baseMoodle : hits[0]?.[1] ?? baseMoodle;
+  const opts = [...hits];
+  const baseOpt = all.find(([, u]) => u === pick);
+  if (baseOpt && !opts.includes(baseOpt)) opts.unshift(baseOpt);   // אין תוצאה: המוסד שכבר נבחר נשאר מוצג ונבחר
+  opts.push(OTHER);
+  $("#moodle").innerHTML = opts.map(([n, u]) => `<option value="${u}">${n}</option>`).join("");
+  if (pick) $("#moodle").value = pick;
+  $("#moodleHits").textContent = !words.length ? "" : hits.length ? (hits.length === 1 ? "נמצא מוסד אחד" : `נמצאו ${hits.length} מוסדות`) : "לא נמצא ברשימה. אפשר לבחור \"מוסד אחר\" ולהדביק את הכתובת של המודל";
+  $("#otherBox").hidden = $("#moodle").value !== "other";
+}
+$("#moodleSearch").oninput = () => fillMoodles($("#moodleSearch").value);
 $("#saveMoodle").onclick = async () => {
   let url = $("#moodle").value;
   if (url === "other") {

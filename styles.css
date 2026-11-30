@@ -997,3 +997,8 @@ a.plink:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .pod-bar { bottom: calc(var(--tabbar-h) + 26px + env(safe-area-inset-bottom, 0px)) !important; }
 .sel-bar { bottom: calc(var(--tabbar-h) + 26px + env(safe-area-inset-bottom, 0px)) !important; }
 @media (prefers-reduced-motion: reduce) { .tabs .lg-lens { transition: none; } }
+
+/* חיפוש מוסד מעל רשימת המוסדות (30.11) */
+.uni-label { display: flex; flex-direction: column; }
+.uni-label > .uni-search { order: 1; margin: 4px 0 6px; }
+.uni-label > select { order: 2; }

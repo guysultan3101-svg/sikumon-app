@@ -2,7 +2,8 @@
 // (שיתוף סיכומים בין חברים באישור של שניהם), הודעות (ראשי + בקשות), פספסתי שיעור, פיד, פרופיל.
 // בנוסף: מסנכרן לאפליקציה את הסיכומים מהשרת (שלי + של חברים מאותה כיתה) ואת ההתראות.
 import { mdToHtml } from "./md.js";
-import { INSTITUTIONS } from "./institutions.js";
+import { INSTITUTIONS, ALIASES } from "./institutions.js";
+import { addUniSearch } from "./uni-search.js";
 
 export function initSocial(ctx) {
   const { view, $, esc, toast, prefs, store, api } = ctx;
@@ -91,6 +92,7 @@ export function initSocial(ctx) {
       </form>
       <p style="text-align:center"><a href="#" id="sgSwitch">${isUp ? "כבר יש לי חשבון – כניסה" : "אין לי חשבון – הרשמה"}</a></p></div>`;
     $("#sgSwitch").onclick = (e) => { e.preventDefault(); signup(isUp ? "login" : "signup"); };
+    addUniSearch(document.getElementById("sgUni"), UNIS, { aliases: ALIASES });
     if (isUp) {
       let t;
       $("#sgUser").oninput = () => {
@@ -162,6 +164,8 @@ export function initSocial(ctx) {
           toast("ברוך/ה השב/ה 👋");
         }
         api.track(isUp ? "signup" : "login");
+        // 29.11: מביאים מיד מהשרת את הסיכומים, הקורסים והמטלות (בלי זה – רק בסנכרון הבא, עד 2 דקות, והדף נראה ריק)
+        if (!isUp) dispatchEvent(new Event("clearly-login"));
         if (location.hash === "#home") dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = "#home";
       } catch (err) { toast(err.message); $("#sgGo").disabled = false; }
     };
@@ -1091,7 +1095,7 @@ export function initSocial(ctx) {
     const m = modal(`<h2>עריכת פרופיל</h2>
       <label>שם מלא<input id="eName" value="${esc(me.full_name)}" maxlength="60"></label>
       <label>על עצמי<textarea id="eBio" rows="3" maxlength="300">${esc(me.bio)}</textarea></label>
-      <label>מוסד<select id="eUni">${UNIS.map((u) => `<option ${u === me.uni ? "selected" : ""}>${u}</option>`).join("")}</select></label>
+      <label>מוסד<select id="eUni">${(me.uni && !UNIS.includes(me.uni) ? [me.uni, ...UNIS] : UNIS).map((u) => `<option ${u === me.uni ? "selected" : ""}>${esc(u)}</option>`).join("")}</select></label>
       <label>תואר ושנה<input id="eDeg" value="${esc(me.degree)}" maxlength="80"></label>
       <label>שנת לימודים (בשביל "אנשים שאולי תכירו")<select id="eYear"><option value="">לא נבחר</option>${api.STUDY_YEARS.map((y, i) => `<option value="${i + 1}" ${i + 1 === me.study_year ? "selected" : ""}>${y}</option>`).join("")}</select></label>
       <label>מייל של מוסד הלימודים (רק את/ה רואה)<input id="eUniMail" type="email" dir="ltr" value="${esc(me.uni_email || "")}" placeholder="name@msmail.ariel.ac.il"></label>
@@ -1101,6 +1105,7 @@ export function initSocial(ctx) {
       <label>קישור ללינקדאין<input id="eLi" dir="ltr" value="${esc(me.li)}" placeholder="https://linkedin.com/in/..."></label>
       ${"solution" in me ? `<label>קישור ל-Solution (הרשת של הסטארטאפים)<input id="eSol" dir="ltr" value="${esc(me.solution)}" placeholder="https://www.solution.community/..."></label>` : ""}
       <div class="row"><button class="btn" id="eGo" type="button">שמירה</button><button class="btn ghost" data-x type="button">ביטול</button></div>`);
+    addUniSearch($("#eUni", m), UNIS, { aliases: ALIASES });
     $("#eGo", m).onclick = async () => {
       const ig = $("#eIg", m).value.trim(), li = $("#eLi", m).value.trim();
       if (ig && !safeLink(ig, "instagram.com")) return toast("קישור אינסטגרם צריך להתחיל ב-https://instagram.com");

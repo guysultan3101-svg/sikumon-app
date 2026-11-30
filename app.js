@@ -8,7 +8,8 @@ import { initExtras } from "./extras.js";
 import { initPractice } from "./practice.js";
 import { initPlanner } from "./planner.js";
 import { fillFromUni } from "./uni-merge.js";
-import { INSTITUTIONS } from "./institutions.js";
+import { INSTITUTIONS, ALIASES } from "./institutions.js";
+import { addUniSearch } from "./uni-search.js";
 import { initTools } from "./tools.js";
 import { initSocial } from "./social.js";
 import { initSettings } from "./settings.js";
@@ -152,6 +153,7 @@ function onboarding(step = 0, answers = {}) {
       <label class="field">באיזו שנה את/ה בלימודים?<select id="year" name="year" required aria-required="true"><option value="">בחירה</option>${api.STUDY_YEARS.map((y, i) => `<option value="${i + 1}"${i + 1 === answers.studyYear ? " selected" : ""}>${y}</option>`).join("")}</select></label>
       <div class="row"><button class="btn" id="go">מתחילים</button></div>
     </div>`;
+    addUniSearch($("#inst"), [...INSTITUTIONS, "אחר"], { aliases: ALIASES });
     $("#go").onclick = () => {
       const studyYear = +$("#year").value || null;
       if (!studyYear) { toast("בחרו באיזו שנה את/ה בלימודים"); $("#year").focus(); return; }
@@ -1818,6 +1820,8 @@ async function serverSync(force = false) {
   } catch (e) { logError("serverSync", e); }
 }
 setInterval(() => serverSync(), 2 * 60e3);
+// אחרי כניסה במסך הכניסה (לא בפתיחת האפליקציה): סנכרון מלא מיד, כמו בפתיחה
+addEventListener("clearly-login", () => { ai.loadQuota(); serverSync(true); adminCheck(); });
 // מערכת השעות והמבחנים מהמידע האישי (דרך המחבר) – נכנסים לבד, כל עוד לא שינית אותם בעצמך.
 // קורסים שעוד לא במחברות נוספים, כדי שההקלטה תדע לבד לאיזה קורס להיכנס.
 // חומרים לכל קורס + קישור לזום (מהמחבר בכרום) – נשמרים במכשיר
@@ -2241,7 +2245,7 @@ setTimeout(autoSync, 1500);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") autoSync(); });
 
 try { const r = new URLSearchParams(location.search).get("ref"); if (r && /^[a-z0-9_.]{2,30}$/i.test(r)) localStorage.setItem("clearly-ref", r.toLowerCase()); } catch { /* בלי אחסון – אין הזמנה */ }
-const APP_VERSION = "104";
+const APP_VERSION = "105";
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
     reg.update();
