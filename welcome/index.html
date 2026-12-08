@@ -340,7 +340,11 @@ img { display: block; }
 .class__list .ico svg { width: 22px; height: 22px; }
 .class__list h3 { font-size: var(--sc-t-lg); font-weight: 700; line-height: 1.25; color: var(--sc-accent); }
 .class__list p { margin-top: var(--sc-2); color: var(--sc-ink-soft); font-size: var(--sc-t-sm); max-width: 36em; }
-@media (max-width: 760px) { .class__list { grid-template-columns: 1fr; } .class__list > div { padding: var(--sc-5); } }
+/* האפליקציה בדרך: 3 יכולות בשורה, וכפתור לבודקים */
+#app .class__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.class__cta { margin-top: var(--sc-7); display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-4); }
+.class__cta p { font-size: var(--sc-t-lg); font-weight: 700; }
+@media (max-width: 760px) { .class__list, #app .class__list { grid-template-columns: 1fr; } .class__list > div { padding: var(--sc-5); } }
 
 /* ===== 4 · הסיכום שלכם: מחיקה מהמצגת לסיכום ===== */
 .sum .sc-stage { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--sc-7); align-items: center; padding-inline: var(--sc-gutter); padding-top: 64px; }
@@ -590,7 +594,7 @@ img { display: block; }
     <div class="sc-stage" data-sc-stage>
       <div data-sc-cue="0 0.97 0 0.08">
         <h2>אותה מצגת.<br>סיכום אחר לכל אחד.</h2>
-        <p class="sum__sub">עונים פעם אחת על 5 שאלות קצרות, וכל סיכום נכתב לפי איך שאתם לומדים.</p>
+        <p class="sum__sub">עונים פעם אחת על 9 שאלות קצרות, וכל סיכום נכתב לפי איך שאתם לומדים.</p>
         <ul class="sum__pts">
           <li><b>מחברים את המודל, וזהו</b><span>כל מצגת חדשה שהמרצה מעלה מסוכמת לבד. אפשר גם להעלות קובץ או צילום של הלוח.</span></li>
           <li><b>כתוב בדיוק בשבילכם</b><span>עם דוגמאות, טבלאות או רק העיקר. כל נוסחה עם הסבר במילים.</span></li>
@@ -639,7 +643,7 @@ img { display: block; }
         <article class="step">
           <span class="step__when">2 דקות</span>
           <h3>פותחים חשבון</h3>
-          <p>באייפד, באייפון או בטלפון, עם המייל של האוניברסיטה. עונים על 5 שאלות על איך אתם לומדים.</p>
+          <p>באייפד, באייפון או בטלפון, עם המייל של האוניברסיטה. עונים על 9 שאלות על איך אתם לומדים.</p>
           <div class="step__shot"><img src="assets/screen/ipad-home.png" alt="" loading="lazy"></div>
         </article>
         <article class="step">
@@ -662,17 +666,37 @@ img { display: block; }
     </div>
   </section>
 
+  <!-- 6.5 · האפליקציה בדרך (8.12.2026): בלי תאריך, בלי הבטחות שעוד לא בנויות -->
+  <section class="class white" id="app" data-sc-act="flow">
+    <div class="sc-wrap">
+      <div data-sc-in data-sc-stagger="70">
+        <p class="eyebrow">בקרוב</p>
+        <h2>Clearly מגיעה לאייפון ולאנדרואיד</h2>
+        <p class="class__sub">אפליקציה מהחנות, על אותו חשבון. מה שכבר יש לכם ב-Clearly מחכה לכם גם שם.</p>
+      </div>
+      <div class="class__list" data-sc-in data-sc-stagger="70">
+        <div><i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></i><div><h3>חיבור למודל מהאפליקציה</h3><p>המטרה: מתחברים למודל פעם אחת מתוך האפליקציה, בלי תוסף ובלי מחשב.</p></div></div>
+        <div><i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z"/></svg></i><div><h3>סיכומים לבד, כמו היום</h3><p>כל קובץ חדש שהמרצה מעלה מסוכם לבד, לפי איך שאתם לומדים.</p></div></div>
+        <div><i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-4M4 13a8 8 0 0 0 14.9 4"/><path d="M5 3v4h4M19 21v-4h-4"/></svg></i><div><h3>אותו חשבון בכל מקום</h3><p>הסיכומים, החברים וההודעות שלכם מופיעים גם באתר וגם באפליקציה.</p></div></div>
+      </div>
+      <div class="class__cta" data-sc-in>
+        <p>רוצים לנסות את האפליקציה לפני כולם?</p>
+        <a class="cta" href="https://clearlyapp.io/testers/">הרשמה לבודקי האפליקציה</a>
+      </div>
+    </div>
+  </section>
+
   <!-- 7 · שאלות: אמון. שקט בכוונה -->
   <section class="faq white" id="faq" data-sc-act="flow">
     <div class="sc-wrap">
       <h2>שאלות נפוצות</h2>
       <div data-sc-in data-sc-stagger="40">
         <details><summary>זה מתאים לקורסים שלי?</summary><p>כן. אין סיכומים מוכנים מראש. כל סיכום נכתב מהחומר של הקורס שלכם, ולפי איך שאתם לומדים.</p></details>
-        <details><summary>באיזה אוניברסיטאות זה עובד?</summary><p>בכל מוסד שעובד עם Moodle. כרגע בדקנו באוניברסיטת אריאל ובאוניברסיטת בן־גוריון.</p></details>
+        <details><summary>באיזה אוניברסיטאות זה עובד?</summary><p>בכל מוסד שעובד עם Moodle. בדקנו עם סטודנטים באוניברסיטת אריאל, באוניברסיטת בן־גוריון, באוניברסיטת תל אביב ובאוניברסיטה הפתוחה.</p></details>
         <details><summary>איך מחברים את המודל?</summary><p>מתקינים תוסף קטן בכרום במחשב, פעם אחת. יש סרטון של פחות מ-2 דקות ומדריך בכתב: <a href="https://clearlyapp.io/guide/">clearlyapp.io/guide</a>.</p></details>
         <details><summary>הסיסמה שלי למודל נשמרת אצלכם?</summary><p>לא. החיבור משתמש בהתחברות שלכם בדפדפן, ואנחנו לא רואים ולא שומרים את הסיסמה.</p></details>
-        <details><summary>מי רואה את הסיכומים שלי?</summary><p>רק אתם. סיכום מופיע אצל חבר רק אם שניכם סימנתם "אותה כיתה" באותו קורס, ואפשר לבטל בכל רגע.</p></details>
-        <details><summary>מה עם החומרים של המרצים?</summary><p>הם משמשים רק כדי לכתוב לכם סיכום אישי, ולא נשמרים אצלנו. משתפים רק סיכומים ותוכן שלכם, אף פעם לא מצגות או מבחנים של מרצים.</p></details>
+        <details><summary>מי רואה את הסיכומים שלי?</summary><p>סיכום ש-Clearly כתב מקובץ במודל יכול להגיע גם לסטודנטים אחרים באותו קורס, בלי השם שלכם, ולפעמים כתוב מחדש בסגנון שלהם. ככה גם אתם מקבלים מיד את מה שהכיתה כבר סיכמה. קבצים שהעליתם, הקלטות, מחברות והערות נשארים רק אצלכם. ועם חברים שבחרתם אפשר לשתף עוד, דרך "אותה כיתה".</p></details>
+        <details><summary>מה עם החומרים של המרצים?</summary><p>הם משמשים רק כדי לכתוב לכם סיכום אישי. הקבצים עצמם לא נשמרים אצלנו: נשמר הסיכום, והטקסט של הקבצים בתיקייה פרטית שלכם בשביל החיפוש בתוך החומר. משתפים רק סיכומים, אף פעם לא מצגות או מבחנים של מרצים.</p></details>
         <details><summary>כמה זה עולה?</summary><p>בתקופת הבדיקות הכול בחינם, עם מגבלה יומית על סיכומים ושאלות לעוזר. המחיר אחרי ההשקה יפורסם כאן.</p></details>
       </div>
     </div>

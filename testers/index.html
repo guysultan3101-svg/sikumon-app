@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>בודקי האפליקציה של Clearly · הרשמה</title>
+<meta name="description" content="רוצה לנסות את האפליקציה של Clearly לפני כולם? נרשמים כאן לבדיקה הסגורה באנדרואיד.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Clearly">
+<meta property="og:locale" content="he_IL">
+<meta property="og:url" content="https://clearlyapp.io/testers/">
+<meta property="og:title" content="בודקי האפליקציה של Clearly">
+<meta property="og:description" content="רוצה לנסות את האפליקציה של Clearly לפני כולם? נרשמים כאן לבדיקה הסגורה.">
+<meta property="og:image" content="https://clearlyapp.io/icons/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=optional">
+<style>
+  :root { --bg: #F7F9FE; --card: #fff; --ink: #0F172A; --soft: #475569; --blue: #0017A0; --line: #D5DEF2; --accent: #F97316; --ok: #15803D; --bad: #B91C1C; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0B1020; --card: #131A30; --ink: #EAF0FF; --soft: #A9B6D6; --blue: #6EA0FF; --line: #2A3558; --ok: #4ADE80; --bad: #F87171; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.7 Heebo, "Segoe UI", Arial, sans-serif; }
+  .skip { position: absolute; inset-inline-start: 8px; top: -60px; background: var(--blue); color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 5; }
+  .skip:focus { top: 8px; }
+  main { max-width: 620px; margin: 0 auto; padding: 24px 16px 60px; display: grid; gap: 20px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 24px; color: var(--ink); text-decoration: none; }
+  .brand img { width: 36px; height: 36px; }
+  h1 { font-size: clamp(30px, 7vw, 42px); line-height: 1.15; margin: 0; font-weight: 900; }
+  p { margin: 0; color: var(--soft); }
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 18px; display: grid; gap: 14px; }
+  ul.what { margin: 0; padding-inline-start: 22px; color: var(--soft); }
+  ul.what b { color: var(--ink); }
+  label { display: grid; gap: 6px; font-weight: 700; }
+  input[type=text], input[type=email] { font: inherit; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); width: 100%; }
+  fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+  legend { font-weight: 700; margin-bottom: 6px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opts label { display: flex; align-items: center; gap: 8px; font-weight: 500; border: 2px solid var(--line); border-radius: 12px; padding: 8px 14px; cursor: pointer; }
+  .opts label:has(input:checked) { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 8%, transparent); }
+  .consent { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; font-size: 16px; color: var(--soft); }
+  .consent input { width: 22px; height: 22px; margin-top: 3px; flex: none; }
+  .hint { font-size: 15px; font-weight: 400; color: var(--soft); }
+  .btn { font: inherit; background: var(--blue); color: #fff; font-weight: 900; padding: 12px 22px; border-radius: 14px; border: 3px solid var(--ink); cursor: pointer; }
+  .btn[disabled] { opacity: .6; cursor: wait; }
+  .msg { font-weight: 700; }
+  .msg.ok { color: var(--ok); } .msg.bad { color: var(--bad); }
+  .hp { position: absolute; inset-inline-start: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  a { color: var(--blue); }
+  a:focus-visible, .btn:focus-visible, input:focus-visible { outline: 4px solid var(--accent); outline-offset: 2px; }
+  .foot { font-size: 15px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#f">לטופס</a>
+<main>
+  <a class="brand" href="https://clearlyapp.io/welcome/"><img src="../icons/logo-mark.png" alt="" width="36" height="36">Clearly</a>
+  <div style="display:grid;gap:8px">
+    <h1>בודקי האפליקציה</h1>
+    <p>האפליקציה של Clearly לאנדרואיד ולאייפון בדרך. לפני שהיא עולה לחנות, גוגל דורשת קבוצה של בודקים שמשתמשים בה שבועיים. רוצה להיות מהראשונים?</p>
+  </div>
+
+  <section class="card" aria-labelledby="wh">
+    <h2 id="wh" style="margin:0;font-size:20px">מה זה אומר</h2>
+    <ul class="what">
+      <li><b>אנדרואיד:</b> נשלח לך הזמנה לגרסת הבדיקה ב-Google Play, למייל שתכתוב/י כאן. לכן צריך את כתובת ה-Gmail שאיתה נכנסים לחנות.</li>
+      <li><b>אייפון:</b> הבדיקה באייפון תיפתח מאוחר יותר. נרשמים כבר עכשיו ונעדכן.</li>
+      <li><b>מה מבקשים ממך:</b> להשתמש באפליקציה כרגיל, ולספר לנו מה לא עבד.</li>
+    </ul>
+  </section>
+
+  <form class="card" id="f" novalidate>
+    <label>שם<input type="text" id="name" name="name" autocomplete="name" required minlength="2" maxlength="80"></label>
+    <label>כתובת Gmail <span class="hint">המייל של החשבון ב-Google Play</span><input type="email" id="email" name="email" autocomplete="email" dir="ltr" required placeholder="name@gmail.com"></label>
+    <fieldset>
+      <legend>איזה טלפון יש לך?</legend>
+      <div class="opts">
+        <label><input type="radio" name="phone" value="android" required> אנדרואיד</label>
+        <label><input type="radio" name="phone" value="iphone"> אייפון</label>
+        <label><input type="radio" name="phone" value="other"> אחר</label>
+      </div>
+      <label id="otherBox" hidden>מה יש לך? <span class="hint">למשל: טאבלט אנדרואיד, אייפד</span><input type="text" id="other" maxlength="80" autocomplete="off"></label>
+    </fieldset>
+    <div class="hp" aria-hidden="true"><label>אל תמלאו<input type="text" id="site" tabindex="-1" autocomplete="off"></label></div>
+    <label class="consent"><input type="checkbox" id="ok" required> <span>אני מסכים/ה ש-Clearly תשמור את השם, המייל וסוג הטלפון כדי להזמין אותי לבדיקת האפליקציה, לפי <a href="https://clearlyapp.io/?app=1#legal-privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a>. הכתובת נמסרת לגוגל רק כדי לשלוח את ההזמנה. אפשר לבקש הסרה בכל רגע.</span></label>
+    <button class="btn" type="submit" id="go">אני רוצה לבדוק</button>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  </form>
+
+  <p class="foot">שאלה? <span dir="ltr">clearlyappsupport@gmail.com</span> · <a href="https://clearlyapp.io/welcome/">חזרה לדף הבית</a></p>
+</main>
+<script>
+// הרשמה לבודקים: קריאה אחת לשרת (tester_signup). הפונקציה יכולה רק להוסיף את הפרטים שלך – לא לקרוא אחרים.
+// רק גיא רואה את הרשימה, בדאשבורד. המפתח כאן ציבורי (publishable), ההרשאות נאכפות בשרת.
+const URL_ = "https://islplhnlvaukixaglxof.supabase.co", ANON = "sb_publishable_1fDG1GIaFERhcFPiRyx46g_38BIv8HZ";
+const $ = (s) => document.querySelector(s);
+document.querySelectorAll('input[name=phone]').forEach((r) => (r.onchange = () => { $("#otherBox").hidden = r.value !== "other" || !r.checked; if (!$("#otherBox").hidden) $("#other").focus(); }));
+const say = (t, ok) => { const m = $("#msg"); m.textContent = t; m.className = "msg " + (ok ? "ok" : "bad"); };
+$("#f").onsubmit = async (e) => {
+  e.preventDefault();
+  if ($("#site").value) return say("✓ נרשמת. תודה!", true);   // מלכודת לבוטים
+  const name = $("#name").value.trim(), email = $("#email").value.trim(), phone = (document.querySelector('input[name=phone]:checked') || {}).value;
+  if (name.length < 2) { $("#name").focus(); return say("צריך לכתוב שם"); }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $("#email").focus(); return say("כתובת המייל לא תקינה"); }
+  if (!phone) return say("צריך לבחור סוג טלפון");
+  const other = $("#other").value.trim();
+  if (phone === "other" && other.length < 2) { $("#other").focus(); return say("כתוב/י מה יש לך"); }
+  if (!$("#ok").checked) { $("#ok").focus(); return say("צריך לסמן את ההסכמה כדי להירשם"); }
+  const b = $("#go"); b.disabled = true; b.textContent = "שולח…";
+  try {
+    // מחובר/ת ל-Clearly באותו דפדפן? שולחים את ההתחברות, כדי שבדאשבורד יופיע שיש לך חשבון
+    let tok = ANON; try { const a = JSON.parse(localStorage.getItem("sikumon-auth") || "null"); if (a?.access_token && (a.expires_at || 0) * 1000 > Date.now()) tok = a.access_token; } catch { /* */ }
+    const r = await fetch(URL_ + "/rest/v1/rpc/tester_signup", { method: "POST", headers: { "Content-Type": "application/json", apikey: ANON, Authorization: "Bearer " + tok },
+      body: JSON.stringify({ p_name: name, p_email: email, p_phone: phone, p_consent: true, ...(phone === "other" ? { p_other: other } : {}) }) });
+    if (!r.ok) { const t = await r.text(); throw new Error(/busy/.test(t) ? "busy" : /check|email/.test(t) ? "email" : "x"); }
+    $("#f").querySelectorAll("input,button").forEach((x) => (x.disabled = true));
+    b.textContent = "נרשמת ✓";
+    say(phone === "android" ? "✓ נרשמת. כשהבדיקה תיפתח, תגיע אליך הזמנה מ-Google Play למייל הזה." : phone === "iphone" ? "✓ נרשמת. כשהבדיקה באייפון תיפתח, נשלח לך מייל." : "✓ נרשמת. נבדוק מה מתאים למכשיר שלך ונעדכן במייל.", true);
+  } catch (err) {
+    b.disabled = false; b.textContent = "אני רוצה לבדוק";
+    say(err.message === "busy" ? "יש עכשיו הרבה הרשמות. נסה/י שוב מחר." : err.message === "email" ? "כתובת המייל לא תקינה" : "ההרשמה לא נשלחה. בדוק/י את החיבור ונסה/י שוב.");
+  }
+};
+</script>
+</body>
+</html>

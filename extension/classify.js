@@ -7,6 +7,8 @@ const LESSON = /הרצאה|שיעור|מצגת|תרגול|lecture|slides?|presen
 const JUNK = /פתרון|פתרונות|פתור|תשובות|דף עבודה|דפי עבודה|תרגיל|בוחן|בחינה|מבחן|מועד [אבג]|\bexam|quiz|solutions?|worksheet|homework|exercise|נוסחאות|formulas?|סילבוס|syllabus|לוח זמנים|הנחיות|instructions|טופס|כתובות|abbrev|forAI|העשרה|פוטנציאלי|מחשבון|data ?set|sample data|\.sample\b|\.xlsx|\.csv|\.bas|חומר עזר|סיכום|summary|recap|העתק|mushrooms|doctors_list|patients/i;
 const PREV_YEARS = /משנים קודמות|שנים קודמות|שנה שעברה|previous years?|prior years?|last year/i;
 const EXAMPLE_FOLDER = /^\s*(דוגמ|examples?\b|samples?\b)/i;
+// הודעה של המרצה (שינוי חדר, ביטול שיעור וכו') – לא חומר שיעור (בקשת גיא, 8.12.2026). רק כשהשם מתחיל ב"הודעה"/"הודעות"
+const NOTICE = /^\s*(הודעה|הודעות|announcement)/i;
 
 // תחילת שנת הלימודים הנוכחית: 1 באוקטובר
 function academicStart(now) {
@@ -40,6 +42,7 @@ export function baseName(name) {
 export function skipReason(it, now = new Date()) {
   const name = it.name || "";
   if (it.type === "folder" && EXAMPLE_FOLDER.test(name)) return "תיקיית דוגמאות";
+  if (NOTICE.test(name)) return "הודעה (לא חומר שיעור)";
   if (JUNK.test(name)) return "לא שיעור (תרגיל/פתרון/נוסחאות/נתונים/בחינה)";
   if (PREV_YEARS.test(name)) return "חומר משנים קודמות";
   if (isOld(name, now)) return "חומר של שנה שעברה";

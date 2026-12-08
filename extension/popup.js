@@ -21,7 +21,7 @@ async function draw() {
   if (cur && !Object.values(MOODLES).includes(cur)) { $("#moodle").value = "other"; $("#otherUrl").value = cur; }
   $("#otherBox").hidden = $("#moodle").value !== "other";
   const st = (await get("status")) || {};
-  $("#state").textContent = st.state || (cur ? "עוד לא נבדק" : "בחרו את המודל שלכם ולחצו שמירה");
+  $("#state").textContent = st.state || (cur ? "עוד לא נבדק" : "בחר/י את המודל שלך ולחץ/י שמירה");
   $("#error").textContent = st.error || "";
   $("#portal").textContent = st.portal || "";
   $("#last").textContent = st.last ? `בדיקה אחרונה: ${new Date(st.last).toLocaleString("he-IL")}${st.courses ? ` · ${st.courses} קורסים` : ""}` : "";

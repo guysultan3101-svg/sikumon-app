@@ -1,0 +1,117 @@
+// המידע שנשמר רק בדפדפן ← גם בשרת (8.12.2026, שלב 3, באישור גיא).
+// מבחנים שיצרתי, השאלות שלי, כרטיסיות וההתקדמות בהן, ניסיונות במבחנים, תאריכים ידניים, תיבת ההודעות, פודקאסטים ו"מהמודל".
+// כך מי שמתחבר ממכשיר אחר (או מהאפליקציה) רואה את מה שהיה לו. שום דבר לא נמחק מהמכשיר בגלל הסנכרון.
+//
+// איך: לכל פריט שומרים במכשיר "טביעת אצבע" של מה שסונכרן בפעם האחרונה.
+// 1) מושכים מהשרת מה שהשתנה מאז הפעם הקודמת. פריט שלא שונה כאן מאז – מקבל את הגרסה מהשרת (גם מחיקה).
+// 2) שולחים לשרת כל פריט שהשתנה כאן (או נמחק כאן) מאז הסנכרון הקודם.
+// בפעם הראשונה: כל מה שיש במכשיר עולה לשרת, ומה שיש בשרת ואין כאן – יורד.
+
+const KEY = "clearly-items-sync";        // { owner, since, h: { "kind/id": hash } }
+const MAX = 190 * 1024;                  // השרת מקבל עד 200KB לשורה
+
+// סוג בשרת לפי הפריט בספרייה המקומית (library). null = לא מסנכרנים (סיכומים כבר בשרת, קבצי קול וכו')
+export function kindOf(it) {
+  if (!it || !it.id) return null;
+  if (it.id === "cards-state") return "card_state";
+  if (it.id === "deadlines") return "deadlines";
+  if (it.id === "inbox") return "inbox";
+  if (it.id === "podcasts") return "podcasts";
+  if (it.id === "moodle-feed") return "moodle_feed";
+  if (it.type === "quiz" && it.source === "mine") return "quiz";
+  if (it.type === "tq") return "question";
+  if (it.type === "card") return "card";
+  return null;
+}
+// מסמך אחד (תאריכים, תיבת הודעות, כרטיסיות…) שהשתנה גם כאן וגם במכשיר אחר: מאחדים ולא דורסים.
+// רשימות – איחוד לפי id (ו"נקרא" אם נקרא באחד מהם); אובייקטים – איחוד מפתחות; השאר – מה שיש כאן.
+const DOCS = new Set(["card_state", "deadlines", "inbox", "podcasts", "moodle_feed"]);
+export function merge(a, b) {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    const idOf = (x) => (x && typeof x === "object" ? x.id ?? x.key ?? JSON.stringify(x) : JSON.stringify(x));
+    const m = new Map(b.map((x) => [idOf(x), x]));
+    for (const x of a) { const k = idOf(x), y = m.get(k); m.set(k, y && typeof y === "object" && typeof x === "object" ? { ...y, ...x, ...(y.read || x.read ? { read: true } : {}) } : x); }
+    return [...m.values()];
+  }
+  if (a && b && typeof a === "object" && typeof b === "object") {
+    const o = { ...b };
+    for (const k of Object.keys(a)) o[k] = k in b ? merge(a[k], b[k]) : a[k];
+    return o;
+  }
+  return a ?? b;
+}
+function hash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + ":" + s.length; }
+// מצב נפרד לכל חשבון (כך חזרה של בעל המכשיר לא מתחילה מאפס ולא מעלה מחדש את כל מה שבמכשיר)
+const load = (uid) => { try { return JSON.parse(localStorage.getItem(KEY + ":" + uid) || "null"); } catch { return null; } };
+const save = (v) => { try { localStorage.setItem(KEY + ":" + v.owner, JSON.stringify(v)); } catch { /* */ } };
+
+let running = null;
+export function syncItems(ctx) { running ||= run(ctx).finally(() => { running = null; }); return running; }
+
+async function run({ api, store }) {
+  const uid = api.user()?.id;
+  if (!uid || api.isDemo?.()) return { pulled: 0, pushed: 0 };
+  // המידע במכשיר (IndexedDB) משותף לכל מי שמתחבר בדפדפן הזה. לכן מסנכרנים רק את בעל המכשיר – מי שהתחבר כאן ראשון.
+  // חשבון אחר באותו דפדפן (מחשב משותף): לא מושכים אליו ולא מעלים ממנו כלום – כדי שמידע של אחד לא יגיע לחשבון של השני.
+  let devOwner = null; try { devOwner = localStorage.getItem("clearly-items-owner"); if (!devOwner) localStorage.setItem("clearly-items-owner", (devOwner = uid)); } catch { return { pulled: 0, pushed: 0 }; }
+  if (devOwner !== uid) { try { localStorage.setItem("clearly-items-foreign", "1"); } catch { /* */ } return { pulled: 0, pushed: 0, foreign: true }; }
+  let st = load(uid) || { owner: uid, since: null, h: {} };
+  // מישהו אחר התחבר בדפדפן הזה מאז הסנכרון הקודם: מה שנוצר במכשיר בינתיים אולי שלו – לא מעלים אותו לחשבון של בעל המכשיר.
+  let rebase = false; try { rebase = localStorage.getItem("clearly-items-foreign") === "1"; } catch { /* */ }
+  // מה יש עכשיו במכשיר
+  const local = new Map();
+  for (const it of await store.listItems()) { const k = kindOf(it); if (k) local.set(`${k}/${it.id}`, { kind: k, id: it.id, data: it }); }
+  for (const a of await store.listAttempts()) if (a?.id) local.set(`attempt/${a.id}`, { kind: "attempt", id: a.id, data: a });
+  const cur = (x) => hash(JSON.stringify(x.data));
+
+  // 1) מושכים מהשרת
+  let pulled = 0, since = st.since;
+  for (let page = 0; page < 20; page++) {
+    const rows = await api.itemsPull(since);   // מ-updated_at >= since (שורות על הגבול חוזרות – זה לא מזיק, הן זהות)
+    for (const r of rows) {
+      const key = `${r.kind}/${r.item_id}`, mine = local.get(key);
+      const changedHere = mine ? cur(mine) !== st.h[key] : !!st.h[key];   // השתנה (או נמחק) כאן מאז הסנכרון הקודם
+      if (mine && changedHere && !r.deleted_at && DOCS.has(r.kind)) {
+        // השתנה בשני המקומות: מאחדים, שומרים כאן, ובשלב 2 האיחוד עולה לשרת
+        const m = merge(mine.data, r.data);
+        await put(store, r.kind, m); local.set(key, { kind: r.kind, id: r.item_id, data: m }); st.h[key] = hash(JSON.stringify(r.data)); pulled++;
+      } else if (!changedHere || !st.since) {
+        if (r.deleted_at) {
+          if (mine && !changedHere) { await del(store, r.kind, r.item_id); local.delete(key); pulled++; }
+          delete st.h[key];
+        } else if (!mine || !changedHere) {
+          await put(store, r.kind, r.data); local.set(key, { kind: r.kind, id: r.item_id, data: r.data }); st.h[key] = hash(JSON.stringify(r.data)); pulled++;
+        }
+      }
+      since = r.updated_at;
+    }
+    if (rows.length < 1000) break;
+  }
+  // 2) שולחים לשרת מה שהשתנה כאן
+  const out = [];
+  if (rebase) {
+    for (const [key, x] of local) st.h[key] = cur(x);   // מה שיש עכשיו במכשיר נחשב "כבר מסונכרן" – לא עולה
+    st.since = since; save(st);
+    try { localStorage.removeItem("clearly-items-foreign"); } catch { /* */ }
+    return { pulled, pushed: 0, rebased: true };
+  }
+  for (const [key, x] of local) {
+    const h = cur(x);
+    if (st.h[key] === h) continue;
+    if (JSON.stringify(x.data).length > MAX) continue;   // גדול מדי לשרת – נשאר רק במכשיר
+    out.push({ kind: x.kind, item_id: x.id, data: x.data, deleted_at: null, _key: key, _h: h });
+  }
+  for (const key of Object.keys(st.h)) if (!local.has(key)) { const [kind, ...rest] = key.split("/"); out.push({ kind, item_id: rest.join("/"), data: {}, deleted_at: new Date().toISOString(), _key: key, _h: null }); }
+  let pushed = 0;
+  for (let i = 0; i < out.length; i += 100) {
+    const part = out.slice(i, i + 100);
+    await api.itemsPush(part.map(({ _key, _h, ...r }) => r));
+    for (const r of part) { if (r._h) st.h[r._key] = r._h; else delete st.h[r._key]; }
+    pushed += part.length;
+  }
+  st.since = since;
+  save(st);
+  return { pulled, pushed };
+}
+async function put(store, kind, data) { if (kind === "attempt") await store.addAttempt(data); else await store.putItem(data); }
+async function del(store, kind, id) { if (kind === "attempt") { if (store.deleteAttempt) await store.deleteAttempt(id); } else await store.deleteItem(id); }

@@ -93,7 +93,7 @@ export async function checkPassword(password, confirm) {
   if (await passwordLeaked(password)) throw new Error("הסיסמה הזו כבר דלפה ברשת ומופיעה ברשימות של האקרים. בחר/י סיסמה אחרת");
 }
 // הגרסה של תנאי השימוש ומדיניות הפרטיות שהמשתמש/ת מאשר/ת בהרשמה (לעדכן יחד עם התאריך בדפים המשפטיים)
-export const TERMS_VERSION = "2026-11-23";
+export const TERMS_VERSION = "2026-12-08";
 // שנת הלימודים (בשביל "אנשים שאולי תכירו": קודם מי שבאותו קורס, מוסד ושנה). נשמרת בפרופיל כמספר 1-6
 export const STUDY_YEARS = ["שנה א'", "שנה ב'", "שנה ג'", "שנה ד'", "שנה ה' ומעלה", "תואר שני ומעלה"];
 export async function signUp({ email, password, username, full_name, uni, degree, birthday, uni_email, links = {} }) {
@@ -229,6 +229,22 @@ export async function deadlineItems() { return ok(await sb.from("moodle_items").
 export const NOT_CONNECTED = "כדי להשתמש ב-AI (סיכומים, מבחנים ושאלות) צריך קודם להשלים את החיבור למודל: מתקינים את התוסף במחשב ומחכים שהוא יביא את הקורסים. כל ההסבר במסך \"חיבור למודל\".";
 export async function moodleConnected() { const { data, error } = await sb.from("course_materials").select("course").limit(1); if (error) throw error; return (data || []).length > 0; }
 export async function adminSignups() { return ok(await sb.rpc("admin_signups")); }
+// פרטי ההרשמה של הממתינים (דף האישור) – רק למנהל
+export async function adminWaitlistDetails() { return ok(await sb.rpc("admin_waitlist_details")); }
+// חומר מהעבר (8.12.2026): מה המצב שלי – ותיק/חדש, כמה הגיעו מהכיתה, ולכמה קבצים אין סיכום
+export async function myBacklog() { if (DEMO) return null; const { data, error } = await sb.rpc("my_backlog"); if (error) return null; return data; }
+export async function setBacklogChoice(choice) { return ok(await sb.rpc("set_backlog_choice", { p_choice: choice })); }
+// המידע שהיה רק בדפדפן (8.12.2026, שלב 3): user_items – כל משתמש רק את שלו (RLS)
+export async function itemsPull(since) {
+  let q = sb.from("user_items").select("kind, item_id, data, updated_at, deleted_at").order("updated_at").limit(1000);
+  if (since) q = q.gte("updated_at", since);   // gte: לא מדלגים על שורות עם אותו זמן בגבול של עמוד
+  return ok(await q);
+}
+export async function itemsPush(rows) { return ok(await sb.from("user_items").upsert(rows.map((r) => ({ ...r, owner: session?.user?.id })), { onConflict: "owner,kind,item_id" }).select("kind, item_id, updated_at")); }
+// מגבלת 3 המבחנים ביום – בשרת (אותה מגבלה באתר ובאפליקציה)
+export async function quizLeft() { return ok(await sb.rpc("quiz_left")); }
+export async function quizTake() { return ok(await sb.rpc("quiz_take")); }
+export async function quizBonus() { return ok(await sb.rpc("quiz_bonus")); }
 export async function assignItems() { return ok(await sb.from("moodle_items").select("item_key, course, name, url, status, note, intro, files").eq("kind", "assign")); }
 // חומרים לכל קורס + קישור לזום (מה שהמחבר בכרום הביא מהמודל)
 export async function courseMaterials() { return ok(await sb.from("course_materials").select("course, zoom, items, updated_at")); }

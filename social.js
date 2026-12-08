@@ -178,7 +178,7 @@ export function initSocial(ctx) {
   // השאלון והקורסים נשמרים גם בשרת (בשביל הסיכומים האישיים)
   async function pushPrefs() {
     const p = prefs.get(); if (!p || !api.user()) return;
-    const learn = Object.fromEntries(["style", "length", "tone", "hard", "quiz"].filter((k) => p[k]).map((k) => [k, p[k]]));
+    const learn = Object.fromEntries(["style", "length", "tone", "hard", "quiz", "terms", "goal", "formulas", "end", "layout"].filter((k) => p[k]).map((k) => [k, p[k]]));
     if (p.levels && Object.keys(p.levels).length) learn.levels = p.levels;   // רמת קושי 1-5 לכל קורס (לסיכומים ולמבחנים בשרת)
     // שנת הלימודים נשלחת רק אם נבחרה (לא מוחקים שנה ששמורה בשרת)
     const extra = p.studyYear ? { study_year: p.studyYear } : {};

@@ -260,6 +260,8 @@ export function initStudy(ctx) {
   const JSPDF = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
   const loadPdfLib = () => window.jspdf ? Promise.resolve() : new Promise((ok, bad) => {
     const sc = document.createElement("script"); sc.src = JSPDF; sc.onload = ok;
+    // SRI: the browser refuses the file if the CDN ever serves different bytes
+    sc.integrity = "sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk"; sc.crossOrigin = "anonymous";
     sc.onerror = () => { sc.remove(); bad(new Error("אין חיבור לאינטרנט – לא הצלחתי להכין PDF")); };
     document.head.appendChild(sc);
   });

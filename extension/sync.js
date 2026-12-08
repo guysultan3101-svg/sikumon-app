@@ -293,23 +293,37 @@ export async function officeText(buf, filename) {
   if (text.replace(/[-\s\d]|שקף/g, "").length < 80) throw Object.assign(new Error("no_text"), { code: "unsupported" });
   return text;
 }
-async function summarizeText(a, text, filename, course, ref) {
-  const body = JSON.stringify({ filename, text, course, source: "moodle", source_ref: ref });
+async function summarizeText(a, text, filename, course, ref, hash) {
+  const body = JSON.stringify({ filename, text, course, source: "moodle", source_ref: ref, ...(hash ? { file_hash: hash } : {}) });
   const r = await longPost(`${SB}/functions/v1/summarize`, { apikey: ANON, Authorization: `Bearer ${a.access}`, "Content-Type": "application/json" }, body);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || "failed"), { code: j.error });
   return j;
 }
-async function summarize(a, blob, filename, course, ref) {
+async function summarize(a, blob, filename, course, ref, hash) {
   const buf = new Uint8Array(await blob.arrayBuffer());
-  if (buf.length > 15 * 1024 * 1024 && OFFICE_EXT.test(filename)) return summarizeText(a, await officeText(buf, filename), filename, course, ref);
+  if (buf.length > 15 * 1024 * 1024 && OFFICE_EXT.test(filename)) return summarizeText(a, await officeText(buf, filename), filename, course, ref, hash);
   let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-  const body = JSON.stringify({ filename, mime: blob.type, data: btoa(bin), course, source: "moodle", source_ref: ref });
+  const body = JSON.stringify({ filename, mime: blob.type, data: btoa(bin), course, source: "moodle", source_ref: ref, ...(hash ? { file_hash: hash } : {}) });
   const r = await longPost(`${SB}/functions/v1/summarize`, { apikey: ANON, Authorization: `Bearer ${a.access}`, "Content-Type": "application/json" }, body);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || "failed"), { code: j.error });
   return j;
 }
+// חומר מהעבר (1.6.24): רק לבדוק אם יש סיכום של חבר/ה מהקורס – בלי להוריד את הקובץ, בלי AI על הקובץ ובלי מכסה.
+// מחזיר את הסיכום שנוצר אצלך (עותק בלי שם, או כתוב מחדש בסגנון שלך), או null אם לאף אחד בקורס אין סיכום.
+async function classOnly(a, ref, course, filename) {
+  const body = JSON.stringify({ filename, course, source: "moodle", source_ref: ref, shared_only: true });
+  const r = await longPost(`${SB}/functions/v1/summarize`, { apikey: ANON, Authorization: `Bearer ${a.access}`, "Content-Type": "application/json" }, body);
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 404 && j.error === "no_shared") return null;
+  if (!r.ok) throw Object.assign(new Error(j.error || "failed"), { code: j.error });
+  return j;
+}
+// "ns:<זמן>" = נבדק ואין סיכום בכיתה. בודקים שוב אחרי 3 ימים (אולי מישהו סיכם בינתיים).
+const NS_RETRY = 3 * 864e5;
+const isNs = (v) => typeof v === "string" && v.startsWith("ns:");
+const nsDue = (v) => isNs(v) && Date.now() - Number(v.slice(3)) > NS_RETRY;
 
 // ---------- חיפוש בתוך חומרי הקורס (1.6.14) ----------
 // הטקסט של כל עמוד בקבצי הקורס נקרא כאן במחשב (בלי AI, לא נספר במכסה), נדחס, ונשמר בתיקייה הפרטית של הסטודנט/ית.
@@ -489,7 +503,7 @@ export async function syncOnce({ manual = false } = {}) {
       // רק חומר שיעור, בלי תרגילים/פתרונות/נתונים/חומר של שנה שעברה ובלי כפילויות (classify.js)
       for (const it of planCourse(items).keep) {
         const key = `${new URL(base).host}:${it.id}`;
-        if (it.type === "resource" && seen[key] && seen[key] !== "retry") continue;
+        if (it.type === "resource" && seen[key] && seen[key] !== "retry" && !isNs(seen[key])) continue;   // "ns" נשאר ברשימה: אולי יבחרו "2 אחרונים"
         list.push({ ...it, key, course });
       }
       perCourse.push(list.reverse());
@@ -504,20 +518,62 @@ export async function syncOnce({ manual = false } = {}) {
           note: JSON.stringify({ v: chrome.runtime.getManifest().version, courses: courses.length, ...info }).slice(0, 500) });
       } catch { /* לא חובה */ }
     }
+    // חומר מהעבר (1.6.24, החלטת גיא 8.12.2026): למי שנרשם מעכשיו, מה שכבר היה במודל ביום החיבור הראשון לא מסוכם.
+    // מקבלים אותו רק אם מישהו מהקורס כבר סיכם אותו (בלי שם, בלי מכסה). אם אין – באתר קופץ עמוד ובוחרים:
+    // 2 האחרונים בכל קורס ("last2"), או רק חומר חדש ("new_only"). משתמשים ותיקים ("legacy") – בלי שינוי.
+    let bk = null;
+    try { const r = await rest("rpc/my_backlog", a, { method: "POST", body: "{}" }); if (r.ok) bk = await r.json(); } catch { /* שרת ישן: כמו קודם */ }
+    const isNew = bk?.mode === "new";
+    let baseline = isNew ? await get("baseline") : null;
+    if (isNew && (!baseline || baseline.owner !== a.user)) {
+      // הפעם הראשונה: כל מה שיש עכשיו במודל = "מהעבר". 2 האחרונים בכל קורס נשמרים בצד (אם יבחרו "last2")
+      baseline = { owner: a.user, at: new Date().toISOString(), keys: {}, last2: [] };
+      for (const l of perCourse) { for (const it of l) baseline.keys[it.key] = it.course; baseline.last2.push(...l.slice(0, 2).map((it) => it.key)); }
+      await set({ baseline });
+    }
+    const last2 = new Set(isNew && bk.choice === "last2" ? baseline.last2 : []);
+    const oldOnly = (it) => isNew && baseline.keys[it.key] !== undefined && !last2.has(it.key);   // מהעבר, ורק מהכיתה
     const todo = [];
     for (let i = 0; perCourse.some((l) => i < l.length); i++) for (const l of perCourse) if (l[i]) todo.push(l[i]);
-    const backlog = todo.filter((q) => q.type === "resource" || q.type === "file").length;
+    const backlog = todo.filter((q) => (q.type === "resource" || q.type === "file") && !oldOnly(q)).length;
     // מדווחים לשרת כמה קבצי שיעור נשארו בתור: למשתמש חדש עם הרבה קבצים השרת נותן מכסה יומית גבוהה יותר (50/40/30)
     try { await rest("rpc/report_backlog", a, { method: "POST", body: JSON.stringify({ p_remaining: backlog }) }); } catch { /* לא חובה */ }
     let done = 0, made = 0, stop = "", netFails = 0;
     const perRun = manual ? MANUAL_MAX : PER_RUN_MAX;
+    let probes = 0, gotClass = 0;
+    const probeMax = manual ? 80 : 40;
     for (const it of todo) {
       if (made >= perRun) break;
+      if (oldOnly(it)) {
+        // מהעבר: רק בדיקה אם יש סיכום בכיתה (בלי להוריד את הקובץ, חוץ מרשימת הקבצים של תיקייה)
+        if (probes >= probeMax || /איטי/.test(stop)) continue;
+        try {
+          const files = it.type === "folder"
+            ? (await fileUrls(base, it)).map((f) => { const n = decodeURIComponent(f.url.split("?")[0].split("/").pop() || it.name); return { fkey: `${it.key}:${n}`, fname: n }; }).filter((f) => OK_EXT.test(f.fname))
+            : [{ fkey: it.key, fname: it.name }];
+          let any = false;
+          for (const f of files) {
+            if (seen[f.fkey] === "done") { any = true; continue; }
+            if (isNs(seen[f.fkey]) && !nsDue(seen[f.fkey])) continue;
+            if (probes >= probeMax) break;
+            probes++;
+            await status({ state: `מחפש סיכום מהכיתה: ${it.name}` });
+            const j = await classOnly(a, f.fkey, it.course, f.fname);
+            if (j) {
+              seen[f.fkey] = "done"; seen["c:" + f.fkey] = 1; gotClass++; any = true;
+              await markItem(a, { item_key: f.fkey, course: it.course, name: f.fname, kind: it.type, url: it.url, status: "done", note: "class" });
+            } else seen[f.fkey] = "ns:" + Date.now();
+          }
+          if (it.type !== "folder") { /* seen[it.key] כבר עודכן למעלה */ } else if (!any && files.length) seen[it.key] = "ns:" + Date.now();
+        } catch (e) { if (e.code === "network") stop = "החיבור לשרת איטי כרגע – ננסה שוב עוד רגע"; }
+        await set({ seen });
+        continue;
+      }
       try {
         for (const f of await fileUrls(base, it)) {
           const fname = decodeURIComponent(f.url.split("?")[0].split("/").pop() || it.name);
           const fkey = it.type === "folder" ? `${it.key}:${fname}` : it.key;
-          if (seen[fkey] && seen[fkey] !== "retry") continue;
+          if (seen[fkey] && seen[fkey] !== "retry" && !isNs(seen[fkey])) continue;
           if (!OK_EXT.test(fname)) { seen[fkey] = "skip"; continue; }
           const res = f.res || (await fetch(f.url, { credentials: "include" }));
           const blob = await res.blob();
@@ -527,8 +583,9 @@ export async function syncOnce({ manual = false } = {}) {
           if (seen["h:" + hash]) { seen[fkey] = "dup"; continue; }   // אותו קובץ כבר סוכם (גם אם הועלה בשם אחר)
           await status({ state: `מסכם: ${it.name}` });
           try {
-            await summarize(a, blob, fname, it.course, fkey);
+            const sj = await summarize(a, blob, fname, it.course, fkey, hash);
             seen[fkey] = "done"; seen["h:" + hash] = 1; made++; netFails = 0;
+            if (sj?.shared) seen["c:" + fkey] = 1;   // הגיע מהכיתה (בלי מכסה)
             await markItem(a, { item_key: fkey, course: it.course, name: fname, kind: it.type, url: it.url, status: "done" });
             // הקובץ כבר כאן: קוראים גם את הטקסט שלו לחיפוש (לא חובה – אם נכשל, ננסה שוב בהשלמה)
             if (!seen["t:" + fkey]) try { seen["t:" + fkey] = await indexText(a, new Uint8Array(await blob.arrayBuffer()), fname, it.course, fkey, it.url); } catch { /* ננסה בהשלמה */ }
@@ -550,13 +607,19 @@ export async function syncOnce({ manual = false } = {}) {
       if (stop) break;
     }
     await set({ seen });
+    // חומר מהעבר: מדווחים לאתר כמה הגיעו מהכיתה ולכמה אין סיכום (בשביל העמוד שקופץ – "מה תרצה?")
+    if (isNew) {
+      const none = Object.keys(baseline.keys).filter((k) => isNs(seen[k]) && !last2.has(k));
+      const sharedN = Object.keys(seen).filter((k) => k.startsWith("c:")).length;
+      try { await rest("rpc/report_class_backlog", a, { method: "POST", body: JSON.stringify({ p_shared: sharedN, p_none: none.length, p_courses: new Set(none.map((k) => baseline.keys[k])).size }) }); } catch { /* לא חובה */ }
+    }
     // השלמה לחיפוש: קבצים שעוד לא נקראו (בלי AI ובלי מכסה). לא כשהחיבור איטי
     let idx = { n: 0, left: 0 };
     if (!/איטי/.test(stop)) try { idx = await indexBacklog(a, base, allFiles, seen, manual); } catch { /* לא חובה */ }
     await set({ seen, textLeft: idx.left });
     chrome.action.setBadgeText({ text: made ? String(made) : "" });
     const left = Math.max(backlog - made, 0);
-    const more = (left ? ` · נשארו עוד כ-${left} קבצים מהסמסטר – ממשיכים לבד (לפי המכסה היומית)` : "") + (idx.n ? ` · 🔍 ${idx.n} קבצים נוספו לחיפוש באפליקציה` : "");
+    const more = (gotClass ? ` · 🤝 ${gotClass} סיכומים הגיעו מהכיתה` : "") + (left ? ` · נשארו עוד כ-${left} קבצים מהסמסטר – ממשיכים לבד (לפי המכסה היומית)` : "") + (idx.n ? ` · 🔍 ${idx.n} קבצים נוספו לחיפוש באפליקציה` : "");
     await set({ backlogLeft: left });
     return await status({ state: (stop || (made ? `✅ ${made} סיכומים חדשים נשלחו לאפליקציה` : noFiles || "✅ אין קבצים חדשים")) + more, courses: courses.length, error: "", storeTakeover: false, last: new Date().toISOString() });
   } catch (e) {

@@ -1,7 +1,8 @@
 // Clearly – האפליקציה (גרסת בדיקה). ניווט לפי # בכתובת, כל מסך הוא פונקציה שמציירת HTML.
 import { LessonRecorder, store, segmentsOf, support, recoverOrphans } from "./recorder.js";
 import { quizzesLeft } from "./limits.js";
-import { demoSummary, demoQuiz, onboardingQuestions } from "./demo-data.js";
+import { demoSummary, demoQuiz, onboardingQuestions, quizQuestion, newLearnIds } from "./demo-data.js";
+import { syncItems } from "./itemsync.js";
 import { InkEditor, COLORS, MARKER_COLORS, pdfToPages, makeThumb, fileToText } from "./notes.js";
 import { initStudy } from "./study.js";
 import { initExtras } from "./extras.js";
@@ -147,7 +148,7 @@ function onboarding(step = 0, answers = {}) {
     view.innerHTML = `<div class="page">
       <p class="eyebrow">ברוכים הבאים</p>
       <h1 style="font-size:clamp(32px,5vw,48px)">נתאים את <span class="mark">Clearly</span> בדיוק אלייך</h1>
-      <p class="muted">חמש שאלות קצרות על איך שאת/ה לומד/ת. את הקורסים נביא מהמודל. לוקח פחות מדקה.</p>
+      <p class="muted">9 שאלות קצרות על איך שאת/ה לומד/ת. את הקורסים נביא מהמודל. לוקח בערך דקה.</p>
       <label class="field">איך לקרוא לך?<input type="text" id="name" name="name" autocomplete="given-name" placeholder="השם הפרטי שלך" value="${esc(name)}"></label>
       <label class="field">מוסד לימודים<select id="inst" name="inst">${[...INSTITUTIONS, "אחר"].map((n) => `<option${n === answers.inst ? " selected" : ""}>${n}</option>`).join("")}</select></label>
       <label class="field">באיזו שנה את/ה בלימודים?<select id="year" name="year" required aria-required="true"><option value="">בחירה</option>${api.STUDY_YEARS.map((y, i) => `<option value="${i + 1}"${i + 1 === answers.studyYear ? " selected" : ""}>${y}</option>`).join("")}</select></label>
@@ -1565,6 +1566,83 @@ async function myContent(tab) {
 
 // ---------- ניתוב ----------
 // הודעה על עדכון תנאי השימוש: למי שהסכים לגרסה קודמת. נסגרת ב"הבנתי" (נזכר במכשיר)
+// ---------- חומר מהעבר (8.12.2026): אחרי החיבור הראשון למודל – מה הגיע מהכיתה, ומה לעשות עם השאר ----------
+let bkAt = 0;
+async function backlogNotice() {
+  if (Date.now() - bkAt < 10 * 60 * 1000 || document.getElementById("learnModal") || document.getElementById("bkModal")) return;
+  if (!prefs.get() || api.profile()?.access === "waitlist") return;
+  bkAt = Date.now();
+  const b = await api.myBacklog().catch(() => null);
+  if (!b || b.mode !== "new" || b.choice || !b.reported || !b.no_shared) return;
+  const back = document.activeElement;
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal" id="bkModal" role="dialog" aria-modal="true" aria-labelledby="bkT"><div class="card" style="max-width:520px">
+    <h2 id="bkT">🎓 החומר שכבר היה בקורסים שלך</h2>
+    <p class="small muted">חיברת את המודל. ככה זה עובד עם מה שהמרצים העלו לפני שהצטרפת:</p>
+    <ul class="small" style="margin:6px 0 10px;padding-inline-start:20px;display:grid;gap:4px">
+      ${b.shared_got ? `<li>✅ <b>${b.shared_got} סיכומים הגיעו מהכיתה</b> – מחברים מהקורס שכבר סיכמו (בלי שמות), מותאמים לסגנון שלך. הם כבר אצלך.</li>` : ""}
+      <li>📄 <b>ל-${b.no_shared} קבצים עוד אין סיכום</b> אצל אף אחד מהכיתה.</li>
+    </ul>
+    <p style="margin:0 0 8px"><b>מה לעשות עם הקבצים האלה?</b></p>
+    <div class="options">
+      <button class="opt" type="button" data-bk="last2"><b>2 השיעורים האחרונים בכל קורס</b></button>
+      <button class="opt" type="button" data-bk="new_only"><b>רק חומר חדש</b><br><span class="small muted">מעכשיו כל קובץ חדש מסוכם לבד.</span></button>
+    </div>
+    <p class="small muted" style="margin-top:10px">בכל מקרה: אם מישהו מהכיתה יסכם בהמשך קובץ ישן, הסיכום יגיע אלייך לבד.</p>
+    <button class="link small" type="button" id="bkLater">אחליט אחר כך</button>
+  </div></div>`);
+  const m = document.getElementById("bkModal");
+  m.querySelector("#bkLater").onclick = () => { bkAt = Date.now() + 6 * 3600 * 1000; m.remove(); back?.focus?.(); };
+  m.querySelectorAll("[data-bk]").forEach((x) => (x.onclick = async () => {
+    m.querySelectorAll("[data-bk]").forEach((y) => (y.disabled = true));
+    try {
+      await api.setBacklogChoice(x.dataset.bk); api.track("backlog_" + x.dataset.bk);
+      m.remove(); back?.focus?.();
+      toast(x.dataset.bk === "last2" ? "✓ נסכם את 2 השיעורים האחרונים בכל קורס, בבדיקה הבאה של המחבר" : "✓ מעכשיו רק חומר חדש");
+    } catch (e) { toast(e.message); m.querySelectorAll("[data-bk]").forEach((y) => (y.disabled = false)); }
+  }));
+  m.querySelector("[data-bk]").focus();
+}
+
+// ---------- 9 שאלות (8.12.2026): משתמש ותיק שענה על 5 השאלות הישנות – חלון חד-פעמי עם השאלות החדשות ----------
+function learnNotice() {
+  const p = prefs.get(); if (!p || !api.user() || !api.profile() || document.getElementById("learnModal") || api.profile().access === "waitlist" || /signup|login/.test(location.hash)) return;   // רק מחובר/ת, לא במסך ההרשמה/כניסה
+  if (!onboardingQuestions.some((q) => q.id === "style" && p.style)) return;   // עוד לא עבר את השאלון בכלל
+  const qs = onboardingQuestions.filter((q) => newLearnIds.includes(q.id) && !p[q.id]);
+  if (!qs.length) return;
+  try { if (localStorage.getItem("clearly-learn9") === "later" && Date.now() - +localStorage.getItem("clearly-learn9-at") < 3 * 864e5) return; } catch { /* */ }
+  const answers = {};
+  const back = document.activeElement;
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal" id="learnModal" role="dialog" aria-modal="true" aria-labelledby="lmT"><div class="card" id="lmCard"></div></div>`);
+  const m = document.getElementById("learnModal"), card = m.querySelector("#lmCard");
+  const close = () => { m.remove(); back?.focus?.(); };
+  const step = (i) => {
+    if (i === -1) {
+      card.innerHTML = `<h2 id="lmT">${qs.length} שאלות חדשות, כדי שהסיכומים יתאימו לך עוד יותר</h2>
+        <p class="small muted">איך להציג נוסחאות, מה לשים בסוף כל סיכום ועוד. לוקח חצי דקה, ואפשר לשנות אחר כך בהגדרות.</p>
+        <div class="row"><button class="btn" type="button" id="lmGo">לענות עכשיו</button><button class="btn ghost" type="button" id="lmLater">לא עכשיו</button></div>`;
+      card.querySelector("#lmGo").onclick = () => step(0);
+      card.querySelector("#lmLater").onclick = () => { try { localStorage.setItem("clearly-learn9", "later"); localStorage.setItem("clearly-learn9-at", String(Date.now())); } catch { /* */ } close(); };
+      card.querySelector("#lmGo").focus();
+      return;
+    }
+    const q = qs[i];
+    if (!q) {
+      prefs.set({ ...prefs.get(), ...answers }); social.pushPrefs(); api.track("learn9_done");
+      card.innerHTML = `<h2 id="lmT">תודה! ✓</h2><p class="small muted">מהסיכום הבא, הסיכומים ייכתבו גם לפי התשובות האלה.</p><div class="row"><button class="btn" type="button" id="lmOk">סגירה</button></div>`;
+      card.querySelector("#lmOk").onclick = close; card.querySelector("#lmOk").focus();
+      return;
+    }
+    card.innerHTML = `<div class="progress" aria-hidden="true"><i style="width:${((i + 1) / qs.length) * 100}%"></i></div>
+      <p class="eyebrow">שאלה ${i + 1} מתוך ${qs.length}</p><h2 id="lmT" style="font-size:24px">${esc(q.q)}</h2>
+      <div class="options">${q.options.map((o, k) => `<button class="opt" type="button" data-k="${k}">${esc(o)}</button>`).join("")}</div>
+      <div class="row" style="margin-top:12px">${i ? '<button class="btn ghost" type="button" id="lmBack">→ חזרה</button>' : ""}</div>`;
+    card.querySelectorAll(".opt").forEach((b) => (b.onclick = () => { answers[q.id] = q.options[+b.dataset.k]; step(i + 1); }));
+    card.querySelector("#lmBack") && (card.querySelector("#lmBack").onclick = () => step(i - 1));
+    card.querySelector(".opt").focus();
+  };
+  step(-1);
+}
+
 function termsNotice() {
   const p = api.profile();
   if (!p || p.access === "waitlist" || !prefs.get()) return;
@@ -1572,13 +1650,13 @@ function termsNotice() {
   let seen = ""; try { seen = localStorage.getItem("clearly-terms-seen") || ""; } catch { /* */ }
   if (seen >= api.TERMS_VERSION || view.querySelector("#termsNotice")) return;
   view.insertAdjacentHTML("afterbegin", `<div class="notice" id="termsNotice" role="status" style="margin:12px auto;max-width:900px">
-    <b>עדכנו את תנאי השימוש ואת מדיניות הפרטיות.</b> הוספנו סעיף על החיבור לחשבון שלך במוסד, הבהרנו מה מותר לשתף עם חברים לקורס, ופירטנו מה קורה לדף שנשלח דרך "הדף שלי לא נתמך" (בתוקף מ-26.11.2026). בנוסף, נתוני שימוש (אילו מסכים נפתחו ועל אילו כפתורים לחצו – בלי התוכן עצמו) נשמרים מעכשיו כל עוד החשבון קיים, ומשמשים רק ללמידה ולשיפור האפליקציה.
+    <b>עדכנו את תנאי השימוש ואת מדיניות הפרטיות (8.12.2026).</b> סיכום שנכתב מקובץ במודל יכול להגיע גם לסטודנטים אחרים באותו קורס, בלי השם שלך – וככה גם את/ה מקבל/ת סיכומים שחברים מהקורס כבר סיכמו. הוספנו גם את ההרשמה לבודקי האפליקציה ואת החיפוש בתוך חומר הקורס.
     <div class="row" style="margin-top:8px"><a class="btn ghost" href="#legal-terms">לתנאי השימוש</a><a class="btn ghost" href="#legal-privacy">למדיניות הפרטיות</a><button class="btn" id="termsOk">הבנתי</button></div></div>`);
   $("#termsOk").onclick = () => { try { localStorage.setItem("clearly-terms-seen", api.TERMS_VERSION); } catch { /* */ } $("#termsNotice")?.remove(); };
 }
 
 async function route() {
-  try { await routeInner(); termsNotice(); }
+  try { await routeInner(); termsNotice(); learnNotice(); backlogNotice(); }
   catch (e) {
     // במקום מסך ריק: הודעה ברורה, כפתור רענון, ופרטים לדוח תקלה
     logError("route " + location.hash, e);
@@ -1760,7 +1838,7 @@ const social = initSocial({ view, $, esc, toast, prefs, store, api, socialItems:
 const assignments = initAssignments({ view, $, esc, toast, store, api, onChange: () => paintCounts() });
 const rights = initRights({ view, $, esc, prefs, api });
 const scholarships = initScholarships({ view, $, esc, toast, prefs, api });
-const settings = initSettings({ view, $, esc, toast, prefs, store, ai, social, api, onboardingQuestions, version: () => APP_VERSION });
+const settings = initSettings({ view, $, esc, toast, prefs, store, ai, social, api, onboardingQuestions: [...onboardingQuestions, quizQuestion], version: () => APP_VERSION });
 const seenTabs = new Set();
 // מספרים: בקשות חברות על לשונית "חברים", הודעות שלא נקראו על "הודעות"
 async function paintCounts() {
@@ -1831,6 +1909,7 @@ async function serverSync(force = false) {
     if ((sched || dls) && ["#calendar", "#timetable", "#deadlines", "#home", "#assignments", ""].includes(location.hash)) route();
     await applyCourseMaterials();
     await syncNotebooks();
+    await syncItems({ api, store }).catch(() => {});   // מבחנים שלי, כרטיסיות, תאריכים ידניים… גם בשרת (8.12.2026)
     const n = await social.syncSummaries();
     autoTranscribe();
     if (n && ["#summaries", "#quizzes", "#home", ""].includes(location.hash)) route();
@@ -2086,11 +2165,28 @@ async function adminPage() {
   const list = r.waitlist || [];
   const flags = new Map();
   try { for (const f of await api.adminSignups()) flags.set(f.id, f); } catch { /* בלי סימונים אם הפונקציה עוד לא בשרת */ }
+  // כל הפרטים שמילאו בהרשמה (8.12.2026) – אם ה-SQL עוד לא רץ, פשוט לא מוצגים
+  const det = new Map();
+  try { for (const d of await api.adminWaitlistDetails() || []) det.set(d.id, d); } catch { /* */ }
+  const details = (p) => {
+    const d = det.get(p.id); if (!d) return "";
+    const row = (k, v) => (v ? `<span><b>${k}:</b> ${v}</span>` : "");
+    const cs = Array.isArray(d.courses) ? d.courses.filter(Boolean) : [];
+    return `<div class="small muted" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px">
+      ${row("שנה", d.study_year ? esc(api.STUDY_YEARS?.[d.study_year - 1] || String(d.study_year)) : "")}
+      ${row("מייל מוסדי", d.uni_email ? `<span dir="ltr">${esc(d.uni_email)}</span>` : "")}
+      ${row("אישר/ה את המייל", d.email_confirmed ? "כן" : "עוד לא")}
+      ${row("יום הולדת", d.birthday ? new Date(d.birthday).toLocaleDateString("he-IL") : "")}
+      ${row("הוזמן/ה על ידי", d.invited_by ? esc(d.invited_by) : "")}
+      ${row("קורסים", cs.length ? esc(cs.slice(0, 12).join(" · ")) + (cs.length > 12 ? ` ועוד ${cs.length - 12}` : "") : "")}
+      ${row("על עצמו/ה", d.bio ? esc(String(d.bio).slice(0, 140)) : "")}
+    </div>`;
+  };
   const chip = (ok, yes, no) => `<span class="chip ${ok ? "ok" : ""}">${ok ? "✅ " + yes : no}</span>`;
   const badge = (p) => { const f = flags.get(p.id); return f ? ` ${chip(f.domain_ok, "מייל תואם למוסד", p.uni === "אחר" ? "⚠️ מוסד אחר, בדיקה ידנית" : "⚠️ המייל לא תואם למוסד")} ${chip(f.moodle_connected, "מחובר למודל", "❌ עוד לא מחובר למודל")}` : ""; };
   const good = list.filter((p) => flags.get(p.id)?.domain_ok && flags.get(p.id)?.moodle_connected);
   const rest = list.filter((p) => !good.includes(p));
-  const item = (p) => `<div class="item"><span style="min-width:0;flex:1"><span class="t">${esc(p.full_name)} <span class="small muted" dir="ltr">@${esc(p.username)}</span></span><br><span class="small muted">${esc(p.uni)}${p.degree ? " · " + esc(p.degree) : ""} · <span dir="ltr">${esc(p.email)}</span> · נרשם/ה ב-${new Date(p.created_at).toLocaleDateString("he-IL")}</span><br>${badge(p)}</span><button class="btn small-btn" type="button" data-ok="${esc(p.id)}">אישור</button></div>`;
+  const item = (p) => `<div class="item"><span style="min-width:0;flex:1"><span class="t">${esc(p.full_name)} <span class="small muted" dir="ltr">@${esc(p.username)}</span></span><br><span class="small muted">${esc(p.uni)}${p.degree ? " · " + esc(p.degree) : ""} · <span dir="ltr">${esc(p.email)}</span> · נרשם/ה ב-${new Date(p.created_at).toLocaleDateString("he-IL")}</span>${details(p)}<br>${badge(p)}</span><button class="btn small-btn" type="button" data-ok="${esc(p.id)}">אישור</button></div>`;
   view.innerHTML = `<div class="page" style="max-width:820px">
     <h1 style="font-size:30px">🛠️ ניהול Early Access</h1>
     ${r.smtp ? `<p class="notice">📧 המיילים מוגדרים לצאת מ-<b dir="ltr">${esc(r.from || "")}</b> (תשובות מגיעות ל-clearlyappsupport@gmail.com). כדי לוודא שהם באמת יוצאים: <button class="link" type="button" id="adTest">שליחת מייל בדיקה אליי</button></p>` : '<p class="notice alert"><b>המיילים עוד לא מחוברים.</b> אפשר לאשר אנשים, אבל המייל "Clearly פתוח בשבילך" לא יישלח עד שמוסיפים בשרת את סיסמת האפליקציה של Gmail.</p>'}
@@ -2263,7 +2359,7 @@ setTimeout(autoSync, 1500);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") autoSync(); });
 
 try { const r = new URLSearchParams(location.search).get("ref"); if (r && /^[a-z0-9_.]{2,30}$/i.test(r)) localStorage.setItem("clearly-ref", r.toLowerCase()); } catch { /* בלי אחסון – אין הזמנה */ }
-const APP_VERSION = "108";
+const APP_VERSION = "109";
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
     reg.update();

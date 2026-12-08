@@ -684,6 +684,8 @@ async function loadPdfJs() {
   await new Promise((res, rej) => {
     const sc = document.createElement("script");
     sc.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    // SRI: the browser refuses the file if the CDN ever serves different bytes
+    sc.integrity = "sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e"; sc.crossOrigin = "anonymous";
     sc.onload = res; sc.onerror = () => rej(new Error("צריך אינטרנט כדי לפתוח PDF"));
     document.head.appendChild(sc);
   });
