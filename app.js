@@ -1808,9 +1808,9 @@ async function routeInner() {
   if (hash !== "home" && !hash.startsWith("lesson-")) {
     const pg = view.querySelector(".page") || view.querySelector(".nb-main") || view.querySelector(".nb");
     // קישור חזרה ישן ("→ ...") בתחילת הדף – מוחלף בעיגול, והחזרה הולכת לאותו מקום שהקישור הוביל אליו
-    const own = pg && [...pg.children].slice(0, 2).find((el) => el.matches("a.small, a.back-btn") && /^\s*→/.test(el.textContent));
+    const own = pg && [...pg.children].filter((el) => !el.matches(".back-btn.round")).slice(0, 2).find((el) => el.matches("a.small, a.back-btn") && /^\s*→/.test(el.textContent));
     if (pg && !pg.hasAttribute("data-noback")) {   // בתצוגה "איך רואים אותי" יש כפתור "חזרה" משלה
-      pg.insertAdjacentHTML("afterbegin", '<button class="back-btn round" type="button" aria-label="חזרה לדף הקודם" title="חזרה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>');
+      if (!pg.querySelector(":scope > .back-btn.round")) pg.insertAdjacentHTML("afterbegin", BACK_BTN);
       const bb = pg.querySelector(".back-btn.round");
       if (own) { const to = own.getAttribute("href"); own.remove(); bb.onclick = () => { if (to) location.hash = to; else goBack(); }; } else bb.onclick = goBack;
     }
@@ -2303,6 +2303,18 @@ settings.applyUI();
 let navDepth = 0, goingBack = false, curTab = "home", renderFriendsAnchor = false, prevHash = "", prevHashCur = "";
 window.addEventListener("hashchange", () => { if (goingBack) { navDepth = Math.max(0, navDepth - 1); goingBack = false; } else navDepth++; });
 // "חזרה": מתוך דף פנימי – לדף הראשי של אותה לשונית (למשל מסיכום -> לכל הסיכומים). מדף ראשי של לשונית – לבית.
+// כפתור החזרה (העיגול). מסך שמצייר את עצמו מחדש בלי לעבור בניווט (למשל "סימון הכול כנקרא" בהודעות)
+// היה מאבד אותו – לכן גם אחרי ציור מחדש מחזירים אותו (באג 9.12.2026).
+const BACK_BTN = '<button class="back-btn round" type="button" aria-label="חזרה לדף הקודם" title="חזרה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>';
+new MutationObserver(() => {
+  const hash = location.hash.slice(1) || "home";
+  if (hash === "home" || hash.startsWith("lesson-") || !api.user()) return;
+  const pg = view.querySelector(".page") || view.querySelector(".nb-main") || view.querySelector(".nb");   // כמו בניווט
+  if (!pg || pg.hasAttribute("data-noback") || view.querySelector(".back-btn")) return;
+  pg.insertAdjacentHTML("afterbegin", BACK_BTN);
+  pg.querySelector(":scope > .back-btn.round").onclick = goBack;
+}).observe(view, { childList: true });
+
 function goBack() {
   const h = (location.hash.slice(1) || "home").split("?")[0];
   if (/^profile-(posts|liked|saved)$/.test(h)) { location.hash = "#settings-account"; return; }
@@ -2359,7 +2371,7 @@ setTimeout(autoSync, 1500);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") autoSync(); });
 
 try { const r = new URLSearchParams(location.search).get("ref"); if (r && /^[a-z0-9_.]{2,30}$/i.test(r)) localStorage.setItem("clearly-ref", r.toLowerCase()); } catch { /* בלי אחסון – אין הזמנה */ }
-const APP_VERSION = "109";
+const APP_VERSION = "110";
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
     reg.update();
