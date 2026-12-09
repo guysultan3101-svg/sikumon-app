@@ -121,6 +121,7 @@ async function askOpenAICompat({ p, system, history, question, onText, signal })
   }
   if (!res.ok && p === "sikumon") {
     const ej = await res.json().catch(() => ({})); const err = ej?.error;
+    if (err === "ai_consent_required") throw Object.assign(new Error("כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה ל-Google Gemini"), { code: "ai_consent_required" });
     if (err === "limit" && ej?.limit === 0) throw Object.assign(new Error(api.NOT_CONNECTED), { code: "not_connected" });
     if (err === "limit") { const q = quota(); throw Object.assign(new Error(`נגמרו ${q.limit} השאלות של היום 🙂 מחר יש עוד. (במנוי פרו יהיו הרבה יותר שאלות.)`), { code: "limit" }); }
     if (err === "global_cap") throw new Error("העוזר עמוס היום. נסה/י שוב מחר.");

@@ -753,6 +753,7 @@ async function transcribeRecording(r, onStep) {
     if (!r.transcript) {
       const pieces = await recordingPieces(r);
       if (!pieces.length) throw new Error("לא נשמר אודיו בהקלטה הזו");
+      await api.ensureAiConsent();   // קודם הסכמה, ורק אז מעלים את ההקלטה לאחסון
       r.tr = r.tr || { files: {}, texts: {} };
       const base = (r.mime || "audio/mp4").split(";")[0];
       const ext = { "audio/mp4": "m4a", "audio/webm": "webm", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/wav": "wav" }[base] || "m4a";
@@ -1566,6 +1567,37 @@ async function myContent(tab) {
 
 // ---------- ניתוב ----------
 // הודעה על עדכון תנאי השימוש: למי שהסכים לגרסה קודמת. נסגרת ב"הבנתי" (נזכר במכשיר)
+// מי שעוד לא אישר: מבקשים פעם אחת לכל כניסה לאתר (בלי זה גם הסיכומים מהתוסף ברקע נעצרים)
+let aiAsked = false;
+function aiConsentNotice() {
+  if (aiAsked || api.aiConsented() || !api.user() || !api.profile() || api.profile().access === "waitlist" || !prefs.get()) return;
+  if (document.querySelector(".modal") || /signup|login|legal/.test(location.hash)) return;
+  aiAsked = true;
+  api.ensureAiConsent().then(() => toast("✓ תודה! הסיכומים ממשיכים")).catch(() => {});
+}
+// ---------- הסכמה לשליחה ל-AI (אפל 5.1.2, גיא 10.12.2026): חלון חד-פעמי לפני הסיכום/השאלה/התמלול הראשונים ----------
+api.setConsentPrompt(() => new Promise((resolve) => {
+  document.getElementById("aiConsent")?.remove();
+  const back = document.activeElement;
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal" id="aiConsent" role="dialog" aria-modal="true" aria-labelledby="acT"><div class="card" style="max-width:500px;display:grid;gap:12px">
+    <h2 id="acT" style="margin:0">לפני שמתחילים עם ה-AI</h2>
+    <p style="margin:0">כדי לסכם, לתמלל ולענות על שאלות, Clearly שולחת את <b>הקבצים, ההקלטות והשאלות שלך</b> ל-<b>Google Gemini</b> – לעיבוד בלבד.</p>
+    <ul class="small muted" style="margin:0;padding-inline-start:18px;display:grid;gap:4px">
+      <li>המידע לא משמש לפרסום ולא נמכר לאף אחד.</li>
+      <li>הקבצים וההקלטות לא נשמרים אצל Google אחרי העיבוד (לכל המאוחר 48 שעות). אצלנו נשמר רק הסיכום.</li>
+      <li>אפשר לקרוא עוד ב<a href="#legal-privacy">מדיניות הפרטיות</a>.</li>
+    </ul>
+    <p class="small muted" style="margin:0">בלי אישור אי אפשר להשתמש בסיכומים, בתמלול ובעוזר. האישור נשמר בחשבון שלך (גם באפליקציה).</p>
+    <div class="row"><button class="btn" type="button" id="acYes">מסכים/ה</button><button class="btn ghost" type="button" id="acNo">לא עכשיו</button></div>
+  </div></div>`);
+  const m = document.getElementById("aiConsent");
+  const done = (v) => { m.remove(); back?.focus?.(); if (v) api.track("ai_consent"); resolve(v); };
+  m.querySelector("#acYes").onclick = () => done(true);
+  m.querySelector("#acNo").onclick = () => done(false);
+  m.querySelector("a").onclick = () => done(false);
+  m.querySelector("#acYes").focus();
+}));
+
 // ---------- חומר מהעבר (8.12.2026): אחרי החיבור הראשון למודל – מה הגיע מהכיתה, ומה לעשות עם השאר ----------
 let bkAt = 0;
 async function backlogNotice() {
@@ -1650,13 +1682,13 @@ function termsNotice() {
   let seen = ""; try { seen = localStorage.getItem("clearly-terms-seen") || ""; } catch { /* */ }
   if (seen >= api.TERMS_VERSION || view.querySelector("#termsNotice")) return;
   view.insertAdjacentHTML("afterbegin", `<div class="notice" id="termsNotice" role="status" style="margin:12px auto;max-width:900px">
-    <b>עדכנו את תנאי השימוש ואת מדיניות הפרטיות (8.12.2026).</b> סיכום שנכתב מקובץ במודל יכול להגיע גם לסטודנטים אחרים באותו קורס, בלי השם שלך – וככה גם את/ה מקבל/ת סיכומים שחברים מהקורס כבר סיכמו. הוספנו גם את ההרשמה לבודקי האפליקציה ואת החיפוש בתוך חומר הקורס.
+    <b>עדכנו את תנאי השימוש ואת מדיניות הפרטיות (10.12.2026).</b> לקראת האפליקציה לטלפון: אפס סובלנות לתוכן פוגעני (עם מסנן אוטומטי לפוסטים, תגובות והודעות), אישור חד-פעמי לפני שליחה ל-AI של Google, ומה נשמר באפליקציה. וגם מה-8.12: סיכום שנכתב מקובץ במודל יכול להגיע לסטודנטים אחרים באותו קורס, בלי השם שלך.
     <div class="row" style="margin-top:8px"><a class="btn ghost" href="#legal-terms">לתנאי השימוש</a><a class="btn ghost" href="#legal-privacy">למדיניות הפרטיות</a><button class="btn" id="termsOk">הבנתי</button></div></div>`);
   $("#termsOk").onclick = () => { try { localStorage.setItem("clearly-terms-seen", api.TERMS_VERSION); } catch { /* */ } $("#termsNotice")?.remove(); };
 }
 
 async function route() {
-  try { await routeInner(); termsNotice(); learnNotice(); backlogNotice(); }
+  try { await routeInner(); termsNotice(); learnNotice(); backlogNotice(); aiConsentNotice(); }
   catch (e) {
     // במקום מסך ריק: הודעה ברורה, כפתור רענון, ופרטים לדוח תקלה
     logError("route " + location.hash, e);
@@ -1902,7 +1934,7 @@ async function serverSync(force = false) {
     planner.inboxStore().then(planner.paintBadge);
     if (location.hash === "#social-friends") social.paintProfNotes().catch(() => {});   // ההתראות הגיעו אחרי שהדף כבר הוצג
     const bellFresh = fresh.filter((x) => planner.isBell(x));   // הודעות – ב-💬, התראות חברים – בפרופיל: לא קופצות עם 🔔
-    if (bellFresh.length && location.hash !== "#inbox") toast(`🔔 ${bellFresh[0].title}${bellFresh.length > 1 ? ` (+${bellFresh.length - 1})` : ""}`);
+    if (bellFresh.length && location.hash !== "#inbox" && api.profile()?.access !== "waitlist") toast(`🔔 ${bellFresh[0].title}${bellFresh.length > 1 ? ` (+${bellFresh.length - 1})` : ""}`);
     const sched = await applyUniSchedule(), dls = await applyServerDeadlines();
     await applyReferral();
     extUpdateCheck();
@@ -2121,9 +2153,24 @@ function waitlistPage() {
     <p class="eyebrow">Early Access</p>
     <h1 style="font-size:32px">נרשמת – את/ה ברשימה 🎉</h1>
     <p class="muted">אנחנו פותחים את Clearly בהדרגה, כדי שהכול יעבוד מצוין לכל מי שנכנס. כשיגיע תורך נשלח מייל ל-<b dir="ltr">${esc(api.user()?.email || "")}</b>, ואז פשוט נכנסים.</p>
+    <section class="card" id="wlMoodle" style="text-align:right;display:grid;gap:8px;width:100%;border-color:var(--blue)"><p class="small muted" style="margin:0">בודק אם המודל מחובר…</p></section>
     <section class="soft" style="text-align:right;display:grid;gap:6px;width:100%"><b>בינתיים:</b><ul class="tips" style="margin:0"><li>אפשר לקרוא <a href="welcome/">איך Clearly עובד</a>.</li><li>ספר/י לחברים מהכיתה, כדי שגם הם יירשמו.</li></ul></section>
     <div class="row" style="justify-content:center"><button class="btn" type="button" id="wlCheck">בדיקה אם כבר נפתח</button><button class="btn ghost" type="button" id="wlOut">יציאה מהחשבון</button></div>
   </div>`;
+  // חיבור למודל כבר בזמן ההמתנה (גיא, 10.12.2026): ככה הוא מאשר מהר יותר, והסיכומים מוכנים כשנפתח.
+  // עד שהאפליקציה יוצאת – מהמחשב, עם התוסף. "מחובר" = יש שורה ב-course_materials (כמו בדף האישור).
+  const card = $("#wlMoodle");
+  const paint = async () => {
+    let n = 0; try { n = (await api.courseMaterials()).length; } catch { /* בלי אינטרנט */ }
+    const consent = api.aiConsented() ? "" : `<div class="row" style="gap:8px;align-items:center"><span class="small" style="flex:1">כדי שהסיכומים יוכנו כבר עכשיו – צריך לאשר פעם אחת שליחה ל-AI.</span><button class="btn ghost small-btn" type="button" id="wlAi">אישור</button></div>`;
+    card.innerHTML = n
+      ? `<b style="color:var(--green,#16A34A)">✓ המודל מחובר – ${n} קורסים</b><span class="small muted">${esc(api.profile()?.uni || "")} · הקורסים והסיכומים שלך יחכו לך מוכנים. נעדכן במייל כשנפתח לך הכול.</span>${consent}`
+      : `<b>🔗 חבר/י את המודל כבר עכשיו</b><span class="small muted">ככה נאשר אותך מהר יותר, והקורסים שלך יחכו לך מוכנים. עד שהאפליקציה לטלפון יוצאת – מחברים מהמחשב, עם תוסף קטן לכרום (פעם אחת, 2 דקות).</span>
+         <div class="row" style="gap:8px"><a class="btn" href="https://clearlyapp.io/guide/" target="_blank" rel="noopener">חיבור למודל</a><a class="btn ghost" href="https://clearlyapp.io/installer/Clearly-setup.zip">הורדת התוסף</a></div>${consent}`;
+    const ai = card.querySelector("#wlAi");
+    if (ai) ai.onclick = () => api.ensureAiConsent().then(() => { toast("✓ תודה! הסיכומים יוכנו כבר עכשיו"); paint(); }).catch(() => {});
+  };
+  paint();
   $("#wlCheck").onclick = () => location.reload();
   $("#wlOut").onclick = async () => { await api.signOut(); location.href = "welcome/"; };
 }
@@ -2165,6 +2212,11 @@ async function adminPage() {
   const list = r.waitlist || [];
   const flags = new Map();
   try { for (const f of await api.adminSignups()) flags.set(f.id, f); } catch { /* בלי סימונים אם הפונקציה עוד לא בשרת */ }
+  // הבודקים (מהטופס clearlyapp.io/testers) – לסימון ולכפתור "אשר את כל הבודקים" (10.12.2026)
+  const testerMails = new Set();
+  const testerIds = new Set();   // בודקים שנרשמו עם Gmail והחשבון עם מייל מוסדי – מזוהים לפי החשבון
+  try { for (const t of await api.adminTesters() || []) { testerMails.add(String(t.email || "").toLowerCase()); if (t.user_id) testerIds.add(t.user_id); } } catch { /* */ }
+  const isTester = (p) => testerIds.has(p.id) || testerMails.has(String(p.email || "").toLowerCase());
   // כל הפרטים שמילאו בהרשמה (8.12.2026) – אם ה-SQL עוד לא רץ, פשוט לא מוצגים
   const det = new Map();
   try { for (const d of await api.adminWaitlistDetails() || []) det.set(d.id, d); } catch { /* */ }
@@ -2183,8 +2235,13 @@ async function adminPage() {
     </div>`;
   };
   const chip = (ok, yes, no) => `<span class="chip ${ok ? "ok" : ""}">${ok ? "✅ " + yes : no}</span>`;
-  const badge = (p) => { const f = flags.get(p.id); return f ? ` ${chip(f.domain_ok, "מייל תואם למוסד", p.uni === "אחר" ? "⚠️ מוסד אחר, בדיקה ידנית" : "⚠️ המייל לא תואם למוסד")} ${chip(f.moodle_connected, "מחובר למודל", "❌ עוד לא מחובר למודל")}` : ""; };
+  const badge = (p) => {
+    const f = flags.get(p.id), d = det.get(p.id); if (!f) return "";
+    const n = d?.moodle_courses ?? (f.moodle_connected ? "" : 0);
+    return ` ${chip(f.domain_ok, "מייל תואם למוסד", p.uni === "אחר" ? "⚠️ מוסד אחר, בדיקה ידנית" : "⚠️ המייל לא תואם למוסד")} ${chip(f.moodle_connected, `מודל ✓${n ? " " + n : ""}`, "מודל ✗")}${d?.signup_source === "app" ? ' <span class="chip">📱 מהאפליקציה</span>' : ""}${isTester(p) ? ' <span class="chip ok">🧪 בודק/ת</span>' : ""}`;
+  };
   const good = list.filter((p) => flags.get(p.id)?.domain_ok && flags.get(p.id)?.moodle_connected);
+  const testersWaiting = list.filter(isTester);
   const rest = list.filter((p) => !good.includes(p));
   const item = (p) => `<div class="item"><span style="min-width:0;flex:1"><span class="t">${esc(p.full_name)} <span class="small muted" dir="ltr">@${esc(p.username)}</span></span><br><span class="small muted">${esc(p.uni)}${p.degree ? " · " + esc(p.degree) : ""} · <span dir="ltr">${esc(p.email)}</span> · נרשם/ה ב-${new Date(p.created_at).toLocaleDateString("he-IL")}</span>${details(p)}<br>${badge(p)}</span><button class="btn small-btn" type="button" data-ok="${esc(p.id)}">אישור</button></div>`;
   view.innerHTML = `<div class="page" style="max-width:820px">
@@ -2195,7 +2252,7 @@ async function adminPage() {
     <section class="soft" style="display:grid;gap:8px"><h2 style="font-size:20px;margin:0">🔄 עדכון לתוסף</h2><p class="small muted" style="margin:0">שולח לכל המשתמשים המאושרים מייל עם מה חדש בגרסה האחרונה (extension/latest.json), קישור להורדה והוראות, וסרטון ההדרכה. באפליקציה עצמה קופץ להם חלון עדכון לבד.</p>
       <div class="row"><button class="btn ghost" type="button" id="adExtTest">📧 מייל לדוגמה אליי</button><button class="btn" type="button" id="adExtAll">📧 שליחה לכל המשתמשים</button></div>
       <form class="row" id="adExtOneF" style="gap:8px;align-items:end"><label class="field" style="flex:1;min-width:200px;margin:0">או רק לאדם אחד (שם משתמש או מייל)<input id="adExtOne" name="ext-one" dir="ltr" autocomplete="off" placeholder="@username או name@mail.com"></label><button class="btn ghost" type="submit" id="adExtOneB">📧 שליחה רק אליו/ה</button></form></section>
-    <div class="row"><button class="btn" type="button" id="adLaunch" ${list.length ? "" : "disabled"}>🚀 השקה: לפתוח לכולם (${list.length}) ולשלוח מייל</button></div>
+    <div class="row"><button class="btn" type="button" id="adLaunch" ${list.length ? "" : "disabled"}>🚀 השקה: לפתוח לכולם (${list.length}) ולשלוח מייל</button>${testersWaiting.length ? `<button class="btn ghost" type="button" id="adTesters">🧪 אשר את כל הבודקים (${testersWaiting.length})</button>` : ""}</div>
     ${good.length ? `<section class="soft" style="display:grid;gap:10px;border:2px solid #16a34a"><h2 style="font-size:20px;margin:0">✅ אישור נרשמים (${good.length})</h2><p class="small muted" style="margin:0">המייל המוסדי שלהם תואם למוסד שבחרו, והם חיברו את המודל ויש להם קורסים. זה הסימן החזק ביותר שהם סטודנטים אמיתיים.</p><div class="list">${good.map(item).join("")}</div><div class="row"><button class="btn" type="button" id="adApproveGood">✅ אשרו את כולם (${good.length}) ושלחו להם מייל</button></div></section>` : ""}
     <h2 style="font-size:18px;margin:14px 0 6px">${good.length ? "שאר הממתינים" : "ממתינים"} (${rest.length})</h2>
     <div class="list">${rest.map(item).join("") || '<p class="muted">אין אף אחד ברשימת ההמתנה.</p>'}</div>
@@ -2205,6 +2262,13 @@ async function adminPage() {
     try { const x = await api.notifyEmail({ action: "approve", user_id: b.dataset.ok }); toast(x.mailed ? "✓ אושר ונשלח מייל" : "✓ אושר (המייל לא נשלח)"); adminPage(); }
     catch (e) { toast(e.message); b.disabled = false; b.textContent = "אישור"; }
   }));
+  // ממתינים שנרשמו גם בטופס בודקי האפליקציה (לפי המייל) – אישור לכולם בלחיצה, עם מייל "נפתח לך"
+  $("#adTesters") && ($("#adTesters").onclick = async (ev) => {
+    if (!confirm(`לאשר את ${testersWaiting.length} הבודקים שממתינים ולשלוח להם מייל?`)) return;
+    ev.target.disabled = true; let okN = 0, mailed = 0;
+    for (const p of testersWaiting) { try { const x = await api.notifyEmail({ action: "approve", user_id: p.id }); okN++; if (x.mailed) mailed++; } catch (e) { toast(e.message); } }
+    toast(`✓ אושרו ${okN} בודקים, נשלחו ${mailed} מיילים`); adminPage();
+  });
   $("#adApproveGood") && ($("#adApproveGood").onclick = async (ev) => {
     if (!confirm(`לאשר את ${good.length} הנרשמים המאומתים ולשלוח להם מייל?`)) return;
     ev.target.disabled = true; let ok = 0, mailed = 0;
@@ -2323,7 +2387,7 @@ function goBack() {
 }
 const planner = initPlanner({ view, $, esc, toast, prefs, store, extras, study, lessonForToday });
 // הודעות: בודקים בפתיחה, אחרי סנכרון, וכל 10 דקות
-async function refreshInbox() { try { const f = await planner.refresh(); if (f.length && location.hash !== "#inbox") toast(`🔔 ${f[0].title}${f.length > 1 ? ` (+${f.length - 1})` : ""}`); } catch (e) { logError("inbox", e); } }
+async function refreshInbox() { try { const f = await planner.refresh(); if (f.length && location.hash !== "#inbox" && api.profile()?.access !== "waitlist") toast(`🔔 ${f[0].title}${f.length > 1 ? ` (+${f.length - 1})` : ""}`); } catch (e) { logError("inbox", e); } }
 setTimeout(async () => { await refreshInbox(); morningPopup(); }, 2500);
 
 // ☀️ פעם ביום, בכניסה הראשונה: חלון "מה עושים היום" (מההודעה של סוכן הבוקר)
@@ -2371,7 +2435,7 @@ setTimeout(autoSync, 1500);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") autoSync(); });
 
 try { const r = new URLSearchParams(location.search).get("ref"); if (r && /^[a-z0-9_.]{2,30}$/i.test(r)) localStorage.setItem("clearly-ref", r.toLowerCase()); } catch { /* בלי אחסון – אין הזמנה */ }
-const APP_VERSION = "111";
+const APP_VERSION = "112";
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
     reg.update();

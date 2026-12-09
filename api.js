@@ -62,6 +62,7 @@ function heb(e) {
   if (/uni_email_check|profiles_uni_email/i.test(m)) return "המייל של המוסד לא מוכר. צריך מייל של מוסד הלימודים (בדרך כלל נגמר ב-ac.il)";
   if (/Password should be/i.test(m)) return "סיסמה של 8 תווים לפחות";
   if (/rate limit|too many/i.test(m)) return "יותר מדי ניסיונות. חכה/י דקה ונסה/י שוב";
+  if (/blocked_content|CL001/.test(m) || e?.code === "CL001") return "ההודעה לא נשלחה כי יש בה ביטוי פוגעני. אפשר לנסח מחדש.";
   if (/Failed to fetch|NetworkError/i.test(m)) return "אין חיבור לאינטרנט";
   return m;
 }
@@ -96,7 +97,7 @@ export async function checkPassword(password, confirm) {
 // מייל של מוסד הלימודים: נגמר ב-ac.il, או דומיין מוכר של מוסד שמשתמש בדומיין אחר (כמו בשרת: public.uni_email_ok)
 export const UNI_EXTRA_DOMAINS = ["ruppin365.net"];   // המרכז האקדמי רופין (9.12.2026)
 export const uniEmailOk = (e) => /^[^@\s]+@[^@\s]+\.ac\.il$/i.test(e) || (/^[^@\s]+@[^@\s]+$/.test(e) && UNI_EXTRA_DOMAINS.includes(e.split("@")[1].toLowerCase()));
-export const TERMS_VERSION = "2026-12-08";
+export const TERMS_VERSION = "2026-12-10";
 // שנת הלימודים (בשביל "אנשים שאולי תכירו": קודם מי שבאותו קורס, מוסד ושנה). נשמרת בפרופיל כמספר 1-6
 export const STUDY_YEARS = ["שנה א'", "שנה ב'", "שנה ג'", "שנה ד'", "שנה ה' ומעלה", "תואר שני ומעלה"];
 export async function signUp({ email, password, username, full_name, uni, degree, birthday, uni_email, links = {} }) {
@@ -143,7 +144,11 @@ export async function deleteAccount() {
 // מעקב, משוב ודיווחים נשמרים באזור פרטי בשרת – רק דרך פונקציות (אין גישה ישירה לטבלאות)
 export async function track(name) { if (user()) sb.rpc("track_event", { p_name: name.slice(0, 60) }).then(() => {}); }
 export async function sendFeedback(data) { ok(await sb.rpc("send_feedback", { p_data: data })); }
-export async function report({ target, post, reason }) { ok(await sb.rpc("report_content", { p_target: target || null, p_post: post || null, p_reason: reason || "" })); }
+export async function report({ target, post, reason }) {
+  ok(await sb.rpc("report_content", { p_target: target || null, p_post: post || null, p_reason: reason || "" }));
+  // מייל למנהלים על דיווח חדש (אפל 1.2 – טיפול תוך 24 שעות). השרת שולח רק על דיווחים אמיתיים שעוד לא נשלחו
+  sb.functions.invoke("notify-email", { body: { action: "report_alert" } }).catch(() => {});
+}
 export async function touch() { if (user()) sb.from("profiles").update({ last_seen: new Date().toISOString() }).eq("id", user().id).then(() => {}); }
 
 // ---------- פרופילים וחברים ----------
@@ -188,8 +193,29 @@ export async function backupSummary({ ref, course, title, md, date, quiz }) {
   return data;
 }
 export async function deleteSummary(id) { ok(await sb.from("summaries").delete().eq("id", id)); }
+// ---------- הסכמה לשליחה ל-AI (אפל 5.1.2, גיא 10.12.2026) ----------
+// לפני הסיכום / השאלה / התמלול הראשונים: חלון חד-פעמי (app.js רושם אותו), ואז set_ai_consent בשרת.
+// השרת בודק את זה בעצמו (ai_consent_required), כך שגם האפליקציה וגם התוסף כפופים לאותו כלל.
+let consentPrompt = null;
+export const setConsentPrompt = (fn) => { consentPrompt = fn; };
+export const aiConsented = () => DEMO || !!me?.ai_consent_at;
+export async function ensureAiConsent() {
+  if (aiConsented()) return;
+  const yes = consentPrompt ? await consentPrompt() : false;
+  if (!yes) throw Object.assign(new Error("כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה ל-Google Gemini"), { code: "ai_consent_required" });
+  const { data, error } = await sb.rpc("set_ai_consent");
+  if (error && !/PGRST202|set_ai_consent/.test(`${error.code} ${error.message}`)) throw new Error(heb(error));   // שרת ישן – ממשיכים
+  me = { ...me, ai_consent_at: data || new Date().toISOString() };
+}
+// ביטול ההסכמה ל-AI (הגדרות ← AI). אחר כך כל שימוש ב-AI ישאל שוב.
+export async function revokeAiConsent() {
+  const { error } = await sb.rpc("revoke_ai_consent");
+  if (error) throw new Error(/PGRST202|revoke_ai_consent/.test(`${error.code} ${error.message}`) ? "האפשרות תיפתח ממש בקרוב" : heb(error));
+  me = { ...me, ai_consent_at: null };
+}
 // קובץ -> סיכום אישי (השרת מסכם לפי השאלון)
 export async function summarizeFile(file, course) {
+  await ensureAiConsent();
   if (file.size > 15 * 1024 * 1024) throw new Error("הקובץ גדול מדי (עד 15MB)");
   const buf = new Uint8Array(await file.arrayBuffer());
   let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
@@ -200,13 +226,13 @@ export async function summarizeFile(file, course) {
   });
   const j = await res.json().catch(() => ({}));
   if (res.ok) return j;
-  const msg = { limit: j.limit === 0 ? NOT_CONNECTED : `הגעת ל-${j.limit || 10} סיכומים להיום. מחר יש עוד 🙂`, global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "הקובץ גדול מדי (עד 15MB)", unsupported: "אפשר להעלות PDF, מצגת (pptx), וורד (docx), תמונה או טקסט", provider: "ה-AI לא הצליח לסכם עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש" }[j.error];
+  const msg = { ai_consent_required: "כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה ל-Google Gemini", limit: j.limit === 0 ? NOT_CONNECTED : `הגעת ל-${j.limit || 10} סיכומים להיום. מחר יש עוד 🙂`, global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "הקובץ גדול מדי (עד 15MB)", unsupported: "אפשר להעלות PDF, מצגת (pptx), וורד (docx), תמונה או טקסט", provider: "ה-AI לא הצליח לסכם עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש" }[j.error];
   throw new Error(msg || `תקלה (${res.status})`);
 }
 
 // ---------- תמלול הקלטות ----------
 const b64 = async (blob) => { const buf = new Uint8Array(await blob.arrayBuffer()); let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(bin); };
-const AI_ERR = { limit: "הגעת למכסה היומית של תמלול. מחר ממשיכים מאותו מקום 🙂", global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "החלק גדול מדי", not_found: "הקובץ פג תוקף – מעלים שוב", forbidden: "אין הרשאה לקובץ", provider: "ה-AI לא הצליח עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש", unsupported: "סוג קובץ לא נתמך", bad_input: "הבקשה לא תקינה. נסה/י שוב", origin: "הבקשה נחסמה" };
+const AI_ERR = { ai_consent_required: "כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה ל-Google Gemini", limit: "הגעת למכסה היומית של תמלול. מחר ממשיכים מאותו מקום 🙂", global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "החלק גדול מדי", not_found: "הקובץ פג תוקף – מעלים שוב", forbidden: "אין הרשאה לקובץ", provider: "ה-AI לא הצליח עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש", unsupported: "סוג קובץ לא נתמך", bad_input: "הבקשה לא תקינה. נסה/י שוב", origin: "הבקשה נחסמה" };
 // הקלטות ארוכות: כל קטע עולה לאחסון זמני ופרטי (<משתמש>/...), והשרת מעביר אותו ל-Gemini ומוחק אותו מיד
 export async function uploadRecording(name, blob, mime) {
   const path = `${user().id}/${name}`;
@@ -216,6 +242,7 @@ export async function uploadRecording(name, blob, mime) {
 }
 // שלב בתמלול: prepare (מהאחסון ל-Gemini) / window (תמלול חלון) / cleanup (מחיקה מ-Gemini)
 export async function transcribeStep(body) {
+  if (body?.action !== "cleanup") await ensureAiConsent();   // ניקוי לא שולח תוכן – בלי לשאול שוב
   const res = await fetch(`${URL_}/functions/v1/transcribe`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}`, apikey: ANON },
@@ -233,6 +260,8 @@ export const NOT_CONNECTED = "כדי להשתמש ב-AI (סיכומים, מבח�
 export async function moodleConnected() { const { data, error } = await sb.from("course_materials").select("course").limit(1); if (error) throw error; return (data || []).length > 0; }
 export async function adminSignups() { return ok(await sb.rpc("admin_signups")); }
 // פרטי ההרשמה של הממתינים (דף האישור) – רק למנהל
+// הנרשמים לבודקי האפליקציה (רק למנהל) – לכפתור "אשר את כל הבודקים"
+export async function adminTesters() { return ok(await sb.rpc("admin_testers")); }
 export async function adminWaitlistDetails() { return ok(await sb.rpc("admin_waitlist_details")); }
 // חומר מהעבר (8.12.2026): מה המצב שלי – ותיק/חדש, כמה הגיעו מהכיתה, ולכמה קבצים אין סיכום
 export async function myBacklog() { if (DEMO) return null; const { data, error } = await sb.rpc("my_backlog"); if (error) return null; return data; }
@@ -274,6 +303,7 @@ export async function cancelSubmission(id) { ok(await sb.from("submission_jobs")
 
 // טקסט (למשל תמלול) -> סיכום אישי + מבחן, כמו מצגת
 export async function summarizeText(text, title, course, ref) {
+  await ensureAiConsent();
   const res = await fetch(`${URL_}/functions/v1/summarize`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}`, apikey: ANON },
@@ -287,6 +317,7 @@ export async function summarizeText(text, title, course, ref) {
 // מחברת מסכמת לקורס: כל הסיכומים שלי בקורס ← סיכום אחד מאוחד (נספר כסיכום אחד מהמכסה היומית). יצירה מחדש מחליפה את הקודמת
 export async function courseNotebook(course, text, count) {
   if (!text) throw new Error("אין עדיין סיכומים בקורס הזה");
+  await ensureAiConsent();
   text = text.slice(0, 300000);
   const res = await fetch(`${URL_}/functions/v1/summarize`, {
     method: "POST",
@@ -485,6 +516,7 @@ export async function comment(post, body) { ok(await sb.from("post_comments").in
 
 // ---------- AI (העוזר המובנה) ----------
 export async function askStream(payload, signal) {
+  await ensureAiConsent();
   return fetch(`${URL_}/functions/v1/ask`, {
     method: "POST", signal,
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}`, apikey: ANON },
