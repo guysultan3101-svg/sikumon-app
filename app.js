@@ -1036,7 +1036,9 @@ async function notebooks(sel = null) { // sel = אינדקס הקורס, או nu
     if (!name) return;
     const pr = prefs.get();
     if ((pr.courses || []).includes(name)) return toast("התיקייה הזו כבר קיימת");
-    pr.courses = [...(pr.courses || []), name]; prefs.set(pr);
+    pr.courses = [...(pr.courses || []), name];
+    if (Array.isArray(pr.hiddenCourses)) pr.hiddenCourses = pr.hiddenCourses.filter((c) => c !== name);   // תיקייה שנמחקה ונוצרה שוב – כבר לא "מחוקה" (מסונכרן לכל המכשירים)
+    prefs.set(pr);
     location.hash = "course-" + (pr.courses.length - 1);
     toast("נוספה תיקייה: " + name);
   };

@@ -63,7 +63,7 @@ export function initSocial(ctx) {
       <div class="row sg-head"><h1 style="font-size:30px">${isUp ? "יצירת חשבון" : "כניסה לחשבון"}</h1><button class="btn ghost small-btn" type="button" id="sgSwitch">${isUp ? "התחבר לחשבון" : "יצירת חשבון חדש"}</button></div>
       ${isUp ? '<p class="muted"><b>Early Access:</b> Clearly נפתח בהדרגה. נרשמים עכשיו, וכשמגיע התור שלך מקבלים מייל ונכנסים.</p>' : ""}
       <form id="sgForm" class="card" style="display:grid;gap:12px" novalidate>
-        ${isUp ? `<label>שם משתמש (ייחודי – ככה חברים ימצאו אותך)<input id="sgUser" required autocomplete="username" dir="ltr" placeholder="guy_s" autocapitalize="none"></label>
+        ${isUp ? `<label>שם משתמש (ייחודי – ככה חברים ימצאו אותך)<input id="sgUser" required autocomplete="username" dir="ltr" autocapitalize="none"></label>
         <span class="small muted" id="sgUserHint">אותיות באנגלית, מספרים, _ ונקודה</span>
         <label>שם מלא<input id="sgName" required autocomplete="name"></label>
         <label>מוסד לימודים<select id="sgUni">${UNIS.map((u) => `<option>${u}</option>`).join("")}</select></label>

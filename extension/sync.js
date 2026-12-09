@@ -680,12 +680,18 @@ export async function submitJobs() {
   if (await storeTookOver(a)) return 0;
   const base = await get("moodle");
   if (!base) return 0;
-  const jobs = await (await rest("submission_jobs?status=eq.queued&order=created_at.asc&limit=5", a)).json();
+  // בתור, או "מעלה" שנתקע יותר מ-20 דקות (התשובה מהשרת הלכה לאיבוד / כרום כיבה את התוסף באמצע) – לוקחים שוב
+  const stale = new Date(Date.now() - 20 * 60e3).toISOString();
+  const AVAIL = `or=(status.eq.queued,and(status.eq.uploading,updated_at.lt.${stale}))`;
+  const jobs = await (await rest(`submission_jobs?${AVAIL}&order=created_at.asc&limit=5`, a)).json();
   if (!Array.isArray(jobs) || !jobs.length) return 0;
   const mark = (id, st, result = "") => rest(`submission_jobs?id=eq.${id}`, a, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: st, result: result.slice(0, 500) }) });
   let n = 0;
   for (const j of jobs) {
-    await mark(j.id, "uploading");
+    // תפיסה אטומית: רק אם העבודה עדיין פנויה (האפליקציה יכולה לתפוס אותה במקביל, 9.12.2026). ה-PATCH מעדכן את updated_at, ולכן רק אחד מצליח
+    const cl = await rest(`submission_jobs?id=eq.${j.id}&${AVAIL}`, a, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "uploading" }) });
+    const got = cl.ok ? await cl.json().catch(() => []) : [];
+    if (!Array.isArray(got) || !got.length) continue;   // מישהו אחר כבר לקח אותה
     await status({ state: `מגיש למודל: ${j.assign_name}` });
     const obj = `${SB}/storage/v1/object/submissions/${j.file_path.split("/").map(encodeURIComponent).join("/")}`;
     try {

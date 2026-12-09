@@ -78,7 +78,9 @@ export function initAssignments(ctx) {
     const j = a.job; if (!j) return "";
     const L = {
       queued: `⏳ מחכה למחשב: המחבר בכרום יעלה את <b>${esc(j.file_name)}</b> למודל (תוך כמה דקות כשהמחשב דלוק) <button type="button" class="link" data-cancel="${esc(j.id)}">ביטול</button>`,
-      uploading: `⬆️ מעלה למודל עכשיו…`,
+      uploading: Date.now() - new Date(j.updated_at || j.created_at).getTime() > 20 * 60e3
+        ? `⚠️ ההעלאה של <b>${esc(j.file_name)}</b> נתקעה. המחבר ינסה שוב לבד בבדיקה הבאה <button type="button" class="link" data-cancel="${esc(j.id)}">ביטול</button>`
+        : `⬆️ מעלה למודל עכשיו…`,
       draft: `✅ <b>${esc(j.file_name)}</b> נמצא במודל כטיוטה. נשאר רק להיכנס למודל וללחוץ "הגשת המטלה"${a.url ? ` – <a href="${esc(a.url)}" target="_blank" rel="noopener">לפתיחה</a>` : ""}`,
       submitted: `✅ הוגש במודל: <b>${esc(j.file_name)}</b>`,
       failed: `❌ לא הצליח: ${esc(j.result || "תקלה")}. אפשר לנסות שוב`,

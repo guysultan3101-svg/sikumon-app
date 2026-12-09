@@ -70,6 +70,8 @@ async function run({ api, store, prefs }) {
     const p = prefs.get();
     if (p?.examsEdited) local.set("exams/mine", { kind: "exams", id: "mine", data: { exams: p.exams || [], edited: true } });
     if (p?.timetableEdited) local.set("timetable/mine", { kind: "timetable", id: "mine", data: { timetable: p.timetable || [], edited: true } });
+    // תיקיות קורס שנמחקו (9.12.2026): כדי שתיקייה שנמחקה במכשיר אחד (או באפליקציה) לא תחזור מהמודל במכשיר אחר
+    if (Array.isArray(p?.hiddenCourses) && (p.hiddenCourses.length || st.h["hidden_courses/mine"])) local.set("hidden_courses/mine", { kind: "hidden_courses", id: "mine", data: { hiddenCourses: p.hiddenCourses, edited: true } });
   }
   const hk = (kind, data) => hash(PREF_KINDS[kind] ? canon(data) : JSON.stringify(data));   // לוח מבחנים/מערכת: בלי תלות בסדר השדות של jsonb
   const cur = (x) => hk(x.kind, x.data);
@@ -133,7 +135,7 @@ async function run({ api, store, prefs }) {
   save(st);
   return { pulled, pushed };
 }
-const PREF_KINDS = { exams: ["exams", "examsEdited"], timetable: ["timetable", "timetableEdited"] };
+const PREF_KINDS = { exams: ["exams", "examsEdited"], timetable: ["timetable", "timetableEdited"], hidden_courses: ["hiddenCourses", null] };
 // השוואה בלי תלות בסדר השדות (השרת שומר jsonb וממיין את המפתחות אחרת מהטופס)
 const canon = (v) => Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",")}}` : JSON.stringify(v ?? null);
 // מיזוג משלושה צדדים, כמו קווים במחברת: הזהות של שורה = כל התוכן שלה.
@@ -159,6 +161,15 @@ function setPref(prefs, kind, data) {
   const [field, flag] = PREF_KINDS[kind];
   const p = prefs.get();
   if (!p) { let pend = {}; try { pend = JSON.parse(localStorage.getItem(PENDING) || "{}"); } catch { /* */ } pend[kind] = data; try { localStorage.setItem(PENDING, JSON.stringify(pend)); } catch { /* */ } return; }
+  if (kind === "hidden_courses") {
+    // רשימת התיקיות שנמחקו: הקורסים יוצאים גם מהתיקיות ומהמערכת במכשיר הזה. מחיקה בשרת לא מחזירה אותם (אין "ביטול")
+    if (!data) return;
+    const hidden = [...new Set([...(Array.isArray(data.hiddenCourses) ? data.hiddenCourses : [])])];
+    p.hiddenCourses = hidden;
+    p.courses = (p.courses || []).filter((c) => !hidden.includes(c));
+    if (!p.timetableEdited) p.timetable = (p.timetable || []).filter((x) => !hidden.includes(x.course));
+    prefs.set(p); return;
+  }
   if (data) { p[field] = Array.isArray(data[field]) ? data[field] : []; p[flag] = data.edited !== false; }
   else p[flag] = false;   // נמחק בשרת: חוזרים ללוח של האוניברסיטה (מתעדכן בסנכרון הבא)
   prefs.set(p);
