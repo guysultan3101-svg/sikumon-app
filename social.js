@@ -169,16 +169,51 @@ export function initSocial(ctx) {
       } catch (err) { toast(err.message); $("#sgGo").disabled = false; }
     };
   }
-  // כניסה ממכשיר חדש: מחזירים את התשובות לשאלון ואת הקורסים מהשרת
+  // תשובות השאלון: השרת הוא המקור (ממנו נכתבים הסיכומים ב-AI). כל מכשיר משלים ומעדכן ממנו (9.12.2026: הטלפון שאל שוב שאלות שכבר נענו במחשב)
+  const LEARN_KEYS = ["style", "length", "tone", "hard", "quiz", "terms", "goal", "formulas", "end", "layout"];
+  // "שינוי בשאלון שעוד לא הגיע לשרת" – שמור עם מזהה המשתמש, כדי שתשובות של חשבון אחד לא יישלחו לחשבון אחר
+  // השוואת רמות קושי בלי תלות בסדר (השרת שומר jsonb וממיין את המפתחות אחרת מהמכשיר)
+  const sameLv = (x, y) => { x = x || {}; y = y || {}; const kx = Object.keys(x).filter((k) => x[k] != null), ky = Object.keys(y).filter((k) => y[k] != null); return kx.length === ky.length && kx.every((k) => x[k] === y[k]); };
+  const learnDirty = (v) => { try { if (v === undefined) { const d = localStorage.getItem("clearly-learn-dirty"); return !!d && d === api.user()?.id; } if (v) localStorage.setItem("clearly-learn-dirty", api.user()?.id || ""); else localStorage.removeItem("clearly-learn-dirty"); } catch { return false; } };
   function restorePrefs() {
-    const p = api.profile(); if (!p || prefs.get()) return;
-    if (!p.learn || !Object.keys(p.learn).length) return;
-    prefs.set({ ...p.learn, name: p.full_name.split(" ")[0], inst: p.uni, studyYear: p.study_year || null, courses: p.courses || [], createdAt: p.created_at });
+    const p = api.profile(); if (!p) return;
+    const srv = p.learn || {};
+    let cur = prefs.get();
+    // שאלון של חשבון אחר במכשיר הזה: לא משתמשים בו (מכשיר משותף / החלפת חשבון)
+    if (cur && cur.uid && cur.uid !== p.id) { cur = null; prefs.set(null); try { localStorage.removeItem("clearly-learn-dirty"); } catch { /* */ } }
+    if (!Object.keys(srv).length) { if (cur && !cur.uid) { cur.uid = p.id; prefs.set(cur); } return; }
+    // מכשיר חדש: כל הפרופיל מהשרת
+    if (!cur) { prefs.set({ ...srv, uid: p.id, name: (p.full_name || "").split(" ")[0], inst: p.uni, studyYear: p.study_year || null, courses: p.courses || [], createdAt: p.created_at }); return; }
+    let changed = !cur.uid; cur.uid = p.id;
+    const dirty = learnDirty();
+    for (const k of LEARN_KEYS) {
+      if (!srv[k] || srv[k] === cur[k]) continue;
+      // שינוי מקומי שעוד לא הגיע לשרת: לא דורסים תשובה קיימת, רק משלימים חסרות
+      if (dirty && cur[k]) continue;
+      cur[k] = srv[k]; changed = true;
+    }
+    if (!dirty && srv.levels && !sameLv(srv.levels, cur.levels)) { cur.levels = { ...srv.levels }; changed = true; }
+    // שינוי מקומי שלא נשלח: רמות שנקבעו במכשיר אחר נשמרות (לא נמחקות מהשרת ב-pushPrefs)
+    if (dirty && srv.levels) for (const [c, v] of Object.entries(srv.levels)) if (v && !(cur.levels && c in cur.levels)) { (cur.levels ||= {})[c] = v; changed = true; }
+    if (!cur.studyYear && p.study_year) { cur.studyYear = p.study_year; changed = true; }
+    if (changed) prefs.set(cur);
+    if (dirty) pushPrefs();   // ועכשיו שולחים לשרת את מה שהשתנה כאן
   }
   // השאלון והקורסים נשמרים גם בשרת (בשביל הסיכומים האישיים)
-  async function pushPrefs() {
+  // שליחה אחת בכל פעם: קריאות כפולות בזמן שליחה מחכות לאותה שליחה (לא שולחים 3 פעמים את אותו דבר)
+  // אם הגיע שינוי בזמן שליחה – שולחים שוב פעם אחת אחריה, עם המצב העדכני
+  let pushing = null, again = false;
+  function pushPrefs() {
+    if (pushing) { again = true; return pushing; }
+    pushing = pushPrefsNow().finally(() => { pushing = null; if (again) { again = false; pushPrefs(); } });
+    return pushing;
+  }
+  async function pushPrefsNow() {
     const p = prefs.get(); if (!p || !api.user()) return;
-    const learn = Object.fromEntries(["style", "length", "tone", "hard", "quiz", "terms", "goal", "formulas", "end", "layout"].filter((k) => p[k]).map((k) => [k, p[k]]));
+    const learn = Object.fromEntries(LEARN_KEYS.filter((k) => p[k]).map((k) => [k, p[k]]));
+    const sl = api.profile()?.learn || {};
+    const changed = LEARN_KEYS.some((k) => p[k] && p[k] !== sl[k]) || !sameLv(p.levels, sl.levels);
+    if (changed) learnDirty(true);   // רק שינוי אמיתי בשאלון; יימחק אחרי שהשרת קיבל
     if (p.levels && Object.keys(p.levels).length) learn.levels = { ...p.levels };   // רמת קושי 1-5 לכל קורס (לסיכומים ולמבחנים בשרת)
     // רמה שבוטלה כאן אבל עוד שמורה בשרת: null = למחוק (set_learn, 9.12.2026)
     const srvLv = api.profile()?.learn?.levels || {};
@@ -186,9 +221,12 @@ export function initSocial(ctx) {
     // שנת הלימודים נשלחת רק אם נבחרה (לא מוחקים שנה ששמורה בשרת)
     const extra = p.studyYear ? { study_year: p.studyYear } : {};
     try {
-      const merged = await api.setLearn(learn).catch(() => false);   // רק המפתחות ששונו (9.12.2026)
+      // השאלון נשלח רק אם הוא שונה ממה שבשרת (שליחת קורסים לבד לא שולחת אותו שוב)
+      const merged = changed ? await api.setLearn(learn).catch(() => false) : true;
       if (!merged && learn.levels) for (const c of Object.keys(learn.levels)) if (learn.levels[c] === null) delete learn.levels[c];   // הדרך הישנה: בלי null
       await api.updateMe({ ...(merged ? {} : { learn }), courses: (p.courses || []).slice(0, 40), ...extra });
+      learnDirty(false);
+      const prof = api.profile(); if (prof) { const lv = { ...(prof.learn?.levels || {}), ...(learn.levels || {}) }; for (const c of Object.keys(lv)) if (lv[c] === null) delete lv[c]; prof.learn = { ...(prof.learn || {}), ...learn, levels: lv }; }   // הזיכרון המקומי של הפרופיל מתעדכן, כדי ש-restorePrefs לא יחזיר ערך ישן
     } catch { /* ננסה בפעם הבאה */ }
   }
 

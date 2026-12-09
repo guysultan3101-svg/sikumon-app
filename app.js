@@ -3,6 +3,7 @@ import { LessonRecorder, store, segmentsOf, support, recoverOrphans } from "./re
 import { quizzesLeft } from "./limits.js";
 import { demoSummary, demoQuiz, onboardingQuestions, quizQuestion, newLearnIds } from "./demo-data.js";
 import { syncItems } from "./itemsync.js";
+import { mergeNotebooks } from "./nbmerge.js";
 import { InkEditor, COLORS, MARKER_COLORS, pdfToPages, makeThumb, fileToText } from "./notes.js";
 import { initStudy } from "./study.js";
 import { initExtras } from "./extras.js";
@@ -714,7 +715,7 @@ function paintTrProgress(id) {
 }
 
 // ---------- 📝 תמלול וסיכום של הקלטה (גם שיעור של שעתיים) ----------
-// כל קטע של ההקלטה עולה בשלמותו לאחסון זמני, השרת מעביר אותו ל-Gemini (עד 2GB לקובץ) ומוחק אותו מאצלנו,
+// כל קטע של ההקלטה עולה בשלמותו לאחסון זמני, השרת מעביר אותו לספק ה-AI (עד 2GB לקובץ) ומוחק אותו מאצלנו,
 // ואז מתמללים חלונות של 15 דקות מתוך הקובץ. ההתקדמות נשמרת: אם נגמרה המכסה או האינטרנט – ממשיכים מאותו חלון.
 const PIECE_MAX = 45 * 1024 * 1024; // מגבלת האחסון לקובץ אחד היא 50MB
 const WINDOW_SEC = 12 * 60; // 15 דקות לקחו 92 שניות – קרוב מדי למגבלת השרת (150)
@@ -762,7 +763,7 @@ async function transcribeRecording(r, onStep) {
       let offset = 0; // שניות מתחילת השיעור
       for (let i = 0; i < pieces.length; i++) {
         const p = pieces[i];
-        // מעלים את הקטע (אם עוד לא, או אם הקובץ אצל Gemini כבר פג – אחרי יותר מ-40 שעות)
+        // מעלים את הקטע (אם עוד לא, או אם הקובץ אצל ספק ה-AI כבר פג – אחרי יותר מ-40 שעות)
         const prepare = async () => {
           onStep?.(`⬆️ מעלה את חלק ${i + 1} מתוך ${pieces.length} של ההקלטה…`);
           const path = await api.uploadRecording(`${r.id}-${p.key}-${Date.now()}.${ext}`, p.blob, base);
@@ -790,7 +791,7 @@ async function transcribeRecording(r, onStep) {
         offset += seconds - p.headSec;
       }
       r.transcript = order.map((k) => r.tr.texts[k]).filter(Boolean).join("\n\n");
-      // ניקוי: הקבצים נמחקים מ-Gemini (בלי לחכות)
+      // ניקוי: הקבצים נמחקים מספק ה-AI (בלי לחכות)
       for (const st of Object.values(r.tr.files)) api.transcribeStep({ action: "cleanup", file: st.file }).catch(() => {});
       r.tr = null;
     }
@@ -1488,7 +1489,7 @@ async function diag() {
     try { if (navigator.share) { await navigator.share({ title: "דוח בדיקת מכשיר – Clearly", text }); return; } } catch (e) { if (e.name === "AbortError") return; }
     try { await navigator.clipboard.writeText(text); toast("הדוח הועתק"); } catch { toast("לא הצלחתי לשתף. צלם/י מסך"); }
   };
-  $("#copyDiag").onclick = async () => { try { await navigator.clipboard.writeText(report()); toast("הדוח הועתק. הדבק/י אותו לקלוד"); } catch { toast("לא הצלחתי להעתיק"); } };
+  $("#copyDiag").onclick = async () => { try { await navigator.clipboard.writeText(report()); toast("הדוח הועתק. שלח/י אותו לתמיכה"); } catch { toast("לא הצלחתי להעתיק"); } };
 }
 
 function timetable() {
@@ -1581,10 +1582,10 @@ api.setConsentPrompt(() => new Promise((resolve) => {
   const back = document.activeElement;
   document.body.insertAdjacentHTML("beforeend", `<div class="modal" id="aiConsent" role="dialog" aria-modal="true" aria-labelledby="acT"><div class="card" style="max-width:500px;display:grid;gap:12px">
     <h2 id="acT" style="margin:0">לפני שמתחילים עם ה-AI</h2>
-    <p style="margin:0">כדי לסכם, לתמלל ולענות על שאלות, Clearly שולחת את <b>הקבצים, ההקלטות והשאלות שלך</b> ל-<b>Google Gemini</b> – לעיבוד בלבד.</p>
+    <p style="margin:0">כדי לסכם, לתמלל ולענות על שאלות, Clearly שולחת את <b>הקבצים, ההקלטות והשאלות שלך</b> ל<b>כלי AI חיצוני</b> – לעיבוד בלבד.</p>
     <ul class="small muted" style="margin:0;padding-inline-start:18px;display:grid;gap:4px">
       <li>המידע לא משמש לפרסום ולא נמכר לאף אחד.</li>
-      <li>הקבצים וההקלטות לא נשמרים אצל Google אחרי העיבוד (לכל המאוחר 48 שעות). אצלנו נשמר רק הסיכום.</li>
+      <li>הקבצים וההקלטות לא נשמרים אצל כלי ה-AI אחרי העיבוד (לכל המאוחר 48 שעות). אצלנו נשמר רק הסיכום.</li>
       <li>אפשר לקרוא עוד ב<a href="#legal-privacy">מדיניות הפרטיות</a>.</li>
     </ul>
     <p class="small muted" style="margin:0">בלי אישור אי אפשר להשתמש בסיכומים, בתמלול ובעוזר. האישור נשמר בחשבון שלך (גם באפליקציה).</p>
@@ -1637,6 +1638,7 @@ async function backlogNotice() {
 
 // ---------- 9 שאלות (8.12.2026): משתמש ותיק שענה על 5 השאלות הישנות – חלון חד-פעמי עם השאלות החדשות ----------
 function learnNotice() {
+  social.restorePrefs();   // קודם משלימים מהשרת תשובות שנענו במכשיר אחר
   const p = prefs.get(); if (!p || !api.user() || !api.profile() || document.getElementById("learnModal") || api.profile().access === "waitlist" || /signup|login/.test(location.hash)) return;   // רק מחובר/ת, לא במסך ההרשמה/כניסה
   if (!onboardingQuestions.some((q) => q.id === "style" && p.style)) return;   // עוד לא עבר את השאלון בכלל
   const qs = onboardingQuestions.filter((q) => newLearnIds.includes(q.id) && !p[q.id]);
@@ -1682,7 +1684,7 @@ function termsNotice() {
   let seen = ""; try { seen = localStorage.getItem("clearly-terms-seen") || ""; } catch { /* */ }
   if (seen >= api.TERMS_VERSION || view.querySelector("#termsNotice")) return;
   view.insertAdjacentHTML("afterbegin", `<div class="notice" id="termsNotice" role="status" style="margin:12px auto;max-width:900px">
-    <b>עדכנו את תנאי השימוש ואת מדיניות הפרטיות (10.12.2026).</b> לקראת האפליקציה לטלפון: אפס סובלנות לתוכן פוגעני (עם מסנן אוטומטי לפוסטים, תגובות והודעות), אישור חד-פעמי לפני שליחה ל-AI של Google, ומה נשמר באפליקציה. וגם מה-8.12: סיכום שנכתב מקובץ במודל יכול להגיע לסטודנטים אחרים באותו קורס, בלי השם שלך.
+    <b>עדכנו את תנאי השימוש ואת מדיניות הפרטיות (10.12.2026).</b> לקראת האפליקציה לטלפון: אפס סובלנות לתוכן פוגעני (עם מסנן אוטומטי לפוסטים, תגובות והודעות), אישור חד-פעמי לפני שליחה לכלי ה-AI, ומה נשמר באפליקציה. וגם מה-8.12: סיכום שנכתב מקובץ במודל יכול להגיע לסטודנטים אחרים באותו קורס, בלי השם שלך.
     <div class="row" style="margin-top:8px"><a class="btn ghost" href="#legal-terms">לתנאי השימוש</a><a class="btn ghost" href="#legal-privacy">למדיניות הפרטיות</a><button class="btn" id="termsOk">הבנתי</button></div></div>`);
   $("#termsOk").onclick = () => { try { localStorage.setItem("clearly-terms-seen", api.TERMS_VERSION); } catch { /* */ } $("#termsNotice")?.remove(); };
 }
@@ -1886,7 +1888,9 @@ async function paintCounts() {
 }
 // סנכרון מהשרת: התראות (🔔) וסיכומים (שלי + של חברים מאותה כיתה)
 // ---------- מחברות בענן: מה שכותבים באייפד מופיע גם במחשב (וההפך) ----------
-// כל שיעור נשמר כקובץ פרטי בשרת. שיעור ששונה במכשיר עולה; שיעור ששונה במכשיר אחר יורד. אם שניהם השתנו – הגרסה החדשה יותר נשארת.
+// כל שיעור נשמר כקובץ פרטי בשרת. שיעור ששונה במכשיר עולה; שיעור ששונה במכשיר אחר יורד.
+// אם שניהם השתנו – מיזוג בטוח (nbmerge.js, כמו באפליקציה): קווים ועמודים משני המכשירים נשמרים (9.12.2026).
+// syncBase = העותק שהמכשיר הזה התחיל ממנו (מה שירד או עלה בסנכרון האחרון). לא עולה לשרת.
 let nbSyncing = false;
 async function syncNotebooks() {
   if (!api.user() || nbSyncing) return 0;
@@ -1896,6 +1900,7 @@ async function syncNotebooks() {
     const remote = new Map((await api.nbList()).map((f) => [f.name, f.updated_at || f.created_at]));
     const local = await store.listLessons();
     const fname = (l) => encodeURIComponent(l.id) + ".json";
+    const bare = (l) => { const { syncedAt, remoteAt, syncBase, ...x } = l; return x; };   // מה שעולה לשרת (ומה שנשמר כבסיס)
     const uploaded = [];
     for (const l of local) {
       if (l.id === editingLesson?.id) continue;   // השיעור הפתוח עכשיו: עולה כשסוגרים אותו
@@ -1905,20 +1910,25 @@ async function syncNotebooks() {
       if (!r && l.remoteAt && !dirty) { await store.deleteLesson(l.id); changed++; continue; }   // נמחק במכשיר אחר
       if (remoteChanged) {
         const theirs = await api.nbGet(fname(l));
-        if (!dirty || (theirs.updatedAt || "") >= (l.updatedAt || "")) { await store.putLessonRaw({ ...theirs, syncedAt: theirs.updatedAt, remoteAt: r }); changed++; continue; }
+        if (!dirty) { await store.putLessonRaw({ ...theirs, syncedAt: theirs.updatedAt, remoteAt: r, syncBase: bare(theirs) }); changed++; continue; }
+        // השתנה גם כאן וגם במכשיר אחר: ממזגים ולא דורסים (בלי בסיס – איחוד, כלום לא נמחק)
+        const merged = mergeNotebooks(l.syncBase || null, bare(l), bare(theirs));
+        await store.putLessonRaw({ ...merged, syncedAt: l.syncedAt, remoteAt: l.remoteAt, syncBase: l.syncBase });
+        await api.nbPut(merged); uploaded.push(merged); changed++;
+        continue;
       }
-      if (dirty || !r) { await api.nbPut({ ...l, syncedAt: undefined, remoteAt: undefined }); uploaded.push(l); }
+      if (dirty || !r) { await api.nbPut(bare(l)); uploaded.push(bare(l)); }
     }
     for (const [name, at] of remote) {   // שיעורים שנכתבו רק במכשיר אחר
       if (local.some((l) => fname(l) === name)) continue;
       const theirs = await api.nbGet(name);
       if (!theirs?.id) continue;
-      await store.putLessonRaw({ ...theirs, syncedAt: theirs.updatedAt, remoteAt: at });
+      await store.putLessonRaw({ ...theirs, syncedAt: theirs.updatedAt, remoteAt: at, syncBase: bare(theirs) });
       changed++;
     }
     if (uploaded.length) {
       const after = new Map((await api.nbList()).map((f) => [f.name, f.updated_at || f.created_at]));
-      for (const l of uploaded) { const cur = await store.getLesson(l.id); if (cur && cur.updatedAt === l.updatedAt) await store.putLessonRaw({ ...cur, syncedAt: l.updatedAt || "0", remoteAt: after.get(fname(l)) || null }); }
+      for (const l of uploaded) { const cur = await store.getLesson(l.id); if (cur && cur.updatedAt === l.updatedAt) await store.putLessonRaw({ ...cur, syncedAt: l.updatedAt || "0", remoteAt: after.get(fname(l)) || null, syncBase: bare(l) }); }
     }
   } catch { /* ננסה בסנכרון הבא */ } finally { nbSyncing = false; }
   if (changed && location.hash === "#notebooks") route();
@@ -1941,7 +1951,7 @@ async function serverSync(force = false) {
     if ((sched || dls) && ["#calendar", "#timetable", "#deadlines", "#home", "#assignments", ""].includes(location.hash)) route();
     await applyCourseMaterials();
     await syncNotebooks();
-    await syncItems({ api, store }).catch(() => {});   // מבחנים שלי, כרטיסיות, תאריכים ידניים… גם בשרת (8.12.2026)
+    await syncItems({ api, store, prefs }).catch(() => {});   // מבחנים שלי, כרטיסיות, תאריכים ידניים… גם בשרת (8.12.2026)
     const n = await social.syncSummaries();
     autoTranscribe();
     if (n && ["#summaries", "#quizzes", "#home", ""].includes(location.hash)) route();

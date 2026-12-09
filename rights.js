@@ -59,6 +59,10 @@ export function searchMatch(q, text) {
   });
 }
 
+// התאריך האחרון שבו נבדקה זכות כלשהי (d.m.yyyy)
+const dmy = (t) => { const [d, m, y] = t.split(".").map(Number); return y * 1e4 + m * 100 + d; };
+const LAST_CHECKED = RIGHTS.map((r) => r.checked || RIGHTS_CHECKED).reduce((a, b) => (dmy(b) > dmy(a) ? b : a), RIGHTS_CHECKED);
+
 export function instKey(name) {
   for (const [k, v] of Object.entries(INSTITUTIONS_RIGHTS)) if (v.match.test(name || "")) return k;
   return null;
@@ -71,7 +75,7 @@ export function visible(s) {
   const rows = RIGHTS.filter((r) => {
     if (s.topic && r.topic !== s.topic) return false;
     if (s.q && !searchMatch(s.q, r.t + " " + r.p.join(" ") + " " + (r.how || ""))) return false;
-    if (who.length && !r.who.some((w) => who.includes(w))) return false;
+    if (who.length && r.who.length && !r.who.some((w) => who.includes(w))) return false;   // who ריק = לכל הסטודנטים במוסד
     if (r.degree && s.degree && r.degree !== s.degree) return false;
     if (matchWhen(r.when, s) === false) return false;
     return true;
@@ -111,7 +115,7 @@ export function initRights({ view, $, esc, prefs, api }) {
         ${TOPICS.map((t) => `<button class="chip" type="button" data-t="${t.id}" aria-pressed="${s.topic === t.id}">${esc(t.t)}</button>`).join("")}
       </div>
       <div id="rtList" aria-live="polite"></div>
-      <p class="small muted" style="margin-top:18px">מידע כללי, לא ייעוץ משפטי. מה שקובע הוא הנוהל של המוסד – תמיד אפשר לבדוק בקישור למקור. נבדק לאחרונה: ${RIGHTS_CHECKED}. מצאת טעות? <a href="#feedback">ספר/י לנו</a>.</p>
+      <p class="small muted" style="margin-top:18px">מידע כללי, לא ייעוץ משפטי. מה שקובע הוא הנוהל של המוסד – תמיד אפשר לבדוק בקישור למקור. נבדק לאחרונה: ${LAST_CHECKED} (התאריך של כל זכות מופיע בכרטיס). מצאת טעות? <a href="#feedback">ספר/י לנו</a>.</p>
     </div>`;
     const read = () => {
       const num = (id) => { const v = $(id).value.trim(); return v === "" ? null : Math.max(0, +v); };
@@ -137,7 +141,7 @@ export function initRights({ view, $, esc, prefs, api }) {
       <h3 style="margin:0;font-size:18px">${esc(r.t)} ${ok ? '<span class="chip ok">✓ מתאים לך</span>' : ""}</h3>
       <ul style="margin:0;padding-inline-start:20px">${r.p.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
       ${r.how ? `<p style="margin:0"><b>איך מממשים:</b> ${esc(r.how)}</p>` : ""}
-      <p class="small muted" style="margin:0">מקור: <a href="${esc(r.src.url)}" target="_blank" rel="noopener">${esc(r.src.t)}</a> · נבדק ${RIGHTS_CHECKED}</p>
+      <p class="small muted" style="margin:0">מקור: <a href="${esc(r.src.url)}" target="_blank" rel="noopener">${esc(r.src.t)}</a> · נבדק ${r.checked || RIGHTS_CHECKED}</p>
     </article>`;
   }
 

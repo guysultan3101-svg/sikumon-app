@@ -19,7 +19,7 @@ Undergraduate students at Israeli universities that use Moodle. Tested at Ariel 
 
 ## Privacy
 
-Clearly never sees or stores the student's Moodle password; the extension uses the student's normal login in Chrome. Lecturers' files are used only to write the student's own summary and are not kept. No advertising or tracking tools. Servers in the EU (Supabase); AI processing by Google Gemini.
+Clearly never sees or stores the student's Moodle password; the extension uses the student's normal login in Chrome. Lecturers' files are used only to write the student's own summary and are not kept. No advertising or tracking tools. Servers in the EU (Supabase); AI processing by an external AI provider, for processing only.
 
 ## Price
 

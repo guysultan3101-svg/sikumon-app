@@ -125,6 +125,7 @@ export async function signOut() {
   await sb.auth.signOut(); session = null; me = null;
   try { await caches.delete("clearly-ctext-v1"); } catch { /* הטקסט של קבצי הקורס לא נשאר במכשיר אחרי יציאה */ }
   try { localStorage.removeItem("clearly-rights"); } catch { /* תשובות השאלון של "הזכויות שלי" (מידע רגיש) לא נשארות במכשיר */ }
+  try { localStorage.removeItem("clearly-learn-dirty"); } catch { /* שינוי בשאלון שלא נשלח לא עובר לחשבון הבא */ }
 }
 export async function resetPassword(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); }
 // איפוס סיסמה בעזרת הקוד מהמייל (כשהקישור לא נפתח – למשל בטלפון, או כש-Gmail הסתיר את המייל החדש)
@@ -202,7 +203,7 @@ export const aiConsented = () => DEMO || !!me?.ai_consent_at;
 export async function ensureAiConsent() {
   if (aiConsented()) return;
   const yes = consentPrompt ? await consentPrompt() : false;
-  if (!yes) throw Object.assign(new Error("כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה ל-Google Gemini"), { code: "ai_consent_required" });
+  if (!yes) throw Object.assign(new Error("כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה לכלי ה-AI"), { code: "ai_consent_required" });
   const { data, error } = await sb.rpc("set_ai_consent");
   if (error && !/PGRST202|set_ai_consent/.test(`${error.code} ${error.message}`)) throw new Error(heb(error));   // שרת ישן – ממשיכים
   me = { ...me, ai_consent_at: data || new Date().toISOString() };
@@ -226,21 +227,21 @@ export async function summarizeFile(file, course) {
   });
   const j = await res.json().catch(() => ({}));
   if (res.ok) return j;
-  const msg = { ai_consent_required: "כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה ל-Google Gemini", limit: j.limit === 0 ? NOT_CONNECTED : `הגעת ל-${j.limit || 10} סיכומים להיום. מחר יש עוד 🙂`, global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "הקובץ גדול מדי (עד 15MB)", unsupported: "אפשר להעלות PDF, מצגת (pptx), וורד (docx), תמונה או טקסט", provider: "ה-AI לא הצליח לסכם עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש" }[j.error];
+  const msg = { ai_consent_required: "כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה לכלי ה-AI", limit: j.limit === 0 ? NOT_CONNECTED : `הגעת ל-${j.limit || 10} סיכומים להיום. מחר יש עוד 🙂`, global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "הקובץ גדול מדי (עד 15MB)", unsupported: "אפשר להעלות PDF, מצגת (pptx), וורד (docx), תמונה או טקסט", provider: "ה-AI לא הצליח לסכם עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש" }[j.error];
   throw new Error(msg || `תקלה (${res.status})`);
 }
 
 // ---------- תמלול הקלטות ----------
 const b64 = async (blob) => { const buf = new Uint8Array(await blob.arrayBuffer()); let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(bin); };
-const AI_ERR = { ai_consent_required: "כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה ל-Google Gemini", limit: "הגעת למכסה היומית של תמלול. מחר ממשיכים מאותו מקום 🙂", global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "החלק גדול מדי", not_found: "הקובץ פג תוקף – מעלים שוב", forbidden: "אין הרשאה לקובץ", provider: "ה-AI לא הצליח עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש", unsupported: "סוג קובץ לא נתמך", bad_input: "הבקשה לא תקינה. נסה/י שוב", origin: "הבקשה נחסמה" };
-// הקלטות ארוכות: כל קטע עולה לאחסון זמני ופרטי (<משתמש>/...), והשרת מעביר אותו ל-Gemini ומוחק אותו מיד
+const AI_ERR = { ai_consent_required: "כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה לכלי ה-AI", limit: "הגעת למכסה היומית של תמלול. מחר ממשיכים מאותו מקום 🙂", global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "החלק גדול מדי", not_found: "הקובץ פג תוקף – מעלים שוב", forbidden: "אין הרשאה לקובץ", provider: "ה-AI לא הצליח עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש", unsupported: "סוג קובץ לא נתמך", bad_input: "הבקשה לא תקינה. נסה/י שוב", origin: "הבקשה נחסמה" };
+// הקלטות ארוכות: כל קטע עולה לאחסון זמני ופרטי (<משתמש>/...), והשרת מעביר אותו לספק ה-AI ומוחק אותו מיד
 export async function uploadRecording(name, blob, mime) {
   const path = `${user().id}/${name}`;
   const { error } = await sb.storage.from("recordings").upload(path, blob, { contentType: mime, upsert: false });
   if (error) throw new Error(/exceed|too large|maximum|size/i.test(error.message) ? "הקטע גדול מדי להעלאה (עד 50MB)" : "ההעלאה נכשלה. בדוק/י את האינטרנט ונסה/י שוב");
   return path;
 }
-// שלב בתמלול: prepare (מהאחסון ל-Gemini) / window (תמלול חלון) / cleanup (מחיקה מ-Gemini)
+// שלב בתמלול: prepare (מהאחסון לספק ה-AI) / window (תמלול חלון) / cleanup (מחיקה מספק ה-AI)
 export async function transcribeStep(body) {
   if (body?.action !== "cleanup") await ensureAiConsent();   // ניקוי לא שולח תוכן – בלי לשאול שוב
   const res = await fetch(`${URL_}/functions/v1/transcribe`, {

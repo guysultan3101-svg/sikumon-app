@@ -428,7 +428,7 @@ let running = false;
 export async function syncOnce({ manual = false } = {}) {
   if (running) return get("status");
   running = true;
-  // כרום מכבה את הרקע של התוסף אחרי ~30 שניות בלי פעילות, וסיכום אחד לוקח לפעמים יותר (גוגל חושב). זה מה שעצר את הסנכרון באמצע
+  // כרום מכבה את הרקע של התוסף אחרי ~30 שניות בלי פעילות, וסיכום אחד לוקח לפעמים יותר (ה-AI חושב). זה מה שעצר את הסנכרון באמצע
   // ("Failed to fetch"). קריאה קלה כל 20 שניות מחזיקה אותו ער כל זמן שהסנכרון רץ.
   const keepAlive = setInterval(() => { chrome.runtime.getPlatformInfo(() => {}); }, 20000);
   try {
@@ -577,7 +577,7 @@ export async function syncOnce({ manual = false } = {}) {
           if (!OK_EXT.test(fname)) { seen[fkey] = "skip"; continue; }
           const res = f.res || (await fetch(f.url, { credentials: "include" }));
           const blob = await res.blob();
-          // מצגת/וורד גדולים (הרבה תמונות): לא שולחים את הקובץ, מוציאים את הטקסט מקומית ושולחים רק אותו. PDF עד 30MB (השרת מעלה אותו ל-Gemini)
+          // מצגת/וורד גדולים (הרבה תמונות): לא שולחים את הקובץ, מוציאים את הטקסט מקומית ושולחים רק אותו. PDF עד 30MB (השרת מעלה אותו לספק ה-AI)
           if (blob.size > (OFFICE_EXT.test(fname) ? 250 : 30) * 1024 * 1024) { seen[fkey] = "big"; await markItem(a, { item_key: fkey, course: it.course, name: fname, kind: it.type, url: it.url, status: "skipped", note: OFFICE_EXT.test(fname) ? "גדול מ-250MB" : "גדול מ-30MB" }); continue; }
           const hash = await sha256(blob);
           if (seen["h:" + hash]) { seen[fkey] = "dup"; continue; }   // אותו קובץ כבר סוכם (גם אם הועלה בשם אחר)
@@ -591,7 +591,7 @@ export async function syncOnce({ manual = false } = {}) {
             if (!seen["t:" + fkey]) try { seen["t:" + fkey] = await indexText(a, new Uint8Array(await blob.arrayBuffer()), fname, it.course, fkey, it.url); } catch { /* ננסה בהשלמה */ }
           } catch (e) {
             if (e.code === "limit" || e.code === "global_cap") { seen[fkey] = "retry"; stop = "הגעתם למכסת הסיכומים להיום – נמשיך מחר"; break; }
-            // תקלת רשת/זמן (למשל גוגל איטי): לא קשור לקובץ. לא סופרים ככישלון של הקובץ, ואחרי 3 ברצף עוצרים ומנסים בריצה הבאה
+            // תקלת רשת/זמן (למשל ספק ה-AI איטי): לא קשור לקובץ. לא סופרים ככישלון של הקובץ, ואחרי 3 ברצף עוצרים ומנסים בריצה הבאה
             if (e.code === "network") { seen[fkey] = "retry"; if (++netFails >= 3) { stop = "החיבור לשרת איטי כרגע – ננסה שוב עוד רגע"; break; } continue; }
             netFails = 0;
             seen["n:" + fkey] = (seen["n:" + fkey] || 0) + 1;   // אחרי 3 כישלונות מפסיקים לנסות את הקובץ הזה

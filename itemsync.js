@@ -1,5 +1,7 @@
 // המידע שנשמר רק בדפדפן ← גם בשרת (8.12.2026, שלב 3, באישור גיא).
 // מבחנים שיצרתי, השאלות שלי, כרטיסיות וההתקדמות בהן, ניסיונות במבחנים, תאריכים ידניים, תיבת ההודעות, פודקאסטים ו"מהמודל".
+// 9.12.2026: גם לוח המבחנים ומערכת השעות שהסטודנט ערך ידנית (prefs) – kind "exams"/"timetable", item_id "mine",
+// data = { exams:[...] | timetable:[...], edited:true } – אותו מבנה בדיוק כמו באפליקציה.
 // כך מי שמתחבר ממכשיר אחר (או מהאפליקציה) רואה את מה שהיה לו. שום דבר לא נמחק מהמכשיר בגלל הסנכרון.
 //
 // איך: לכל פריט שומרים במכשיר "טביעת אצבע" של מה שסונכרן בפעם האחרונה.
@@ -48,7 +50,7 @@ const save = (v) => { try { localStorage.setItem(KEY + ":" + v.owner, JSON.strin
 let running = null;
 export function syncItems(ctx) { running ||= run(ctx).finally(() => { running = null; }); return running; }
 
-async function run({ api, store }) {
+async function run({ api, store, prefs }) {
   const uid = api.user()?.id;
   if (!uid || api.isDemo?.()) return { pulled: 0, pushed: 0 };
   // המידע במכשיר (IndexedDB) משותף לכל מי שמתחבר בדפדפן הזה. לכן מסנכרנים רק את בעל המכשיר – מי שהתחבר כאן ראשון.
@@ -62,7 +64,15 @@ async function run({ api, store }) {
   const local = new Map();
   for (const it of await store.listItems()) { const k = kindOf(it); if (k) local.set(`${k}/${it.id}`, { kind: k, id: it.id, data: it }); }
   for (const a of await store.listAttempts()) if (a?.id) local.set(`attempt/${a.id}`, { kind: "attempt", id: a.id, data: a });
+  // לוח מבחנים / מערכת שעות שנערכו ידנית (רק אם נערכו – אחרת הם מגיעים מהאוניברסיטה ולא צריך לסנכרן)
+  if (prefs) {
+    applyPending(prefs);
+    const p = prefs.get();
+    if (p?.examsEdited) local.set("exams/mine", { kind: "exams", id: "mine", data: { exams: p.exams || [], edited: true } });
+    if (p?.timetableEdited) local.set("timetable/mine", { kind: "timetable", id: "mine", data: { timetable: p.timetable || [], edited: true } });
+  }
   const cur = (x) => hash(JSON.stringify(x.data));
+  const put = (kind, data) => putAny(store, prefs, kind, data), del = (kind, id) => delAny(store, prefs, kind, id);
 
   // 1) מושכים מהשרת
   let pulled = 0, since = st.since;
@@ -74,13 +84,13 @@ async function run({ api, store }) {
       if (mine && changedHere && !r.deleted_at && DOCS.has(r.kind)) {
         // השתנה בשני המקומות: מאחדים, שומרים כאן, ובשלב 2 האיחוד עולה לשרת
         const m = merge(mine.data, r.data);
-        await put(store, r.kind, m); local.set(key, { kind: r.kind, id: r.item_id, data: m }); st.h[key] = hash(JSON.stringify(r.data)); pulled++;
+        await put(r.kind, m); local.set(key, { kind: r.kind, id: r.item_id, data: m }); st.h[key] = hash(JSON.stringify(r.data)); pulled++;
       } else if (!changedHere || !st.since) {
         if (r.deleted_at) {
-          if (mine && !changedHere) { await del(store, r.kind, r.item_id); local.delete(key); pulled++; }
+          if (mine && !changedHere) { await del(r.kind, r.item_id); local.delete(key); pulled++; }
           delete st.h[key];
         } else if (!mine || !changedHere) {
-          await put(store, r.kind, r.data); local.set(key, { kind: r.kind, id: r.item_id, data: r.data }); st.h[key] = hash(JSON.stringify(r.data)); pulled++;
+          await put(r.kind, r.data); local.set(key, { kind: r.kind, id: r.item_id, data: r.data }); st.h[key] = hash(JSON.stringify(r.data)); pulled++;
         }
       }
       since = r.updated_at;
@@ -101,7 +111,8 @@ async function run({ api, store }) {
     if (JSON.stringify(x.data).length > MAX) continue;   // גדול מדי לשרת – נשאר רק במכשיר
     out.push({ kind: x.kind, item_id: x.id, data: x.data, deleted_at: null, _key: key, _h: h });
   }
-  for (const key of Object.keys(st.h)) if (!local.has(key)) { const [kind, ...rest] = key.split("/"); out.push({ kind, item_id: rest.join("/"), data: {}, deleted_at: new Date().toISOString(), _key: key, _h: null }); }
+  // לוח מבחנים/מערכת: האתר אף פעם לא מוחק אותם בשרת (אין באתר "ביטול עריכה"; הגדרות שעוד לא קיימות – כמו במכשיר חדש באמצע השאלון – הן לא מחיקה)
+  for (const key of Object.keys(st.h)) if (!local.has(key) && !PREF_KINDS[key.split("/")[0]]) { const [kind, ...rest] = key.split("/"); out.push({ kind, item_id: rest.join("/"), data: {}, deleted_at: new Date().toISOString(), _key: key, _h: null }); }
   let pushed = 0;
   for (let i = 0; i < out.length; i += 100) {
     const part = out.slice(i, i + 100);
@@ -113,5 +124,27 @@ async function run({ api, store }) {
   save(st);
   return { pulled, pushed };
 }
-async function put(store, kind, data) { if (kind === "attempt") await store.addAttempt(data); else await store.putItem(data); }
-async function del(store, kind, id) { if (kind === "attempt") { if (store.deleteAttempt) await store.deleteAttempt(id); } else await store.deleteItem(id); }
+const PREF_KINDS = { exams: ["exams", "examsEdited"], timetable: ["timetable", "timetableEdited"] };
+const PENDING = "clearly-items-pending-prefs";   // הגיע מהשרת לפני שיש במכשיר הגדרות (מכשיר חדש באמצע הרשמה) – יוחל אחר כך
+function applyPending(prefs) {
+  let pend = null; try { pend = JSON.parse(localStorage.getItem(PENDING) || "null"); } catch { /* */ }
+  if (!pend || !prefs.get()) return;
+  for (const [kind, data] of Object.entries(pend)) setPref(prefs, kind, data);
+  try { localStorage.removeItem(PENDING); } catch { /* */ }
+}
+function setPref(prefs, kind, data) {
+  const [field, flag] = PREF_KINDS[kind];
+  const p = prefs.get();
+  if (!p) { let pend = {}; try { pend = JSON.parse(localStorage.getItem(PENDING) || "{}"); } catch { /* */ } pend[kind] = data; try { localStorage.setItem(PENDING, JSON.stringify(pend)); } catch { /* */ } return; }
+  if (data) { p[field] = Array.isArray(data[field]) ? data[field] : []; p[flag] = data.edited !== false; }
+  else p[flag] = false;   // נמחק בשרת: חוזרים ללוח של האוניברסיטה (מתעדכן בסנכרון הבא)
+  prefs.set(p);
+}
+async function putAny(store, prefs, kind, data) {
+  if (PREF_KINDS[kind]) { if (prefs) setPref(prefs, kind, data); return; }
+  if (kind === "attempt") await store.addAttempt(data); else await store.putItem(data);
+}
+async function delAny(store, prefs, kind, id) {
+  if (PREF_KINDS[kind]) { if (prefs) setPref(prefs, kind, null); return; }
+  if (kind === "attempt") { if (store.deleteAttempt) await store.deleteAttempt(id); } else await store.deleteItem(id);
+}
