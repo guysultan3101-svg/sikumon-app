@@ -71,7 +71,8 @@ async function run({ api, store, prefs }) {
     if (p?.examsEdited) local.set("exams/mine", { kind: "exams", id: "mine", data: { exams: p.exams || [], edited: true } });
     if (p?.timetableEdited) local.set("timetable/mine", { kind: "timetable", id: "mine", data: { timetable: p.timetable || [], edited: true } });
   }
-  const cur = (x) => hash(JSON.stringify(x.data));
+  const hk = (kind, data) => hash(PREF_KINDS[kind] ? canon(data) : JSON.stringify(data));   // לוח מבחנים/מערכת: בלי תלות בסדר השדות של jsonb
+  const cur = (x) => hk(x.kind, x.data);
   const put = (kind, data) => putAny(store, prefs, kind, data), del = (kind, id) => delAny(store, prefs, kind, id);
 
   // 1) מושכים מהשרת
@@ -80,17 +81,25 @@ async function run({ api, store, prefs }) {
     const rows = await api.itemsPull(since);   // מ-updated_at >= since (שורות על הגבול חוזרות – זה לא מזיק, הן זהות)
     for (const r of rows) {
       const key = `${r.kind}/${r.item_id}`, mine = local.get(key);
-      const changedHere = mine ? cur(mine) !== st.h[key] : !!st.h[key];   // השתנה (או נמחק) כאן מאז הסנכרון הקודם
-      if (mine && changedHere && !r.deleted_at && DOCS.has(r.kind)) {
+      // מעבר מהגרסה הקודמת: לוח מבחנים/מערכת שסונכרן עם טביעה הישנה (JSON.stringify) ובלי בסיס – לא נחשב "השתנה כאן"
+      const legacySame = mine && PREF_KINDS[r.kind] && !st.base?.[key] && st.h[key] === hash(JSON.stringify(mine.data));
+      const changedHere = mine ? (cur(mine) !== st.h[key] && !legacySame) : !!st.h[key];   // השתנה (או נמחק) כאן מאז הסנכרון הקודם
+      if (mine && changedHere && !r.deleted_at && PREF_KINDS[r.kind]) {
+        // לוח מבחנים / מערכת שנערכו גם כאן וגם במכשיר אחר: מיזוג משלושה צדדים (9.12.2026) – כלום לא נדרס
+        // בסיס: העותק מהסנכרון הקודם. אין (מעבר מהגרסה הקודמת) אבל השרת לא השתנה מאז הסנכרון הקודם – השרת עצמו הוא הבסיס
+        const base = st.base?.[key] || (st.since && r.updated_at <= st.since ? r.data : null);
+        const m = mergePrefDoc(r.kind, base, mine.data, r.data);
+        await put(r.kind, m); local.set(key, { kind: r.kind, id: r.item_id, data: m }); st.h[key] = hk(r.kind, r.data); (st.base ||= {})[key] = r.data; pulled++;
+      } else if (mine && changedHere && !r.deleted_at && DOCS.has(r.kind)) {
         // השתנה בשני המקומות: מאחדים, שומרים כאן, ובשלב 2 האיחוד עולה לשרת
         const m = merge(mine.data, r.data);
-        await put(r.kind, m); local.set(key, { kind: r.kind, id: r.item_id, data: m }); st.h[key] = hash(JSON.stringify(r.data)); pulled++;
+        await put(r.kind, m); local.set(key, { kind: r.kind, id: r.item_id, data: m }); st.h[key] = hk(r.kind, r.data); pulled++;
       } else if (!changedHere || !st.since) {
         if (r.deleted_at) {
           if (mine && !changedHere) { await del(r.kind, r.item_id); local.delete(key); pulled++; }
           delete st.h[key];
         } else if (!mine || !changedHere) {
-          await put(r.kind, r.data); local.set(key, { kind: r.kind, id: r.item_id, data: r.data }); st.h[key] = hash(JSON.stringify(r.data)); pulled++;
+          await put(r.kind, r.data); local.set(key, { kind: r.kind, id: r.item_id, data: r.data }); st.h[key] = hk(r.kind, r.data); if (PREF_KINDS[r.kind]) (st.base ||= {})[key] = r.data; pulled++;
         }
       }
       since = r.updated_at;
@@ -117,7 +126,7 @@ async function run({ api, store, prefs }) {
   for (let i = 0; i < out.length; i += 100) {
     const part = out.slice(i, i + 100);
     await api.itemsPush(part.map(({ _key, _h, ...r }) => r));
-    for (const r of part) { if (r._h) st.h[r._key] = r._h; else delete st.h[r._key]; }
+    for (const r of part) { if (r._h) st.h[r._key] = r._h; else delete st.h[r._key]; if (PREF_KINDS[r.kind] && !r.deleted_at) (st.base ||= {})[r._key] = r.data; }
     pushed += part.length;
   }
   st.since = since;
@@ -125,6 +134,20 @@ async function run({ api, store, prefs }) {
   return { pulled, pushed };
 }
 const PREF_KINDS = { exams: ["exams", "examsEdited"], timetable: ["timetable", "timetableEdited"] };
+// השוואה בלי תלות בסדר השדות (השרת שומר jsonb וממיין את המפתחות אחרת מהטופס)
+const canon = (v) => Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",")}}` : JSON.stringify(v ?? null);
+// מיזוג משלושה צדדים, כמו קווים במחברת: הזהות של שורה = כל התוכן שלה.
+//  • שורה שנוספה באחד הצדדים – נשארת.  • שורה שנמחקה (או שונתה) בצד אחד ולא נגעו בה בשני – הגרסה החדשה.
+//  • אותה שורה שונתה אחרת בשני הצדדים – שתי הגרסאות נשמרות (כלום לא נמחק בשקט).
+export function mergePrefDoc(kind, base, mine, theirs) {
+  const field = PREF_KINDS[kind][0];
+  const list = (d) => (d && Array.isArray(d[field]) ? d[field] : []);
+  const kb = new Set(list(base).map(canon)), km = new Set(list(mine).map(canon)), kt = new Set(list(theirs).map(canon));
+  const out = [], seen = new Set();
+  for (const x of list(theirs)) { const k = canon(x); if (kb.has(k) && !km.has(k)) continue; if (!seen.has(k)) { out.push(x); seen.add(k); } }   // שלהם, בלי מה שמחקתי
+  for (const x of list(mine)) { const k = canon(x); if (!kb.has(k) && !kt.has(k) && !seen.has(k)) { out.push(x); seen.add(k); } }               // ועוד מה שהוספתי
+  return { [field]: out, edited: true };
+}
 const PENDING = "clearly-items-pending-prefs";   // הגיע מהשרת לפני שיש במכשיר הגדרות (מכשיר חדש באמצע הרשמה) – יוחל אחר כך
 function applyPending(prefs) {
   let pend = null; try { pend = JSON.parse(localStorage.getItem(PENDING) || "null"); } catch { /* */ }
