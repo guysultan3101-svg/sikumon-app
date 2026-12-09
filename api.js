@@ -59,7 +59,7 @@ function heb(e) {
   if (/already registered|already exists/i.test(m)) return "כבר יש חשבון עם המייל הזה. נסה/י להתחבר";
   if (/profiles_username_key|duplicate key.*username/i.test(m)) return "שם המשתמש תפוס. בחר/י שם אחר";
   if (/profiles_uni_email_key/i.test(m)) return "המייל של המוסד כבר רשום בחשבון אחר";
-  if (/uni_email_check|profiles_uni_email/i.test(m)) return "המייל של המוסד צריך להיגמר ב-ac.il";
+  if (/uni_email_check|profiles_uni_email/i.test(m)) return "המייל של המוסד לא מוכר. צריך מייל של מוסד הלימודים (בדרך כלל נגמר ב-ac.il)";
   if (/Password should be/i.test(m)) return "סיסמה של 8 תווים לפחות";
   if (/rate limit|too many/i.test(m)) return "יותר מדי ניסיונות. חכה/י דקה ונסה/י שוב";
   if (/Failed to fetch|NetworkError/i.test(m)) return "אין חיבור לאינטרנט";
@@ -93,6 +93,9 @@ export async function checkPassword(password, confirm) {
   if (await passwordLeaked(password)) throw new Error("הסיסמה הזו כבר דלפה ברשת ומופיעה ברשימות של האקרים. בחר/י סיסמה אחרת");
 }
 // הגרסה של תנאי השימוש ומדיניות הפרטיות שהמשתמש/ת מאשר/ת בהרשמה (לעדכן יחד עם התאריך בדפים המשפטיים)
+// מייל של מוסד הלימודים: נגמר ב-ac.il, או דומיין מוכר של מוסד שמשתמש בדומיין אחר (כמו בשרת: public.uni_email_ok)
+export const UNI_EXTRA_DOMAINS = ["ruppin365.net"];   // המרכז האקדמי רופין (9.12.2026)
+export const uniEmailOk = (e) => /^[^@\s]+@[^@\s]+\.ac\.il$/i.test(e) || (/^[^@\s]+@[^@\s]+$/.test(e) && UNI_EXTRA_DOMAINS.includes(e.split("@")[1].toLowerCase()));
 export const TERMS_VERSION = "2026-12-08";
 // שנת הלימודים (בשביל "אנשים שאולי תכירו": קודם מי שבאותו קורס, מוסד ושנה). נשמרת בפרופיל כמספר 1-6
 export const STUDY_YEARS = ["שנה א'", "שנה ב'", "שנה ג'", "שנה ד'", "שנה ה' ומעלה", "תואר שני ומעלה"];
@@ -242,6 +245,8 @@ export async function itemsPull(since) {
 }
 export async function itemsPush(rows) { return ok(await sb.from("user_items").upsert(rows.map((r) => ({ ...r, owner: session?.user?.id })), { onConflict: "owner,kind,item_id" }).select("kind, item_id, updated_at")); }
 // מגבלת 3 המבחנים ביום – בשרת (אותה מגבלה באתר ובאפליקציה)
+// תשובות השאלון: מעדכנים רק מה ששונה (set_learn), כדי שהאתר והאפליקציה לא ידרסו זה את זה. שרת ישן – false
+export async function setLearn(patch) { if (DEMO) return false; const { error } = await sb.rpc("set_learn", { p_patch: patch }); if (error) { if (/PGRST202|set_learn/.test(error.code + error.message)) return false; throw new Error(heb(error)); } return true; }
 export async function quizLeft() { return ok(await sb.rpc("quiz_left")); }
 export async function quizTake() { return ok(await sb.rpc("quiz_take")); }
 export async function quizBonus() { return ok(await sb.rpc("quiz_bonus")); }

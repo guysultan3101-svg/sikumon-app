@@ -144,7 +144,7 @@ export function initSocial(ctx) {
           const uniMail = $("#sgUniMail").value.trim().toLowerCase();
           if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) throw new Error("כתוב/י מייל אישי תקין (למשל ג'ימייל)");
           if (/\.ac\.il$/i.test(mail)) throw new Error("בשדה הראשון כותבים את המייל האישי (למשל ג'ימייל). את המייל של המוסד – בשדה השני");
-          if (!/^[^@\s]+@[^@\s]+\.ac\.il$/i.test(uniMail)) throw new Error("המייל של מוסד הלימודים צריך להיגמר ב-ac.il");
+          if (!api.uniEmailOk(uniMail)) throw new Error("זה לא נראה כמו מייל של מוסד לימודים (בדרך כלל נגמר ב-ac.il). אם המוסד שלך משתמש בכתובת אחרת – כתבו לנו ונוסיף אותה.");
           // רשתות – לא חובה, אבל מה שמולא חייב להיות קישור אמיתי לאתר הנכון
           const LNK = [["sgIg", "instagram.com", "ig", "קישור אינסטגרם צריך להתחיל ב-https://instagram.com"], ["sgLi", "linkedin.com", "li", "קישור לינקדאין צריך להתחיל ב-https://linkedin.com"], ["sgSol", "solution.community", "solution", "קישור Solution צריך להתחיל ב-https://www.solution.community"]];
           const links = {};
@@ -179,10 +179,17 @@ export function initSocial(ctx) {
   async function pushPrefs() {
     const p = prefs.get(); if (!p || !api.user()) return;
     const learn = Object.fromEntries(["style", "length", "tone", "hard", "quiz", "terms", "goal", "formulas", "end", "layout"].filter((k) => p[k]).map((k) => [k, p[k]]));
-    if (p.levels && Object.keys(p.levels).length) learn.levels = p.levels;   // רמת קושי 1-5 לכל קורס (לסיכומים ולמבחנים בשרת)
+    if (p.levels && Object.keys(p.levels).length) learn.levels = { ...p.levels };   // רמת קושי 1-5 לכל קורס (לסיכומים ולמבחנים בשרת)
+    // רמה שבוטלה כאן אבל עוד שמורה בשרת: null = למחוק (set_learn, 9.12.2026)
+    const srvLv = api.profile()?.learn?.levels || {};
+    for (const c of Object.keys(srvLv)) if (!(p.levels && c in p.levels)) (learn.levels ||= {})[c] = null;
     // שנת הלימודים נשלחת רק אם נבחרה (לא מוחקים שנה ששמורה בשרת)
     const extra = p.studyYear ? { study_year: p.studyYear } : {};
-    try { await api.updateMe({ learn, courses: (p.courses || []).slice(0, 40), ...extra }); } catch { /* ננסה בפעם הבאה */ }
+    try {
+      const merged = await api.setLearn(learn).catch(() => false);   // רק המפתחות ששונו (9.12.2026)
+      if (!merged && learn.levels) for (const c of Object.keys(learn.levels)) if (learn.levels[c] === null) delete learn.levels[c];   // הדרך הישנה: בלי null
+      await api.updateMe({ ...(merged ? {} : { learn }), courses: (p.courses || []).slice(0, 40), ...extra });
+    } catch { /* ננסה בפעם הבאה */ }
   }
 
   // ---------- גיבוי לשרת של סיכומים שנמצאים רק במכשיר ----------
@@ -1114,7 +1121,7 @@ export function initSocial(ctx) {
       if (sol && !safeLink(sol, "solution.community")) return toast("קישור Solution צריך להתחיל ב-https://www.solution.community");
       const solField = $("#eSol", m) ? { solution: safeLink(sol, "solution.community") } : {};
       const uniMail = $("#eUniMail", m).value.trim().toLowerCase();
-      if (uniMail && !/^[^@\s]+@[^@\s]+\.ac\.il$/i.test(uniMail)) return toast("המייל של מוסד הלימודים צריך להיגמר ב-ac.il");
+      if (uniMail && !api.uniEmailOk(uniMail)) return toast("זה לא נראה כמו מייל של מוסד לימודים (בדרך כלל נגמר ב-ac.il)");
       try {
         await api.updateMe({ full_name: $("#eName", m).value.trim() || me.full_name, bio: $("#eBio", m).value.trim(), uni: $("#eUni", m).value, degree: $("#eDeg", m).value.trim(), birthday: $("#eBday", m).value || null, ig: safeLink(ig, "instagram.com"), li: safeLink(li, "linkedin.com"), uni_email: uniMail || null, study_year: +$("#eYear", m).value || null, ...solField });
         const pr = prefs.get(); if (pr) { pr.studyYear = +$("#eYear", m).value || null; prefs.set(pr); }
