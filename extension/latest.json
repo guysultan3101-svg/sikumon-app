@@ -35,5 +35,6 @@
   "setup": "https://clearlyapp.io/installer/Clearly-setup.zip",
   "zip": "https://clearlyapp.io/extension/sikumon-connector.zip",
   "guide": "https://clearlyapp.io/guide/",
-  "fix": "⚠️ קיבלתם \"אין קובץ מניפסט\"? בחרתם תיקייה לא נכונה. בוחרים את התיקייה [[extension]] שבתוך [[Clearly]] – זו שיש בה את הקובץ [[manifest.json]]."
+  "fix": "⚠️ קיבלתם \"אין קובץ מניפסט\"? בחרתם תיקייה לא נכונה. בוחרים את התיקייה [[extension]] שבתוך [[Clearly]] – זו שיש בה את הקובץ [[manifest.json]].",
+  "store": "https://chromewebstore.google.com/detail/lbiniopnlnkohkobndljaljjonllmogf"
 }
