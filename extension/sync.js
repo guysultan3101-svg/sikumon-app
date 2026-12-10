@@ -675,13 +675,32 @@ async function uploadToMoodle(base, cmid, blob, fileName) {
   // 3. מה המצב עכשיו במודל
   return assignStatus(base, cmid);
 }
+// הקובץ כבר נמצא בהגשה של הסטודנט במודל? בודקים רק את רשימת הקבצים של ההגשה עצמה (אזור הטיוטה של טופס ההגשה,
+// כמו באפליקציה) ובהתאמה מדויקת של השם – לא את כל דף המטלה (שם יכול להיות קובץ של המרצה באותו שם).
+// מחזיר את מצב ההגשה, או null אם לא נמצא / אי אפשר לבדוק (ואז מעלים כרגיל).
+async function alreadyInMoodle(base, cmid, fileName) {
+  try {
+    const edit = await (await fetch(`${base}/mod/assign/view.php?id=${cmid}&action=editsubmission`, { credentials: "include" })).text();
+    const sesskey = edit.match(/"sesskey":"([^"]+)"/)?.[1];
+    const form = [...edit.matchAll(/<form([^>]*)>([\s\S]*?)<\/form>/g)].find((m) => m[2].includes("files_filemanager"));
+    if (!sesskey || !form) return null;
+    const itemid = formFields(form[2]).files_filemanager;
+    if (!itemid) return null;
+    const res = await fetch(`${base}/repository/draftfiles_ajax.php?action=list`, { method: "POST", credentials: "include", body: new URLSearchParams({ sesskey, filepath: "/", itemid }) });
+    const names = ((await res.json())?.list || []).map((x) => x?.filename);
+    return names.includes(fileName) ? (await assignStatus(base, cmid).catch(() => "")) || "כבר נמצא במודל" : null;
+  } catch { return null; }
+}
 export async function submitJobs() {
   const a = await liveToken();
   if (await storeTookOver(a)) return 0;
   const base = await get("moodle");
   if (!base) return 0;
   // בתור, או "מעלה" שנתקע יותר מ-20 דקות (התשובה מהשרת הלכה לאיבוד / כרום כיבה את התוסף באמצע) – לוקחים שוב
-  const stale = new Date(Date.now() - 20 * 60e3).toISOString();
+  // לפי השעון של השרת (כותרת Date), לא של המחשב – מחשב ששעונו מקדים לא ייקח עבודה שבאמת עולה עכשיו
+  const probe = await rest("submission_jobs?select=id&limit=1", a).catch(() => null);
+  const serverNow = Date.parse(probe?.headers?.get("date") || "") || Date.now();
+  const stale = new Date(serverNow - 20 * 60e3).toISOString();
   const AVAIL = `or=(status.eq.queued,and(status.eq.uploading,updated_at.lt.${stale}))`;
   const jobs = await (await rest(`submission_jobs?${AVAIL}&order=created_at.asc&limit=5`, a)).json();
   if (!Array.isArray(jobs) || !jobs.length) return 0;
@@ -695,9 +714,13 @@ export async function submitJobs() {
     await status({ state: `מגיש למודל: ${j.assign_name}` });
     const obj = `${SB}/storage/v1/object/submissions/${j.file_path.split("/").map(encodeURIComponent).join("/")}`;
     try {
-      const fr = await fetch(obj, { headers: { apikey: ANON, Authorization: `Bearer ${a.access}` } });
-      if (!fr.ok) throw new Error("הקובץ לא נמצא בשרת");
-      const st = await uploadToMoodle(base, j.cmid, await fr.blob(), j.file_name);
+      // עבודה שנלקחה שוב אחרי שנתקעה: אולי ההעלאה הקודמת כבר הצליחה במודל – בודקים לפני שמעלים שוב (לא מעלים פעמיים)
+      let st = j.status === "uploading" ? await alreadyInMoodle(base, j.cmid, j.file_name) : null;
+      if (st === null) {
+        const fr = await fetch(obj, { headers: { apikey: ANON, Authorization: `Bearer ${a.access}` } });
+        if (!fr.ok) throw new Error("הקובץ לא נמצא בשרת");
+        st = await uploadToMoodle(base, j.cmid, await fr.blob(), j.file_name);
+      }
       const final = /הוגש|נשלח|submitted for grading/i.test(st) && !/טיוטה|draft/i.test(st);
       await mark(j.id, final ? "submitted" : "draft", st || "נשמר במודל");
       n++;

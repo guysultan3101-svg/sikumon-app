@@ -150,7 +150,7 @@ export function initSettings(ctx) {
   function bind() {
     // איך אני לומד/ת: נשמר מיד, גם בשרת (הסיכומים האישיים נכתבים לפיו)
     onboardingQuestions.forEach((q) => ($("#lq-" + q.id).onchange = (e) => { saveP((p) => (p[q.id] = e.target.value)); social.pushPrefs(); toast("נשמר ✓ הסיכומים הבאים יותאמו לזה"); }));
-    $("#saveCourses").onclick = () => { const c = $("#setCourses").value.split("\n").map((x) => x.trim()).filter(Boolean); if (!c.length) return toast("צריך לפחות קורס אחד"); saveP((p) => (p.courses = c)); social.pushPrefs(); toast("הקורסים נשמרו ✓"); };
+    $("#saveCourses").onclick = () => { const c = $("#setCourses").value.split("\n").map((x) => x.trim()).filter(Boolean); if (!c.length) return toast("צריך לפחות קורס אחד"); saveP((p) => { p.courses = c; if (Array.isArray(p.hiddenCourses)) p.hiddenCourses = p.hiddenCourses.filter((x) => !c.includes(x)); }); social.pushPrefs(); toast("הקורסים נשמרו ✓"); };
     // AI
     bindAI();
     // חשבון

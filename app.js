@@ -180,7 +180,10 @@ function onboarding(step = 0, answers = {}) {
 
 // סוף השאלון: אין יותר שלב "כתבו קורסים" – הקורסים מגיעים מהמודל ומערכת השעות
 function onboardingDone(answers) {
-  prefs.set({ ...answers, courses: [], createdAt: new Date().toISOString() });
+  // מילוי השאלון מחדש: שומרים מה שכבר היה (תיקיות שנמחקו, קורסים, לוח מבחנים ומערכת שנערכו ידנית) – 9.12.2026
+  const old = prefs.get() || {};
+  const keep = Object.fromEntries(["hiddenCourses", "exams", "examsEdited", "timetable", "timetableEdited", "levels", "uid"].filter((k) => old[k] !== undefined).map((k) => [k, old[k]]));
+  prefs.set({ ...keep, ...answers, courses: old.courses?.length ? old.courses : [], createdAt: old.createdAt || new Date().toISOString() });
   social.pushPrefs(); api.track("onboarding_done");
   // אם הכתובת כבר #home – אין "מעבר", אז מציירים את הבית ידנית
   if (location.hash === "#home") route(); else location.hash = "home";

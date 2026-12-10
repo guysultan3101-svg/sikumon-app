@@ -300,7 +300,7 @@ export async function submitAssignment({ cmid, name, course, file }) {
   try { ok(await sb.from("submission_jobs").insert({ cmid: Number(cmid), assign_name: name.slice(0, 300), course: (course || "").slice(0, 200), file_path: path, file_name: file.name.slice(0, 255) })); }
   catch (e) { await sb.storage.from("submissions").remove([path]).catch(() => {}); throw e; }
 }
-export async function cancelSubmission(id) { const stale = new Date(Date.now() - 20 * 60e3).toISOString(); ok(await sb.from("submission_jobs").update({ status: "cancelled" }).eq("id", id).or(`status.eq.queued,and(status.eq.uploading,updated_at.lt.${stale})`)); }   // גם "מעלה" שנתקע 20+ דקות
+export async function cancelSubmission(id) { const stale = new Date(Date.now() - 20 * 60e3).toISOString(); const rows = ok(await sb.from("submission_jobs").update({ status: "cancelled" }).eq("id", id).or(`status.eq.queued,and(status.eq.uploading,updated_at.lt.${stale})`).select("id")); if (!rows?.length) throw new Error("ההעלאה למודל כבר התחילה – אי אפשר לבטל עכשיו"); }   // גם "מעלה" שנתקע 20+ דקות
 
 // טקסט (למשל תמלול) -> סיכום אישי + מבחן, כמו מצגת
 export async function summarizeText(text, title, course, ref) {
