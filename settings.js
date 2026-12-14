@@ -14,70 +14,72 @@ export function initSettings(ctx) {
   }
   const saveP = (fn) => { const p = prefs.get() || {}; fn(p); prefs.set(p); };
 
-  const SECTIONS = [["study", "📚 לימודים"], ["ai", "🤖 AI"], ["account", "👤 חשבון"], ["privacy", "🔒 פרטיות ובטיחות"], ["access", "♿ נגישות ותצוגה"], ["sub", "💳 מנוי"], ["legal", "📄 מידע ותמיכה"]];
+  const SECTIONS = [["study", "📚 לימודים"], ["ai", "🤖 AI"], ["account", "👤 חשבון"], ["privacy", "🔒 פרטיות ובטיחות"], ["access", "♿ נגישות ותצוגה"], ["legal", "📄 מידע ותמיכה"]];
   const toggle = (id, label, on, sub = "") => `<label class="set-row"><span>${label}${sub ? `<br><span class="small muted">${sub}</span>` : ""}</span><input type="checkbox" class="switch" id="${id}" ${on ? "checked" : ""}></label>`;
+  // שאלה עם תשובות ככפתורים (Pill / Choice באפליקציה)
+  const pills = (id, label, opts, val) => `<div class="set-q"><p class="set-qt">${label}</p><div class="set-chips" role="radiogroup" aria-label="${esc(label)}" id="${id}">${opts.map(([v, l]) => `<button type="button" role="radio" class="set-chip" data-v="${esc(v)}" aria-checked="${String(v) === String(val)}">${esc(l)}</button>`).join("")}</div></div>`;
+  const pickPill = (id, fn) => document.querySelectorAll(`#${id} .set-chip`).forEach((b) => (b.onclick = () => { fn(b.dataset.v); document.querySelectorAll(`#${id} .set-chip`).forEach((x) => x.setAttribute("aria-checked", String(x === b))); }));
   const select = (id, label, opts, val) => `<label class="set-row"><span>${label}</span><select id="${id}" style="width:auto;max-width:55%">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(val) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
 
   async function page(section) {
     const p = prefs.get() || {};
     const ui = p.ui || {}, priv = p.privacy || {};
     const me = api.profile();
+    const ownKey = ai.provider() && ai.provider() !== "sikumon";   // מי שכבר חיבר AI משלו – רואה אותו ויכול לנתק
     await ai.loadQuota?.();
     // החסומים שלי (עם שמות)
     let blocked = [];
     try { const bl = await api.blocks(); blocked = bl.length ? await api.profiles(bl.map((b) => b.blocked)) : []; } catch { /* בלי אינטרנט */ }
     view.innerHTML = `<div class="page settings" style="max-width:760px">
       <h1 style="font-size:32px">⚙️ הגדרות</h1>
+      ${ctx.rsvCard ? ctx.rsvCard(await ctx.reservist?.()) : ""}
       <nav class="snav" aria-label="חלקי ההגדרות">${SECTIONS.map(([k, l]) => `<a href="#settings-${k}" ${section === k ? 'aria-current="page"' : ""}>${l}</a>`).join("")}</nav>
 
       <section class="soft set" id="set-study"><h2>📚 לימודים</h2>
         <h3>איך אני לומד/ת</h3><p class="small muted">הסיכומים, המבחנים והעוזר מותאמים לפי התשובות כאן. אפשר לשנות בכל רגע.</p>
-        ${onboardingQuestions.map((q) => select("lq-" + q.id, q.q, q.options.map((o) => [o, o]), p[q.id] || "")).join("")}
-        <label class="set-row" style="display:grid"><span>הקורסים שלי (שורה לכל קורס)</span><textarea id="setCourses" rows="5">${esc((p.courses || []).join("\n"))}</textarea></label>
-        <div class="row"><button class="btn ghost" type="button" id="saveCourses">שמירת הקורסים</button><a class="btn ghost" href="#timetable">🕘 מערכת השעות</a><a class="btn ghost" href="#summaries">🔗 חיבור למודל</a></div>
+        ${onboardingQuestions.map((q) => `<div class="set-q"><p class="set-qt">${q.q}</p><div class="set-chips" role="radiogroup" aria-label="${esc(q.q)}" data-q="${esc(q.id)}">${q.options.map((o) => `<button type="button" role="radio" class="set-chip" aria-checked="${o === p[q.id]}">${esc(o)}</button>`).join("")}</div></div>`).join("")}
+        <p class="small muted">הקורסים מגיעים מהמודל ומערכת השעות.</p>
+        <div class="row"><a class="btn ghost" href="#timetable">🕘 מערכת השעות</a><a class="btn ghost" href="#connect">🔗 חיבור למודל</a></div>
       </section>
 
       <section class="soft set" id="set-ai"><h2>🤖 ה-AI שלי</h2>
-        <p>מחברים את ה-AI שלך, וכל השיחות נשארות כאן באפליקציה: העוזר, "שאל את השיעור" ו"הסבר נוסף". אנחנו לא רואים את המפתח, והוא נשמר רק במכשיר הזה.</p>
-        <p class="small">בשימוש עכשיו: <b id="gState">${ai.provider() ? ai.PROVIDERS[ai.provider()].name : "עוד לא חיברת"}</b> ${ai.hasAI() ? '<button class="btn ghost" type="button" id="gTest" style="min-height:32px;padding:2px 10px">בדיקה</button>' : ""}</p>
+        <p ${ai.builtIn() && !ownKey ? "hidden" : ""}>מחברים את ה-AI שלך, וכל השיחות נשארות כאן באפליקציה: העוזר, "שאל את השיעור" ו"הסבר נוסף". אנחנו לא רואים את המפתח, והוא נשמר רק במכשיר הזה.</p>
+        <p class="small" ${ai.builtIn() && !ownKey ? "hidden" : ""}>בשימוש עכשיו: <b id="gState">${ai.provider() ? ai.PROVIDERS[ai.provider()].name : "עוד לא חיברת"}</b> ${ai.hasAI() ? '<button class="btn ghost" type="button" id="gTest" style="min-height:32px;padding:2px 10px">בדיקה</button>' : ""}</p>
         ${ai.builtIn() ? `<div class="ai-card${ai.provider() === "sikumon" ? " cur" : ""}" data-prov="sikumon">
           <div class="row" style="justify-content:space-between"><h3>🎁 העוזר של Clearly</h3>${ai.provider() === "sikumon" ? '<span class="chip ok">✓ בשימוש</span>' : '<button class="btn ghost" type="button" data-use="sikumon" style="min-height:32px;padding:2px 10px">להשתמש בזה</button>'}</div>
           <p class="small muted">כלול באפליקציה, בלי להתחבר לשום דבר. בתקופת הבדיקות: ${ai.quota().limit} שאלות ביום (נשארו היום: <b>${Math.max(ai.quota().limit - ai.quota().used, 0)}</b>).</p></div>
-          <details class="soft"><summary><b>רוצה בלי הגבלה? חבר/י AI משלך</b></summary><div style="display:grid;gap:10px;margin-top:10px">` : ""}
+          ${ownKey ? '<details class="soft"><summary><b>ה-AI שלך</b></summary><div style="display:grid;gap:10px;margin-top:10px">' : '<div hidden>'}` : ""}
         ${aiCard("gemini", "🆓 Gemini של גוגל", "חינם, בלי כרטיס אשראי, עם מפתח אישי של גוגל.",
           `<ol class="small"><li>נכנסים ל-<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a> עם חשבון גוגל <b>פרטי</b> (חשבון של מוסד לימודים חוסם את זה לפעמים).</li><li>לוחצים "Create API key", מעתיקים ומדביקים כאן.</li></ol>
           <p class="small muted">במסלול החינמי גוגל רשאית להשתמש בשאלות לשיפור המערכות שלה, אז לא כותבים פרטים אישיים.</p>`, "AIza…")}
         ${aiCard("openai", "💬 ChatGPT", "מפתח API של OpenAI. בתשלום לפי שימוש (סנטים לשאלה), ונפרד ממנוי ChatGPT Plus.",
           `<p class="small">יוצרים מפתח ב-<a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">platform.openai.com/api-keys</a>.</p>`, "sk-…")}
-        ${ai.builtIn() ? "</div></details>" : ""}
+        ${ai.builtIn() ? (ownKey ? "</div></details>" : "</div>") : ""}
         <div class="soft" id="aiConsentBox" style="margin:10px 0"><h3>🔐 שליחה ל-AI</h3>
           ${api.aiConsented()
-            ? `<p class="small">✓ אישרת שקבצים, הקלטות ושאלות נשלחים לכלי AI חיצוני לעיבוד בלבד (לא נמכר ולא משמש לפרסום).</p><button class="btn ghost" type="button" id="aiRevoke" style="min-height:32px;padding:2px 10px">ביטול האישור</button><p class="small muted">אחרי ביטול: שום דבר לא נשלח ל-AI, והסיכומים האוטומטיים נעצרים, עד שתאשר/י שוב.</p>`
+            ? `<p class="small">✓ אישרת שהקבצים, ההקלטות והשאלות שלך יישלחו ל-Google (Gemini) לעיבוד בלבד.</p><button class="btn ghost" type="button" id="aiRevoke" style="min-height:32px;padding:2px 10px">ביטול האישור</button><p class="small muted">אחרי ביטול: שום דבר לא נשלח ל-AI, והסיכומים האוטומטיים נעצרים, עד שתאשר/י שוב.</p>`
             : `<p class="small">עוד לא אישרת שליחה ל-AI. בלי אישור אין סיכומים, עוזר ותמלול.</p><button class="btn" type="button" id="aiGive" style="min-height:32px;padding:2px 10px">לאישור</button>`}
         </div>
-        <p class="small muted">למה אי אפשר פשוט "להתחבר עם המנוי" של ChatGPT או Gemini? החברות לא מאפשרות לאפליקציות אחרות להשתמש במנויים. מפתח API הוא הדרך המותרת להשתמש ב-AI שלך מתוך אפליקציה אחרת.</p>
-      </section>
-
-      <section class="soft set" id="set-sub"><h2>💳 מנוי</h2>
-        <div class="set-row"><span>התוכנית שלי</span><b>גרסת בדיקה – חינם</b></div>
-        <p class="small muted">בתקופת הבדיקות הכול בחינם ושום דבר לא מחויב. מנוי, ביטול מנוי והנחת מילואים יופיעו כאן כשהאפליקציה תצא רשמית.</p>
+        <p class="small muted" ${ai.builtIn() && !ownKey ? "hidden" : ""}>למה אי אפשר פשוט "להתחבר עם המנוי" של ChatGPT או Gemini? החברות לא מאפשרות לאפליקציות אחרות להשתמש במנויים. מפתח API הוא הדרך המותרת להשתמש ב-AI שלך מתוך אפליקציה אחרת.</p>
       </section>
 
       <section class="soft set" id="set-account"><h2>👤 חשבון</h2>
         <div class="set-row"><span>שם משתמש</span><b dir="ltr">@${esc(me?.username || "")}</b></div>
         <div class="set-row"><span>מייל</span><b dir="ltr">${esc(api.user()?.email || "")}</b></div>
-        <div class="row"><button class="btn ghost" type="button" id="editProf">עריכת פרופיל</button><button class="btn ghost" type="button" id="chPass">שינוי סיסמה</button></div>
-        <h3>התוכן שלי</h3>
-        <div class="list"><a class="item" href="#profile-posts"><span class="t">📝 מה שפרסמתי</span></a><a class="item" href="#profile-liked"><span class="t">❤️ מה שאהבתי</span></a><a class="item" href="#profile-saved"><span class="t">🔖 שמורים</span></a></div>
-        <div class="row"><button class="btn ghost" type="button" id="exportData">⬇️ הורדת כל המידע שלי</button><button class="btn danger" type="button" id="logout">↪ יציאה מהחשבון</button></div>
-        <button class="btn danger" type="button" id="delAcc">מחיקת החשבון</button>
+        <div class="set-btns">
+          <button class="btn ghost" type="button" id="editProf">עריכת פרופיל</button>
+          <button class="btn ghost" type="button" id="chPass">שינוי סיסמה</button>
+          <button class="btn ghost" type="button" id="exportData">⬇️ הורדת כל המידע שלי</button>
+          <button class="btn danger" type="button" id="logout">↪ יציאה מהחשבון</button>
+          <button class="btn danger" type="button" id="delAcc">מחיקת החשבון</button>
+        </div>
         <p class="small muted">מחיקת החשבון מוחקת לצמיתות מהשרת את הפרופיל, החברים, ההודעות, הסיכומים והפוסטים שלך.</p>
       </section>
 
       <section class="soft set" id="set-privacy"><h2>🔒 פרטיות ובטיחות</h2>
         ${toggle("pvPrivate", "🔒 חשבון פרטי", !!me?.is_private, "כשהחשבון פרטי, מי שאינו חבר רואה רק את הפרופיל (שם, תמונה, מוסד), ולא את הפוסטים. כשהוא פתוח – כולם רואים את מה שפרסמת לפי מה שבחרת בכל פוסט.")}
         ${select("pvPosts", "ברירת מחדל לפוסט חדש", [["friends", "👥 כל החברים שלי"], ["course_friends", "🎓 החברים שלי מהקורס"], ["course", "🏫 כל מי שרשום לקורס"], ["public", "🌍 כולם"]], priv.posts || "friends")}
-        <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" id="pvMail" ${api.profile()?.email_notify !== false ? "checked" : ""} style="width:auto;margin-top:5px"><span>📧 לשלוח לי מייל כשמישהו שולח לי הודעה <span class="small muted">(עד שתהיה אפליקציה עם התראות. לכל היותר מייל אחד בחצי שעה מאותו אדם)</span></span></label>
+        ${toggle("pvMail", "📧 לשלוח לי מייל כשמישהו שולח לי הודעה", api.profile()?.email_notify !== false, "(עד שתהיה אפליקציה עם התראות. לכל היותר מייל אחד בחצי שעה מאותו אדם)")}
         <p class="small muted">יום ההולדת שלך מוצג רק לחברים. הודעה ממי שאינו חבר נכנסת ל"בקשות", והוא לא יודע שקראת עד שתאשר/י. הסיכומים שלך מוצגים רק לחברים ששיתפת איתם קורס ב"אותה כיתה", ורק אם גם הם שיתפו איתך.</p>
         <h3>חסומים (${blocked.length})</h3>
         <div class="list">${blocked.map((b) => `<div class="item"><span dir="ltr">@${esc(b.username)}</span><button class="btn ghost" type="button" data-unblock="${esc(b.id)}">ביטול חסימה</button></div>`).join("") || '<p class="small muted">אין משתמשים חסומים</p>'}</div>
@@ -85,8 +87,8 @@ export function initSettings(ctx) {
       </section>
 
       <section class="soft set" id="set-access"><h2>♿ נגישות ותצוגה</h2>
-        ${select("uiSize", "גודל טקסט", [[1, "רגיל"], [1.12, "גדול"], [1.25, "גדול מאוד"]], ui.size || 1)}
-        ${select("uiTheme", "מצב תצוגה", [["auto", "לפי המכשיר"], ["light", "בהיר"], ["dark", "כהה"]], ui.theme || "auto")}
+        ${pills("uiSize", "גודל טקסט", [[1, "רגיל"], [1.12, "גדול"], [1.25, "גדול מאוד"]], ui.size || 1)}
+        ${pills("uiTheme", "מצב תצוגה", [["auto", "לפי המכשיר"], ["light", "בהיר"], ["dark", "כהה"]], ui.theme || "auto")}
         ${toggle("uiCalm", "פחות אנימציות", !!ui.calm)}
         <a class="item" href="#legal-access"><span class="t">הצהרת נגישות</span></a>
       </section>
@@ -149,8 +151,12 @@ export function initSettings(ctx) {
 
   function bind() {
     // איך אני לומד/ת: נשמר מיד, גם בשרת (הסיכומים האישיים נכתבים לפיו)
-    onboardingQuestions.forEach((q) => ($("#lq-" + q.id).onchange = (e) => { saveP((p) => (p[q.id] = e.target.value)); social.pushPrefs(); toast("נשמר ✓ הסיכומים הבאים יותאמו לזה"); }));
-    $("#saveCourses").onclick = () => { const c = $("#setCourses").value.split("\n").map((x) => x.trim()).filter(Boolean); if (!c.length) return toast("צריך לפחות קורס אחד"); saveP((p) => { p.courses = c; if (Array.isArray(p.hiddenCourses)) p.hiddenCourses = p.hiddenCourses.filter((x) => !c.includes(x)); }); social.pushPrefs(); toast("הקורסים נשמרו ✓"); };
+    // התשובות ככפתורים, כמו בהגדרות של האפליקציה (Choice)
+    view.querySelectorAll(".set-chips").forEach((g) => g.querySelectorAll(".set-chip").forEach((b) => (b.onclick = () => {
+      saveP((p) => (p[g.dataset.q] = b.textContent)); social.pushPrefs(); toast("נשמר ✓ הסיכומים הבאים יותאמו לזה");
+      g.querySelectorAll(".set-chip").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+    })));
+    $("#saveCourses") && ($("#saveCourses").onclick = () => { const c = $("#setCourses").value.split("\n").map((x) => x.trim()).filter(Boolean); if (!c.length) return toast("צריך לפחות קורס אחד"); saveP((p) => { p.courses = c; if (Array.isArray(p.hiddenCourses)) p.hiddenCourses = p.hiddenCourses.filter((x) => !c.includes(x)); }); social.pushPrefs(); toast("הקורסים נשמרו ✓"); });
     // AI
     bindAI();
     // חשבון
@@ -179,8 +185,8 @@ export function initSettings(ctx) {
     });
     view.querySelectorAll("[data-unblock]").forEach((b) => (b.onclick = async () => { try { await api.unblock(b.dataset.unblock); page("privacy"); } catch (e) { toast(e.message); } }));
     // נגישות
-    $("#uiSize").onchange = (e) => { saveP((p) => ((p.ui ??= {}).size = +e.target.value)); applyUI(); };
-    $("#uiTheme").onchange = (e) => { saveP((p) => ((p.ui ??= {}).theme = e.target.value)); applyUI(); };
+    pickPill("uiSize", (v) => { saveP((p) => ((p.ui ??= {}).size = +v)); applyUI(); });
+    pickPill("uiTheme", (v) => { saveP((p) => ((p.ui ??= {}).theme = v)); applyUI(); });
     $("#uiCalm").onchange = (e) => { saveP((p) => ((p.ui ??= {}).calm = e.target.checked)); applyUI(); };
   }
 

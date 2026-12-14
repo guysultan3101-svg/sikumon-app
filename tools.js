@@ -1,4 +1,5 @@
 import { takeQuizSlot, markQuizStarted } from "./limits.js";
+import { courseFolders, folderOf } from "./folders.js";
 import * as api from "./api.js";
 import { makeQuery, score, snippet, markHtml, courseKey } from "./search-he.js";
 // כלים לסטודנט: 🔊 הקראת סיכום, ⏱️ סימולציית מבחן, 🎯 "כמה אני צריך במבחן", 🔍 חיפוש בכל החומר,
@@ -263,7 +264,9 @@ export function initTools(ctx) {
     // הקורסים שבחרתם באפליקציה קודמים: השם שלהם הוא שמוצג
     const appCourses = [...new Set([...(prefs.get()?.courses || []), ...items.filter((x) => x.type === "summary").map((s) => s.course)].filter(Boolean))];
     const byKey = new Map(); for (const c of appCourses) { const k = courseKey(c); if (k && !byKey.has(k)) byKey.set(k, c); }
-    const canon = (c) => (c && byKey.get(courseKey(c))) || c;
+    // ואז אותה תיקייה כמו בדף הסיכומים ("מיקרו", "תרגיל מיקרו" -> "מבוא לכלכלה מיקרו"; תצוגה בלבד, כמו באפליקציה)
+    const folds = courseFolders(prefs.get()?.courses || []);
+    const canon = (c) => { const n = (c && byKey.get(courseKey(c))) || c; return n ? folderOf(n, folds) : n; };
     docs.forEach((d) => { d.course = canon(d.course); });
     course0 = canon(course0);
     let kind = "all", fileDocs = [];

@@ -211,7 +211,12 @@ export const aiConsented = () => DEMO || !!me?.ai_consent_at;
 export async function ensureAiConsent() {
   if (aiConsented()) return;
   const yes = consentPrompt ? await consentPrompt() : false;
-  if (!yes) throw Object.assign(new Error("כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה לכלי ה-AI"), { code: "ai_consent_required" });
+  if (!yes) throw Object.assign(new Error("כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה ל-Google (Gemini)"), { code: "ai_consent_required" });
+  await giveAiConsent();
+}
+// האישור עצמו (גם מהשאלון בהרשמה – 14.12.2026)
+export async function giveAiConsent() {
+  if (DEMO) return;
   const { data, error } = await sb.rpc("set_ai_consent");
   if (error && !/PGRST202|set_ai_consent/.test(`${error.code} ${error.message}`)) throw new Error(heb(error));   // שרת ישן – ממשיכים
   me = { ...me, ai_consent_at: data || new Date().toISOString() };
@@ -235,13 +240,13 @@ export async function summarizeFile(file, course) {
   });
   const j = await res.json().catch(() => ({}));
   if (res.ok) return j;
-  const msg = { ai_consent_required: "כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה לכלי ה-AI", limit: j.limit === 0 ? NOT_CONNECTED : `הגעת ל-${j.limit || 10} סיכומים להיום. מחר יש עוד 🙂`, global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "הקובץ גדול מדי (עד 15MB)", unsupported: "אפשר להעלות PDF, מצגת (pptx), וורד (docx), תמונה או טקסט", provider: "ה-AI לא הצליח לסכם עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש" }[j.error];
+  const msg = { ai_consent_required: "כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה ל-Google (Gemini)", limit: j.limit === 0 ? NOT_CONNECTED : `הגעת ל-${j.limit || 10} סיכומים להיום. מחר יש עוד 🙂`, global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "הקובץ גדול מדי (עד 15MB)", unsupported: "אפשר להעלות PDF, מצגת (pptx), וורד (docx), תמונה או טקסט", provider: "ה-AI לא הצליח לסכם עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש" }[j.error];
   throw new Error(msg || `תקלה (${res.status})`);
 }
 
 // ---------- תמלול הקלטות ----------
 const b64 = async (blob) => { const buf = new Uint8Array(await blob.arrayBuffer()); let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(bin); };
-const AI_ERR = { ai_consent_required: "כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה לכלי ה-AI", limit: "הגעת למכסה היומית של תמלול. מחר ממשיכים מאותו מקום 🙂", global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "החלק גדול מדי", not_found: "הקובץ פג תוקף – מעלים שוב", forbidden: "אין הרשאה לקובץ", provider: "ה-AI לא הצליח עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש", unsupported: "סוג קובץ לא נתמך", bad_input: "הבקשה לא תקינה. נסה/י שוב", origin: "הבקשה נחסמה" };
+const AI_ERR = { ai_consent_required: "כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה ל-Google (Gemini)", limit: "הגעת למכסה היומית של תמלול. מחר ממשיכים מאותו מקום 🙂", global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "החלק גדול מדי", not_found: "הקובץ פג תוקף – מעלים שוב", forbidden: "אין הרשאה לקובץ", provider: "ה-AI לא הצליח עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש", unsupported: "סוג קובץ לא נתמך", bad_input: "הבקשה לא תקינה. נסה/י שוב", origin: "הבקשה נחסמה" };
 // הקלטות ארוכות: כל קטע עולה לאחסון זמני ופרטי (<משתמש>/...), והשרת מעביר אותו לספק ה-AI ומוחק אותו מיד
 export async function uploadRecording(name, blob, mime) {
   const path = `${user().id}/${name}`;
@@ -272,6 +277,32 @@ export async function adminSignups() { return ok(await sb.rpc("admin_signups"));
 // הנרשמים לבודקי האפליקציה (רק למנהל) – לכפתור "אשר את כל הבודקים"
 export async function adminTesters() { return ok(await sb.rpc("admin_testers")); }
 // המוסד של המשתמש מושהה? (לפי הכתובת של קבצי המודל שלו). null = לא ידוע / לא מחובר / הפונקציה עוד לא בשרת
+// 🎖️ אישור מילואים (13.12.2026, כמו האפליקציה: supabase/reservist.ts). 15 ימים ומעלה מ-1.1.2025.
+// null = הצד בשרת עוד לא קיים (או לא מחוברים) – ואז שום דבר של מילואים לא מוצג.
+export async function reservistStatus() {
+  if (!sb || !me || DEMO) return null;
+  const { data, error } = await sb.rpc("reservist_status");
+  if (error) return null;
+  return data || { state: "none" };
+}
+// "כן, עשיתי מילואים" בשאלון – מתחיל את החודש להעלאת הטופס
+export async function reservistDeclare() {
+  if (!sb || !me || DEMO) return;
+  const { error } = await sb.rpc("reservist_declare");
+  if (error) throw new Error(heb(error));
+}
+// העלאת הטופס (PDF או צילום, מספר ת"ז מוסתר) ושליחה לבדיקה של גיא
+export async function reservistSubmit(file) {
+  const type = file.type || "application/pdf";
+  const ext = /pdf/i.test(type) ? "pdf" : /png/i.test(type) ? "png" : "jpg";
+  const path = `${me.id}/form-${Date.now()}.${ext}`;
+  const up = await sb.storage.from("reservist-forms").upload(path, file, { contentType: type, upsert: false });
+  if (up.error) throw new Error(heb(up.error));
+  const { error } = await sb.rpc("reservist_submit", { p_path: path });
+  if (error) throw new Error(heb(error));
+}
+export const reservistDaysLeft = (deadline) => (deadline ? Math.max(0, Math.ceil((new Date(deadline).getTime() - Date.now()) / 864e5)) : 30);
+
 export async function myMoodlePaused() {
   try {
     const { data } = await sb.from("moodle_items").select("item_key").like("item_key", "%.%:%").not("item_key", "like", "assign:%").limit(1);

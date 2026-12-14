@@ -1,5 +1,6 @@
 // לקראת מבחן ובזמן שיעור: לוח מבחנים והגשות עם ספירה לאחור ותזכורות ביומן,
 // מבחנים משנים קודמות מהמודל, "מה יהיה במבחן", ורילס של הרגעים החשובים מההקלטות.
+import { takeFolder, inFolder } from "./folders.js";
 
 export function initExtras(ctx) {
   const { view, $, esc, svg, toast, prefs, store, segmentsOf, fmtTime } = ctx;
@@ -134,7 +135,8 @@ export function initExtras(ctx) {
   const KEY_RE = /מבחן|בחינה|בוחן|יופיע|חשוב מאוד|חובה לדעת|לזכור|שימו לב|הגשה|מטלה/;
   const rank = (c) => { const o = prefs.get()?.courses || []; const i = o.indexOf(c); return i < 0 ? 99 : i; };
   async function examFocus() {
-    const sums = (await store.listItems()).filter((x) => x.type === "summary" && x.kind !== "formulas");
+    const fold = takeFolder();   // מדף קורס: רק הקורס הזה
+    const sums = (await store.listItems()).filter((x) => x.type === "summary" && x.kind !== "formulas" && inFolder(x.course, fold, prefs.get()?.courses));
     const byCourse = new Map();
     for (const s of sums) {
       const doc = new DOMParser().parseFromString(s.html, "text/html");

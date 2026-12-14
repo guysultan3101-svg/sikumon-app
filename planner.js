@@ -1,6 +1,7 @@
 // יומן הסמסטר (שיעורים בירוק בהיר, הגשות בכתום, מבחנים באדום),
 // ותיבת הודעות באפליקציה במקום מיילים: תזכורות למבחנים ולהגשות, סיכומים חדשים, חדש במודל, וסיכום שבועי.
 
+import { takeFolder, inFolder } from "./folders.js";
 import { matchCourse } from "./uni-merge.js";
 
 export function initPlanner(ctx) {
@@ -210,7 +211,8 @@ export function initPlanner(ctx) {
     const formulas = (await store.listItems()).filter((x) => x.type === "summary" && x.kind === "formulas" && !x.from);
     const open = (it) => it.type === "resource" ? it.url + (it.url.includes("?") ? "&" : "?") + "redirect=1" : it.url;
     const keep = ["exercises", "solutions", "formulas", "syllabus", "exams", "other"];
-    const courses = [...new Set([...Object.keys(map), ...formulas.map((f) => f.course)])].sort((a, b) => { const o = prefs.get()?.courses || []; return ((o.indexOf(a) + 1) || 99) - ((o.indexOf(b) + 1) || 99) || a.localeCompare(b, "he"); });
+    const fold = takeFolder();   // מדף קורס: רק הקורס הזה
+    const courses = [...new Set([...Object.keys(map), ...formulas.map((f) => f.course)])].filter((c) => inFolder(c, fold, prefs.get()?.courses)).sort((a, b) => { const o = prefs.get()?.courses || []; return ((o.indexOf(a) + 1) || 99) - ((o.indexOf(b) + 1) || 99) || a.localeCompare(b, "he"); });
     const blocks = courses.map((course) => {
       const items = (map[course]?.items || []).filter((it) => !(map[course]?.zoom && it.url === map[course].zoom));
       const groups = CATS.filter((c) => keep.includes(c.id)).map((c) => ({ ...c, items: items.filter((it) => catOf(it) === c.id) })).filter((g) => g.items.length);

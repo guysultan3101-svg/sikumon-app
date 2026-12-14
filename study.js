@@ -4,6 +4,7 @@
 import { takeQuizSlot, markQuizStarted } from "./limits.js";
 import { matchCourse } from "./uni-merge.js";
 import { makeQuery, markDom, courseKey } from "./search-he.js";
+import { buildFolders, nSum, NEW_MS } from "./folders.js";
 
 export function initStudy(ctx) {
   const { view, $, esc, svg, toast, prefs, store, demoQuiz } = ctx;
@@ -161,54 +162,106 @@ export function initStudy(ctx) {
   }
   const isNb = (s) => String(s.title || "").startsWith("📓");
 
-  // ---------- סיכומים ----------
-  async function summaries() {
-    // סיכום שקיים גם במכשיר וגם בשרת (גיבוי, או אותה כותרת): מוצג פעם אחת – העותק במכשיר, שקשור לפודקאסט ולמבחן
-    const all = (await lib("summary")).filter((x) => x.kind !== "formulas"), localIds = new Set(all.map((x) => x.id));   // דפי נוסחאות: בדף "תוספים לשיעורים"
+  // ---------- סיכומים: תיקיות קורסים (העתק 1:1 של האפליקציה: summaries.tsx, sum/course.tsx, sum/shared.tsx – 13.12.2026) ----------
+  // כל הסיכומים להצגה: סיכום שקיים גם במכשיר וגם בשרת מוצג פעם אחת (העותק במכשיר)
+  async function sumItems() {
+    const all = await lib("summary"), localIds = new Set(all.map((x) => x.id));
     const normT = (t) => String(t || "").replace(/[\s"'״׳–-]+/g, " ").trim().toLowerCase();
     const localTitles = new Set(all.filter((x) => !x.server && !x.from).map((x) => normT(x.title)));
-    const items = all.filter((x) => !(x.ref?.startsWith("local:") && localIds.has(x.ref.slice(6))) && !(x.server && !x.from && !isNb(x) && localTitles.has(normT(x.title)))).sort((a, b) => (a.kind === "formulas") - (b.kind === "formulas") || isNb(b) - isNb(a) || b.date.localeCompare(a.date));
-    // סיכום ששיתפו איתי: נכנס לקורס שלי באותו שם (גם אם אצל החבר הקורס כתוב קצת אחרת)
-    const myKeys = new Map(); for (const c of [...(prefs.get()?.courses || []), ...items.filter((x) => !x.from).map((x) => x.course)]) { const k = courseKey(c); if (c && !myKeys.has(k)) myKeys.set(k, c); }
-    const shown = items.map((x) => (x.from ? { ...x, course: myKeys.get(courseKey(x.course)) || x.course } : x));
-    const groups = byCourse(shown);
-    for (const c of prefs.get()?.courses || []) if (c && !groups.some(([k]) => k === c)) groups.push([c, []]);
-    // הסיכומים ששיתפו איתי – בתיקייה לכל אדם (לפי השם שלו), ולא בתוך הרשימה שלי
-    const sharedOf = (list) => { const m = new Map(); for (const s of list.filter((x) => x.from)) { const k = s.fromId || s.from; if (!m.has(k)) m.set(k, { name: s.from, list: [] }); m.get(k).list.push(s); } return [...m.values()].sort((a, b) => b.list.length - a.list.length || a.name.localeCompare(b.name, "he")); };
-    const sumItem = (s) => `<a class="item" href="#sum-${esc(s.id)}"><span style="min-width:0"><span class="t">${escT(s.title)}</span><br><span class="small muted">${s.kind === "formulas" ? "דף נוסחאות · " : srcIcon(s)}<bdi>${esc(when(s))}</bdi></span></span>${s.kind === "formulas" ? '<span class="chip">📐 נוסחאות</span>' : ""}</a>`;
-    const sharedPanel = (list, gi) => { const people = sharedOf(list); return `<div class="sh-panel" id="shp-${gi}" hidden>${people.length ? people.map((p) => `<details class="sh-folder"><summary>📁 הסיכומים ששותפו על ידי <b><bdi>${esc(p.name)}</bdi></b> <span class="muted">(${p.list.length})</span></summary><div class="list">${p.list.map(sumItem).join("")}</div></details>`).join("") : '<p class="small muted" style="margin:0">עוד אף אחד לא שיתף איתך סיכומים בקורס הזה. חברים יכולים לשתף איתך קורס מהפרופיל שלהם (🤝 שיתוף).</p>'}</div>`; };
-    view.innerHTML = `<div class="page">
-      <h1 style="font-size:32px">הסיכומים שלי</h1>
-      <a class="notice" href="#extras" style="display:block;text-decoration:none;color:inherit">🧩 <b>תוספים לשיעורים</b>: דפי עבודה, תרגילים, פתרונות, סילבוס ודפי נוסחאות, מהמודל ←</a>
-      ${pairCard()}
-      ${groups.map(([course, list], gi) => `<section class="soft"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:20px">${esc(course)}</h2>${list.some((x) => !isNb(x) && x.kind !== "formulas" && !x.from && !x.demo) ? `<button class="btn ghost small-btn nb-btn" data-g="${gi}" type="button">${list.some((x) => isNb(x) && !x.from) ? "🔄 עדכון המחברת המסכמת" : "📓 מחברת מסכמת"}</button>` : ""}<button class="btn ghost small-btn sh-btn" data-g="${gi}" type="button" aria-expanded="false" aria-controls="shp-${gi}">🤝 שיתפו איתי (${list.filter((x) => x.from).length})</button><button class="btn ghost small-btn my-up" data-g="${gi}" type="button">📝 העלאת סיכום שלי</button></div>${levelPicker(course)}${sharedPanel(list, gi)}<div class="list" style="margin-top:10px">${list.filter((s) => !s.from).map(sumItem).join("")}</div></section>`).join("")}
-      ${items.length ? "" : `<section class="soft"><h2 style="font-size:20px;margin:0">עוד אין סיכומים</h2><p class="small muted">העלה/י מצגת או PDF של שיעור, או חבר/י את המודל – והסיכומים יגיעו לכאן, מותאמים לאיך שאת/ה לומד/ת.</p><div class="row" style="margin-top:8px"><a class="btn" href="#upload">📄 העלאת מצגת</a><a class="btn ghost" href="#connect">🔗 חיבור למודל</a></div></section>`}
+    return all.filter((x) => !(x.ref?.startsWith("local:") && localIds.has(x.ref.slice(6))) && !(x.server && !x.from && !isNb(x) && localTitles.has(normT(x.title))));
+  }
+  const folders = async () => buildFolders(await sumItems(), prefs.get()?.courses || []);
+  const MONTHS = ["ינו׳", "פבר׳", "מרץ", "אפר׳", "מאי", "יוני", "יולי", "אוג׳", "ספט׳", "אוק׳", "נוב׳", "דצמ׳"];
+  const BACK = (to, label) => `<a class="back-btn round" href="${to}" aria-label="${esc(label)}" title="${esc(label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>`;
+  // החץ והכותרת בשורה אחת, והספירה מתחת (PageHead באפליקציה)
+  const pageHead = (title, sub, back, backLabel) => `<div class="sf-head"><div class="sf-title">${BACK(back, backLabel)}<h1>${esc(title)}</h1></div>${sub ? `<p class="sf-sub">${esc(sub)}</p>` : ""}</div>`;
+  const searchBar = (label, course = "") => `<a class="sf-search" href="#search" data-course="${esc(course)}">${svg("search")}<span>${esc(label)}</span></a>`;
+  const toolSquares = (items) => `<div class="sf-tools">${items.map(([t, s, to, y]) => `<a class="sf-tool${y ? " y" : ""}" href="${to}"><b>${t}</b><span>${s}</span></a>`).join("")}</div>`;
+  // בדף קורס: החיפוש ו-4 הריבועים מסננים לקורס הזה (כמו params.course באפליקציה)
+  const bindCourseLinks = (course) => {
+    view.querySelectorAll(".sf-search").forEach((a) => (a.onclick = () => { try { if (a.dataset.course) sessionStorage.setItem("clearly-search-course", a.dataset.course); } catch { /* בלי סינון */ } }));
+    view.querySelectorAll(".sf-tool").forEach((a) => (a.onclick = () => { try { if (course) sessionStorage.setItem("clearly-folder", course); else sessionStorage.removeItem("clearly-folder"); } catch { /* בלי סינון */ } }));
+  };
 
+  async function summaries() {
+    const items = await sumItems();
+    const fs = buildFolders(items, prefs.get()?.courses || []);
+    const latest = fs.flatMap((f) => f.lessons.map((s) => ({ s, f }))).sort((a, b) => String(b.s.date).localeCompare(String(a.s.date))).slice(0, 4);
+    view.innerHTML = `<div class="page sumf" data-noback>
+      ${pageHead("הסיכומים שלי", `${fs.length} קורסים · ${nSum(items.length)}`, "#home", "חזרה לבית")}
+      ${searchBar("חיפוש בכל הסיכומים…")}
+      ${toolSquares([["📄 סיכום ממצגת / PDF", "מעלים קובץ ומקבלים סיכום", "#upload"], ["⭐ מה יהיה במבחן", "מה שהמרצים אמרו שחשוב", "#exam-focus", 1], ["🎧 פודקאסטים", "פרק קצר לכל סיכום", "#podcasts"], ["🧩 תוספים לשיעורים", "תרגילים, פתרונות וסילבוס", "#extras"]])}
+      ${pairCard()}
+      ${items.length ? "" : `<section class="soft"><h2 style="font-size:20px;margin:0">עוד אין סיכומים</h2><p class="small muted">העלה/י מצגת או PDF של שיעור, או חבר/י את המודל – והסיכומים יגיעו לכאן, מותאמים לאיך שאת/ה לומד/ת.</p><div class="row" style="margin-top:8px"><a class="btn" href="#upload">📄 העלאת מצגת</a><a class="btn ghost" href="#connect">🔗 חיבור למודל</a></div></section>`}
+      ${fs.length ? `<h2 class="sf-h">הקורסים שלי</h2><div class="sf-folders">${fs.map((f) => {
+        const empty = !f.total && !f.sharedCount;
+        return `<a class="sf-folder${empty ? " empty" : ""}" href="#sumc-${encodeURIComponent(f.name)}" style="--fc:${f.color}" aria-label="${esc(`${f.name}, ${empty ? "עוד אין סיכומים" : nSum(f.total)}${f.newCount ? `, ${f.newCount} חדשים` : ""}`)}"><i class="tab" aria-hidden="true"></i>${f.newCount ? `<span class="sf-new">${f.newCount} חדשים</span>` : ""}<b class="nm${f.newCount ? " pad" : ""}">${esc(f.name)}</b><span class="ct">${empty ? "עוד אין סיכומים" : `${nSum(f.total)}${f.formulas.length ? " · 📐 דף נוסחאות" : ""}`}</span></a>`;
+      }).join("")}</div>` : ""}
+      ${latest.length ? `<h2 class="sf-h">נוספו לאחרונה</h2><div class="sf-list">${latest.map(({ s, f }) => `<a class="sf-latest" href="#sum-${esc(s.id)}"><i style="background:${f.color}"></i><span><b>${escT(s.title)}</b><small>${esc(f.name)}</small></span></a>`).join("")}</div>` : ""}
     </div>`;
     bindImport(summaries);
     bindPair(summaries);
-    bindLevels(view);
-    // מחברת מסכמת: כל הסיכומים של הקורס בסיכום אחד (נספר כסיכום אחד מהמכסה היומית)
-    view.querySelectorAll(".my-up").forEach((b) => (b.onclick = () => ctx.ownSummary?.(groups[+b.dataset.g][0])));
-    view.querySelectorAll(".sh-btn").forEach((b) => (b.onclick = () => {
-      const p = view.querySelector("#shp-" + b.dataset.g); p.hidden = !p.hidden; b.setAttribute("aria-expanded", String(!p.hidden));
-      if (!p.hidden) { const f = p.querySelectorAll("details"); if (f.length === 1) f[0].open = true; }   // אדם אחד – פותחים ישר את התיקייה שלו
+    bindCourseLinks("");
+  }
+
+  // שורה ברשימה: היום מעל החודש, קו דק, הכותרת, והערה קטנה / "חדש" (Row באפליקציה)
+  const row = ({ date, icon, title, note, isNew, href }) => { const d = date ? new Date(date) : null; return `<a class="sf-row" href="${href}"><span class="dt">${d ? `<b>${d.getDate()}</b><small>${MONTHS[d.getMonth()]}</small>` : `<span class="ic">${icon}</span>`}</span><i class="hl" aria-hidden="true"></i><span class="tt">${escT(title)}${note ? `<small> · ${esc(note)}</small>` : ""}</span>${isNew ? '<span class="sf-new">חדש</span>' : ""}</a>`; };
+
+  async function coursePage(name, more = false) {
+    const f = (await folders()).find((x) => x.name === name);
+    if (!f) { view.innerHTML = `<div class="page sumf" data-noback>${pageHead(name || "קורס", "", "#summaries", "חזרה לסיכומים")}<p class="muted">הקורס לא נמצא ברשימת הקורסים שלך.</p></div>`; return; }
+    const lv = levelOf(f.name), t = Date.now();
+    const shown = more ? f.lessons : f.lessons.slice(0, 5);
+    const canNb = f.lessons.some((x) => !x.demo) && (!f.nb || f.nbMissing);
+    view.innerHTML = `<div class="page sumf" data-noback>
+      ${pageHead(f.name, f.total ? `${nSum(f.total)}${f.newCount ? ` · ${f.newCount} חדשים` : ""}` : "עוד אין סיכומים", "#summaries", "חזרה לסיכומים")}
+      ${searchBar("חיפוש בסיכומים של הקורס…", f.name)}
+      ${toolSquares([["📄 סיכום ממצגת", "קובץ שנכנס ישר לקורס הזה", "#upload"], ["⭐ מה יהיה במבחן", "מה שהמרצה אמר שחשוב בקורס", "#exam-focus", 1], ["🎧 פודקאסטים", "הפרקים של הקורס", "#podcasts"], ["🧩 תוספים", "תרגילים, פתרונות וסילבוס של הקורס", "#extras"]])}
+      ${f.total ? `<div class="sf-nb${f.nb ? " on" : ""}">${f.nb ? `<a class="in" href="#sum-${esc(f.nb.id)}">` : '<div class="in">'}<span class="ic">📓</span><span class="tx"><b>${f.nb ? "המחברת המסכמת" : "עוד אין מחברת מסכמת"}</b><small>${f.nb ? `נבנתה ב-${esc(fmtDay(f.nb.date))}` : `מחברת אחת מכל ${f.total} הסיכומים, מסודרת לפי נושאים`}</small>${f.nb ? `<small class="${f.nbMissing ? "warn" : "ok"}">${f.nbMissing ? `⚠️ חסרים בה ${f.nbMissing} שיעורים שנוספו אחר כך` : "✓ כל השיעורים בפנים"}</small>` : ""}</span>${f.nb ? "</a>" : "</div>"}${canNb ? `<button class="btn small-btn nb-btn" type="button">${f.nb ? "להשלים" : "לבנות"}</button>` : ""}</div>`
+        : '<div class="sf-nb"><div class="in"><span class="tx"><b>📓 עוד אין סיכומים בקורס</b><small>חבר/י את המודל או העלה/י מצגת, והסיכומים יגיעו לכאן.</small></span></div></div>'}
+      <div class="sf-lvl"><div class="r"><span class="lb">קושי עבורי:</span><span class="lvl" role="radiogroup" aria-label="רמת קושי של הקורס, 1 הכי קל ו-5 הכי קשה">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="lvl-b" role="radio" data-lvl="${n}" aria-checked="${lv === n}" aria-label="קושי ${n} מתוך 5">${n}</button>`).join("")}</span><a class="sf-pill" href="#sumsh-${encodeURIComponent(f.name)}">🤝 שיתפו איתי (${f.sharedCount})</a></div><small>1 קל לי · 5 הכי קשה</small></div>
+      ${f.total ? `<div class="sf-list"><div class="sf-lh"><i style="background:${f.color}"></i><b>השיעורים</b>${f.newCount ? `<span class="sf-new">${f.newCount} חדשים</span>` : ""}<small>${f.total}</small></div>
+        ${f.formulas[0] ? row({ icon: "📐", title: f.formulas[0].title, note: f.formulas.length > 1 ? `+${f.formulas.length - 1} קודמים` : "", href: `#sum-${esc(f.formulas[0].id)}` }) : ""}
+        ${shown.map((s) => row({ date: s.date, title: s.title, note: s.ta ? "שיעור תרגול" : "", isNew: t - new Date(s.date).getTime() < NEW_MS, href: `#sum-${esc(s.id)}` })).join("")}
+        ${more ? f.formulas.slice(1).map((s) => row({ date: s.date, title: `📐 ${s.title}`, href: `#sum-${esc(s.id)}` })).join("") : ""}
+        ${f.total > 6 ? `<button type="button" class="sf-more">${more ? "↑ להציג פחות" : `כל ${f.total} הסיכומים ←`}</button>` : ""}</div>` : ""}
+    </div>`;
+    bindCourseLinks(f.name);
+    view.querySelector(".sf-more")?.addEventListener("click", () => coursePage(name, !more));
+    view.querySelectorAll(".sf-lvl .lvl-b").forEach((b) => (b.onclick = () => {
+      const n = +b.dataset.lvl; setLevel(f.name, levelOf(f.name) === n ? 0 : n);
+      view.querySelectorAll(".sf-lvl .lvl-b").forEach((x) => x.setAttribute("aria-checked", String(+x.dataset.lvl === levelOf(f.name))));
+      toast(levelOf(f.name) ? `קושי ${levelOf(f.name)} מתוך 5. מעכשיו העוזר, הסיכומים החדשים והמבחנים יותאמו לזה` : "רמת הקושי נמחקה");
     }));
-    view.querySelectorAll(".nb-btn").forEach((b) => (b.onclick = async () => {
-      const course = groups[+b.dataset.g][0];
+    // המחברת המסכמת: הטקסט של כל הסיכומים שלי בקורס (מהישן לחדש), בלי מחברת קודמת (נספר כסיכום אחד מהמכסה)
+    const nbBtn = view.querySelector(".nb-btn");
+    if (nbBtn) nbBtn.onclick = async () => {
       if (!ctx.api) return;
-      b.disabled = true; const old = b.textContent; b.textContent = "בונה מחברת… (עד דקה)";
+      nbBtn.disabled = true; nbBtn.textContent = "בונה… (עד דקה)";
       try {
-        // הטקסט של כל הסיכומים שלי בקורס (מהישן לחדש), בלי דפי נוסחאות ובלי מחברת קודמת
-        const mine = groups[+b.dataset.g][1].filter((x) => !isNb(x) && x.kind !== "formulas" && !x.from && !x.demo).sort((x, y) => String(x.date).localeCompare(String(y.date)));
+        const mine = f.mine.filter((x) => !isNb(x) && !x.demo).sort((x, y) => String(x.date).localeCompare(String(y.date)));
         const toText = (html) => { const d = document.createElement("div"); d.innerHTML = html || ""; d.querySelectorAll("h1,h2,h3,h4,p,li,tr,br").forEach((n) => n.append("\n")); return d.textContent.replace(/\n{3,}/g, "\n\n").trim(); };
-        const text = mine.map((x) => `## ${x.title}\n${ctx.htmlToMd ? ctx.htmlToMd(x.html) : toText(x.html)}`).join("\n\n");   // Markdown: טבלאות ורשימות נשמרות
-        const r = await ctx.api.courseNotebook(course, text, Math.max(mine.length, 2));
+        const text = mine.map((x) => `## ${x.title}\n${ctx.htmlToMd ? ctx.htmlToMd(x.html) : toText(x.html)}`).join("\n\n");
+        // מחברת קיימת שומרת את שם הקורס שלה – כך היא מתעדכנת ולא נוצרת שנייה
+        const r = await ctx.api.courseNotebook(f.nb?.course || f.name, text, Math.max(mine.length, 2));
         await ctx.syncSummaries?.();
-        toast(`📓 המחברת המסכמת של ${course} מוכנה (מ-${r.count} סיכומים)`);
-        summaries();
-      } catch (err) { toast(err.message); b.disabled = false; b.textContent = old; }
-    }));
+        toast(`📓 המחברת המסכמת של ${f.name} מוכנה (מ-${r.count} סיכומים)`);
+        coursePage(name, more);
+      } catch (err) { toast(err.message); nbBtn.disabled = false; nbBtn.textContent = f.nb ? "להשלים" : "לבנות"; }
+    };
+  }
+
+  // "🤝 שיתפו איתי" של קורס אחד: כל חבר שמשתף את הקורס הוא תיקייה עם הסיכומים שלו. כולן פתוחות בהתחלה
+  const AV = ["#F472B6", "#60A5FA", "#34D399", "#FBBF24", "#A78BFA", "#FB923C"];
+  async function sharedPage(name) {
+    const f = (await folders()).find((x) => x.name === name);
+    const friends = f?.shared || [];
+    view.innerHTML = `<div class="page sumf" data-noback>
+      ${pageHead("🤝 שיתפו איתי", `${name}${friends.length ? ` · ${friends.length === 1 ? "חבר/ה אחד/ת שיתף/ה" : `${friends.length} חברים שיתפו`}` : ""}`, `#sumc-${encodeURIComponent(name)}`, "חזרה לקורס")}
+      ${friends.length ? friends.map((fr, i) => `<details class="sf-friend" open><summary><span class="av" style="background:${AV[i % AV.length]}">${esc(fr.name.trim().charAt(0))}</span><span class="tx"><b><bdi>${esc(fr.name)}</bdi></b><small>${fr.list.length === 1 ? "סיכום אחד בקורס הזה" : `${fr.list.length} סיכומים בקורס הזה`}</small></span><span class="chev" aria-hidden="true">‹</span></summary>${fr.list.map((s) => row({ date: s.date, title: s.title, href: `#sum-${esc(s.id)}` })).join("")}</details>`).join("")
+        : '<p class="muted">עוד אף אחד לא שיתף איתך סיכומים בקורס הזה.</p>'}
+      <p class="small muted">גם את/ה יכול/ה לשתף קורס עם חבר: בפרופיל של החבר ← 🤝 שיתוף.</p>
+    </div>`;
   }
 
   async function summaryPage(id) {
@@ -659,5 +712,5 @@ export function initStudy(ctx) {
       <p class="small muted" style="margin-top:8px">${mc.updated && !isNaN(new Date(mc.updated)) ? `עודכן <bdi>${new Date(mc.updated).toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}</bdi>. ` : ""}קבצים שסוכמו נפתחים כאן, באפליקציה.</p></section>`;
   }
 
-  return { levelOf, levelPicker, bindLevels, podcastAudio, syncNow, getCode, pairCard, bindPair, moodleCourse, moodleNew, moodleItem, moodleSection, moodleFilePage, summaryForMoodle, isNew, summaries, summaryPage, quizzes, quizById, mixQuiz, mixQuizCourse, quizEditor, importPack };
+  return { levelOf, levelPicker, bindLevels, podcastAudio, syncNow, getCode, pairCard, bindPair, moodleCourse, moodleNew, moodleItem, moodleSection, moodleFilePage, summaryForMoodle, isNew, summaries, coursePage, sharedPage, summaryPage, quizzes, quizById, mixQuiz, mixQuizCourse, quizEditor, importPack };
 }

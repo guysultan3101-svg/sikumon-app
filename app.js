@@ -1,4 +1,5 @@
 // Clearly – האפליקציה (גרסת בדיקה). ניווט לפי # בכתובת, כל מסך הוא פונקציה שמציירת HTML.
+import { takeFolder, inFolder } from "./folders.js";
 import { LessonRecorder, store, segmentsOf, support, recoverOrphans } from "./recorder.js";
 import { quizzesLeft } from "./limits.js";
 import { demoSummary, demoQuiz, onboardingQuestions, quizQuestion, newLearnIds } from "./demo-data.js";
@@ -164,7 +165,7 @@ function onboarding(step = 0, answers = {}) {
     return;
   }
   const q = onboardingQuestions[step - 1];
-  if (!q) return onboardingDone(answers);
+  if (!q) return consentStep(answers);
   const cur = answers[q.id];
   view.innerHTML = `<div class="page">
     <div class="progress" aria-hidden="true"><i style="width:${(step / onboardingQuestions.length) * 100}%"></i></div>
@@ -176,6 +177,51 @@ function onboarding(step = 0, answers = {}) {
   view.querySelectorAll(".opt").forEach((b) => (b.onclick = () => onboarding(step + 1, { ...answers, [q.id]: q.options[+b.dataset.i] })));
   // חזרה לשאלה הקודמת (או לפרטים בהתחלה). התשובות שכבר נבחרו נשמרות ומסומנות
   $("#obBack").onclick = () => onboarding(step - 1, answers);
+}
+
+// בשאלון ההרשמה (גיא 14.12.2026): אישור השליחה ל-AI כבר בדרך פנימה, כדי שהסיכומים האוטומטיים יעבדו מההתחלה.
+// "לא עכשיו" – ממשיכים, ונזכיר פעם ביום (חלון) + כרטיס בבית.
+function consentStep(answers) {
+  if (api.aiConsented()) return miluimStep(answers);
+  view.innerHTML = `<div class="page">
+    <p class="eyebrow">כמעט סיימנו</p>
+    <h2 style="font-size:28px">✨ סיכומים אוטומטיים</h2>
+    <div class="ac-box"><p>כדי לסכם לך שיעורים לבד, לתמלל ולענות על שאלות, Clearly שולחת את <b>הקבצים, ההקלטות והשאלות שלך</b> ל-<b>Google (Gemini)</b> – לעיבוד בלבד.</p>
+    <ul>
+      <li>המידע לא משמש לפרסום ולא נמכר</li>
+      <li>לא נשמר אצל Google אחרי העיבוד (לכל המאוחר 48 שעות), אצלנו רק הסיכום</li>
+      <li><a href="/privacy/" target="_blank" rel="noopener">מדיניות הפרטיות</a></li>
+    </ul></div>
+    <p class="small muted">אפשר לבטל בכל רגע בהגדרות ← AI</p>
+    <div class="ac-btns"><button class="btn" id="obAiYes">מסכים/ה – להפעיל סיכומים</button><button class="btn ghost" id="obAiNo">לא עכשיו</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="obBack">→ חזרה</button></div>
+  </div>`;
+  $("#obBack").onclick = () => onboarding(onboardingQuestions.length, answers);
+  $("#obAiNo").onclick = () => { aiAskDay.set(); miluimStep(answers); };   // "לא עכשיו" = כבר שאלנו היום – החלון לא קופץ שוב שניות אחר כך
+  $("#obAiYes").onclick = async () => {
+    const b = $("#obAiYes"); b.disabled = true; b.textContent = "שומרים…";
+    try { await api.giveAiConsent(); api.track("ai_consent"); toast("✓ הסיכומים האוטומטיים פועלים"); } catch (e) { toast(e.message); }
+    miluimStep(answers);
+  };
+}
+
+// המסך האחרון של השאלון (גיא, 13.12.2026 – כמו באפליקציה): "עשית מילואים?". "כן" מסביר את החודש להעלאת הטופס ומתחיל אותו
+function miluimStep(answers, pick = null) {
+  view.innerHTML = `<div class="page">
+    <p class="eyebrow">עוד שאלה אחת</p>
+    <h2 style="font-size:28px">🎖️ עשית מילואים?</h2>
+    <p class="muted">15 ימים ומעלה מ-1.1.2025</p>
+    <div class="options" style="grid-template-columns:1fr 1fr">${[["yes", "כן, עשיתי"], ["no", "לא"]].map(([k, l]) => `<button class="opt" data-k="${k}" aria-pressed="${pick === k}" style="justify-content:center;text-align:center;font-weight:700">${l}</button>`).join("")}</div>
+    ${pick === "yes" ? `<section class="soft" style="display:grid;gap:4px"><b>תודה על השירות! 💙 ככה זה עובד:</b><p class="small">1. יש לך <b>חודש</b> להעלות אישור תקופות שירות.</p><p class="small">2. אנחנו בודקים את הטופס, בדרך כלל עד יומיים.</p><p class="small">3. אחרי האישור: <b>הטבת מילואים</b> שמורה לך.</p><p class="small muted">נזכיר לך פעם ב-3 ימים עד שהטופס עולה.</p></section>` : ""}
+    <div class="row" style="margin-top:18px"><button class="btn" id="obDone" ${pick ? "" : "disabled"}>סיום</button><button class="btn ghost" id="obBack">→ חזרה</button></div>
+  </div>`;
+  view.querySelectorAll(".opt").forEach((b) => (b.onclick = () => miluimStep(answers, b.dataset.k)));
+  $("#obBack").onclick = () => (api.aiConsented() ? onboarding(onboardingQuestions.length, answers) : consentStep(answers));
+  $("#obDone").onclick = async () => {
+    const b = $("#obDone"); b.disabled = true;
+    if (pick === "yes") { b.textContent = "שומרים…"; await api.reservistDeclare().catch(() => { /* הצד בשרת עוד לא קיים */ }); rsvCache.at = 0; }
+    onboardingDone(answers);
+  };
 }
 
 // סוף השאלון: אין יותר שלב "כתבו קורסים" – הקורסים מגיעים מהמודל ומערכת השעות
@@ -191,61 +237,75 @@ function onboardingDone(answers) {
   serverSync(true);   // מביאים מיד קורסים ומערכת שעות מהשרת (אם המודל כבר מחובר), ושולחים אותם גם לפרופיל
 }
 
+// ---------- 🏠 הבית (14.12.2026): בדיוק כמו בית האפליקציה (העיצוב של גיא, סבב 3 – אושר 12.12; Clearly-app home.tsx) ----------
+// מלמעלה: התאריך; "שלום, <שם>" עם הפעמון והפרופיל; "מה בא לך ללמוד היום?" עם שורת חיפוש/שאלה והצעות מוכנות;
+// השיעורים של היום; המחברת של השיעור הנוכחי או הבא; ההגשות הבאות; ו"📋 מה חסר לי" (עד 3).
+const H_MONTHS = ["ינו׳", "פבר׳", "מרץ", "אפר׳", "מאי", "יוני", "יולי", "אוג׳", "ספט׳", "אוק׳", "נוב׳", "דצמ׳"];
+const H_DN = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
+const hInTime = (m) => { if (m < 60) return `בעוד ${m} דקות`; const h = Math.floor(m / 60), r = m % 60; return `בעוד ${h === 1 ? "שעה" : h === 2 ? "שעתיים" : `${h} שעות`}${r ? ` ו-${r} דק׳` : ""}`; };
 async function home() {
   const p = prefs.get();
   const items = await store.listItems();
-  const news = await study.moodleNew();
-  const nowSlot = currentSlot();
-  const next = (await extras.upcoming()).slice(0, 3);
-  const hasMarks = (await store.listRecordings()).some((r) => (r.marks || []).length);
-  const tq = await tools.openQuestions();
-  const lastSum = items.filter((x) => x.type === "summary" && x.kind !== "formulas").sort((a, b) => b.date.localeCompare(a.date))[0];
-  const quizCount = items.filter((x) => x.type === "quiz").length;
-  const recent = (await store.listLessons()).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || "")).slice(0, 3);
+  const lessonsStore = await store.listLessons();
   const connected = isAdmin || await api.moodleConnected().catch(() => true);   // לא ידוע = לא מציגים אזהרה
-  const todayEv = await planner.eventsBetween(new Date(), new Date()).catch(() => []);
-  const weekAgo = new Date(Date.now() - 7 * 864e5).toLocaleDateString("en-CA");
-  const newSums = items.filter((x) => x.type === "summary" && x.kind !== "formulas" && (x.date || "") >= weekAgo).sort((a, b) => b.date.localeCompare(a.date));
-  const evLine = (e) => `<bdi>${esc(e.time || "")}</bdi> ${e.kind === "exam" ? "📝" : e.kind === "deadline" ? "📌" : "🎓"} ${esc(e.kind === "lesson" ? e.course : e.title)}`;
-  view.innerHTML = `<div class="page home-page">
-    <div class="home-head">
-      <p class="eyebrow">${new Date().toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })}</p>
-      <div class="row home-hrow"><h1 style="font-size:clamp(30px,5vw,44px)">היי${p.name ? " " + esc(p.name) : ""}${(p.streak || 0) > 1 && p.streakDay >= new Date(Date.now() - 864e5).toLocaleDateString("en-CA") ? ` <span class="streak">🔥 ${p.streak}</span>` : ""}</h1><span class="row home-tools"><a href="#search" class="tool" aria-label="חיפוש בכל החומר">${svg("search")}</a><a href="#inbox" class="tool bell" aria-label="הודעות">${svg("bell")}<span class="bell-n" hidden></span></a><a href="#profile" class="tool bell" aria-label="הפרופיל והחברים">${svg("user")}<span class="prof-n bell-x" hidden></span></a></span></div>
+  const rsv = await reservist();
+  const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+  const todayK = now.toLocaleDateString("en-CA");
+  const lessons = (await planner.eventsBetween(now, now).catch(() => [])).filter((e) => e.kind === "lesson").sort((a, b) => toMin(a.time) - toMin(b.time));
+  const later = (await planner.eventsBetween(new Date(now.getTime() + 864e5), new Date(now.getTime() + 21 * 864e5)).catch(() => [])).filter((e) => e.kind === "lesson");
+  // השיעור שהמחברת שלו בשורה: עכשיו, אחרת הבא היום, אחרת (אחרי האחרון, עד חצות) האחרון של היום; ביום בלי שיעורים – הבא במערכת
+  let row = null;
+  const cur = lessons.find((e) => nowMin >= toMin(e.time) && nowMin < toMin(e.end || e.time));
+  const nxt = lessons.find((e) => toMin(e.time) > nowMin), last = lessons[lessons.length - 1];
+  if (cur) row = { e: cur, when: `עכשיו בשיעור · עד ${cur.end || ""}` };
+  else if (nxt) row = { e: nxt, when: `היום ${nxt.time} · ${hInTime(toMin(nxt.time) - nowMin)}` };
+  else if (last) row = { e: last, when: `היום ${last.time}` };
+  else if (later[0]) { const n = later[0], d = new Date(`${n.date}T00:00`), days = Math.round((d - new Date(`${todayK}T00:00`)) / 864e5); row = { e: n, when: `${days === 1 ? "מחר" : `יום ${H_DN[d.getDay()]}`} ${n.time}${days > 1 ? ` · בעוד ${days === 2 ? "יומיים" : `${days} ימים`}` : ""}` }; }
+  const nbOf = (e) => lessonsStore.find((l) => l.course === e.course && String(l.date || "").slice(0, 10) === e.date);
+  const rowNb = row ? nbOf(row.e) : null;
+  const dues = (await extras.upcoming()).slice(0, 3);
+  const missing = (await practice.missing().catch(() => [])).slice(0, 3);
+  const sums = items.filter((x) => x.type === "summary" && x.kind !== "formulas" && !x.demo).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  const courses = p.courses || [];
+  const sugg = [sums[0] ? `תסביר לי ${sums[0].title}` : null, courses[0] ? `מבחן על ${courses[0]}` : null, courses[1] ? `מה חשוב ב${courses[1]}?` : null, "סכם לי את השבוע"].filter(Boolean);
+  const dueRow = (x) => {
+    const d = new Date(x.when), n = extras.daysTo ? extras.daysTo(x.when) : Math.round((new Date(x.when) - now) / 864e5);
+    const hh = String(x.when).slice(11, 16), left = n <= 0 ? `היום, ${hh}` : n === 1 ? `מחר, ${hh}` : `בעוד ${n} ימים`;
+    const col = n <= 2 ? "var(--red, #DC2626)" : n <= 7 ? "#B45309" : "var(--ink-soft)";
+    const href = x.key ? `#assign-${encodeURIComponent(x.key)}` : "#deadlines";
+    return `<a class="h-due" href="${href}" aria-label="${esc(x.title)}, ${esc(x.course || "")}, ${left}"><span class="h-date"><b>${d.getDate()}</b><small>${H_MONTHS[d.getMonth()]}</small></span><i class="h-sep"></i><span class="h-txt"><b>${esc(x.title)}</b><small>${esc(x.course || "")}</small></span><span class="h-left" style="color:${col}">${left}</span></a>`;
+  };
+  view.innerHTML = `<div class="page home-page home2">
+    <div class="h-top">
+      <p class="h-date-line">${now.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })}</p>
+      <div class="h-hello"><span class="h-name">שלום${p.name ? ", " + esc(String(p.name).split(" ")[0]) : ""}</span><span class="row home-tools"><a href="#inbox" class="tool bell" aria-label="הודעות">${svg("bell")}<span class="bell-n" hidden></span></a><a href="#profile" class="tool bell" aria-label="הפרופיל והחברים">${svg("user")}<span class="prof-n bell-x" hidden></span></a></span></div>
+      <h1 class="h-q">מה בא לך ללמוד היום?</h1>
     </div>
-    <div class="quad">
-      <a class="card" href="#summaries"><b class="card-t">📄 סיכומים חדשים</b><p class="small muted">${newSums.length ? `${newSums.length} מהשבוע האחרון · ${esc(newSums[0].course)}` : "עוד אין סיכומים חדשים השבוע"}</p><span class="small go">לסיכומים ←</span></a>
-      <a class="card" href="#notebooks"><b class="card-t">📓 מחברות</b><p class="small muted">${recent[0] ? `להמשיך: ${esc(recent[0].course)}` : "כל השיעורים, לפי קורס"}</p><span class="small go">למחברות ←</span></a>
-      <a class="card" href="#calendar"><b class="card-t">📅 היום ביומן</b><p class="small muted">${todayEv.length ? todayEv.slice(0, 3).map(evLine).join("<br>") : "אין היום שיעורים, הגשות או מבחנים"}</p><span class="small go">ליומן ←</span></a>
-      <a class="card" href="#missed-lesson"><b class="card-t">🙋 פספסתי שיעור</b><p class="small muted">מבקשים מהחברים בקורס סיכום, תמונה של הלוח או הקלטה</p><span class="small go">לבקש ←</span></a>
-    </div>
-    ${connected ? "" : '<a class="notice" href="#connect" style="display:block;text-decoration:none;color:inherit"><b>🔒 סיכומים, מבחנים ושאלות ל-AI נפתחים אחרי חיבור המודל.</b><br><span class="small">מתקינים את התוסף במחשב (כ-3 דקות), והוא מביא את הקורסים. לחץ/י לפרטים ←</span></a>'}
-    <a class="card" href="#record" hidden style="text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:16px">
-      <div><h2 style="font-size:24px">${nowSlot ? "עכשיו: " + esc(nowSlot.course) : "מתחיל שיעור?"}</h2><p class="muted">${nowSlot ? `<bdi>${nowSlot.start}–${nowSlot.end}</bdi> · לחיצה אחת, וההקלטה נכנסת ישר למחברת של הקורס.` : "לחיצה אחת ומתחילים להקליט. ההקלטה נכנסת למחברת של השיעור."}</p></div>
-      <span class="rec-btn" style="width:84px;height:84px;box-shadow:3px 3px 0 var(--ink);flex:none">${svg("mic")}</span>
-    </a>
-    ${false && news && news.length ? `<section class="soft"><div class="row" style="justify-content:space-between"><h3>חדש במודל <span class="chip new">${news.length}</span></h3><a class="small" href="#notebooks">לפי קורסים</a></div><div class="list" style="margin-top:10px">${news.slice(0, 5).map((it) => study.moodleItem(it, true)).join("")}</div></section>` : ""}
-    ${next.length ? `<section class="soft"><div class="row" style="justify-content:space-between"><h3>⏳ לוח מבחנים והגשת עבודות</h3><a class="small" href="#deadlines">לכל הלוח</a></div><div class="list" style="margin-top:10px">${next.map((x) => `<a class="item" href="${x.key ? "#assign-" + esc(encodeURIComponent(x.key)) : "#deadlines"}"><span style="min-width:0"><span class="t">${esc(x.title)}</span><br><span class="small muted">${esc(x.course)}</span></span>${extras.chip(x)}</a>`).join("")}</div></section>` : ""}
-    <section class="soft" id="homeFeedSec" hidden><div class="row" style="justify-content:space-between"><h3>📰 מהחברים</h3><a class="small" href="#social">לכל הפיד</a></div><div class="feed" id="homeFeed" style="margin-top:10px"><p class="small muted">טוען…</p></div></section>
-    ${tq.length ? `<a class="item" href="#questions"><span style="min-width:0"><span class="t">🙋 ${tq.length} שאלות למתרגל</span><br><span class="small muted">${esc(tq[0].course)}: ${esc(tq[0].text)}</span></span></a>` : ""}
-    ${hasMarks ? `<a class="item" href="#reels"><span><span class="t">🎬 הרגעים החשובים מהשיעורים</span><br><span class="small muted">קטע של דקה סביב כל ⭐ שסימנת</span></span></a>` : ""}
-    ${study.getCode() ? "" : `<div class="grid2"><a class="card" href="#upload"><b class="card-t">📄 סיכום ממצגת</b><p class="small muted">מעלים מצגת או PDF של שיעור ומקבלים סיכום אישי + מבחן</p></a><a class="card" href="#connect"><b class="card-t">🔗 חיבור למודל</b><p class="small muted">תוסף לכרום במחשב – כל קובץ חדש במודל מסוכם לבד</p></a></div>`}
-    ${installHint()}
-    <div class="grid2">
-      <section class="soft"><h3>הסיכום האחרון</h3>
-        ${lastSum ? `<a class="item" href="#sum-${esc(lastSum.id)}" style="margin-top:12px"><span style="min-width:0"><span class="t">${esc(lastSum.course)}</span><br><span class="small muted">${esc(lastSum.title).replace(/(?<![\d.\/]|\d\s*[–-]\s*)(\d+)\s*([–-])\s*(\d+)(?![\d.\/]|\s*[–-]\s*\d)/g, '<bdi dir="ltr">$1$2$3</bdi>')}</span></span></a>` : `<a class="item" href="#upload" style="margin-top:12px"><span><span class="t">📄 הסיכום הראשון שלך</span><br><span class="small muted">מעלים מצגת או PDF של שיעור</span></span></a>`}
-      </section>
-      <section class="soft"><h3>המבחנים שלי</h3>
-        <a class="item" href="${quizCount ? "#quizzes" : "#upload"}" style="margin-top:12px"><span><span class="t">${quizCount ? quizCount + " מבחנים מחכים לך" : "עוד אין מבחנים"}</span><br><span class="small muted">${quizCount ? "על כל סיכום, וגם מבחנים שתכתוב בעצמך" : "מבחן קצר נוצר לבד עם כל סיכום"}</span></span></a>
-      </section>
-    </div>
-    <section class="soft"><div class="row" style="justify-content:space-between"><h3>להמשיך מאיפה שהפסקת</h3><a href="#notebooks" class="small">כל המחברות</a></div>
-      <div class="list" style="margin-top:12px">${recent.length ? recent.map((l) => lessonItem(l, true)).join("") : '<p class="muted">עוד אין שיעורים. פתח/י <a href="#notebooks">מחברת</a> או התחל/י הקלטה, והשיעור יופיע כאן.</p>'}</div>
+    ${rsvRow(rsv)}
+    <form class="h-ask" id="hAsk" role="search"><input id="hQ" name="q" type="search" placeholder="חיפוש בחומר, או שאלה לעוזר…" aria-label="חיפוש בחומר, או שאלה לעוזר" autocomplete="off"><button type="submit" aria-label="שליחה"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
+    <div class="h-sugg">${sugg.map((x) => `<button type="button" class="h-chip" data-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+    ${connected && !api.aiConsented() ? '<button type="button" class="h-consent" id="hConsent">✨ סיכומים אוטומטיים כבויים – לחיצה להפעלה</button>' : ""}
+    ${connected ? "" : '<a class="h-warn" href="#connect">🔗 חיבור למודל – הקורסים, המטלות והסיכומים מגיעים לבד ←</a>'}
+    <section class="h-sec"><p class="h-today">היום</p>
+      ${lessons.length ? lessons.map((e) => { const st = nowMin >= toMin(e.end || e.time) ? "past" : nowMin >= toMin(e.time) ? "now" : ""; return `<button type="button" class="h-les ${st}" data-c="${esc(e.course)}" data-d="${e.date}" aria-label="${esc(e.time)} ${esc(e.course)}${st === "now" ? ", עכשיו" : ""}"><i></i><b class="t">${esc(e.time)}</b><b class="c">${esc(e.course)}</b>${st ? `<small>${st === "now" ? "עכשיו" : "עבר"}</small>` : ""}</button>`; }).join("") : '<div class="h-les none">אין שיעורים היום</div>'}
+    </section>
+    <hr class="h-hr">
+    <section class="h-sec"><div class="h-head"><h2>המחברת לשיעור</h2><a href="#notebooks">כל המחברות ←</a></div>
+      ${row ? `<button type="button" class="h-nb" id="hNb" data-c="${esc(row.e.course)}" data-d="${row.e.date}" aria-label="${rowNb ? "להמשיך" : "מחברת חדשה"}: ${esc(row.e.course)}"><span class="h-page" aria-hidden="true"></span><span class="h-txt"><b>${esc(rowNb?.title || row.e.course)}</b><small>${rowNb ? esc(row.e.course) + " · " : ""}${esc(row.when)}</small></span><span class="h-pill ${rowNb ? "" : "blue"}">${rowNb ? "להמשיך" : "＋ חדשה"}</span></button>`
+        : '<a class="h-box" href="#timetable">כדי שהמחברת של השיעור תופיע כאן, צריך מערכת שעות ←</a>'}
+    </section>
+    <section class="h-sec"><div class="h-head"><h2>הגשת עבודות</h2><a href="#deadlines">הכול ←</a></div>
+      <div class="h-list">${dues.length ? dues.map(dueRow).join("") : '<p class="h-empty">אין הגשות או מבחנים קרובים</p>'}</div>
+    </section>
+    <section class="h-sec"><h2 class="h-h2">📋 מה חסר לי</h2>
+      <div class="h-list">${missing.length ? missing.map((m) => { const href = m.kind === "quiz" ? `#quiz-${esc(m.id)}` : "#"; const title = m.kind === "quiz" ? (items.find((x) => x.id === m.id)?.title || m.course) : `${m.course} · יום ${H_DN[new Date(m.date + "T00:00").getDay()]} ${new Date(m.date + "T00:00").getDate()}.${new Date(m.date + "T00:00").getMonth() + 1}`; return `<a class="h-miss" href="${href}" ${m.kind === "lesson" ? `data-c="${esc(m.course)}" data-d="${m.date}"` : ""}><span class="h-ic">${m.kind === "quiz" ? "✅" : "📓"}</span><span class="h-txt"><b>${esc(title)}</b><small>${m.kind === "quiz" ? "עוד לא עשית את המבחן על הסיכום" : "אין במחברת כתב, הקלדה או הקלטה"}</small></span><span class="h-pill">${m.kind === "quiz" ? "למבחן" : "להשלים"}</span></a>`; }).join("") : '<p class="h-empty">אין פערים. כל הכבוד! 🎉</p>'}</div>
     </section>
   </div>`;
-  $("#hideInstall") && ($("#hideInstall").onclick = () => {
-    try { localStorage.setItem("sikumon-hide-install", "1"); } catch { /* */ }
-    $(".install").remove();
-  });
+  const ask = (t) => { const v = String(t || "").trim(); if (v) location.hash = "search-" + encodeURIComponent(v); };
+  $("#hAsk").onsubmit = (ev) => { ev.preventDefault(); ask($("#hQ").value); };
+  view.querySelectorAll(".h-chip").forEach((b) => (b.onclick = () => ask(b.dataset.q)));
+  const openNb = async (course, date) => { const l = await lessonForToday(course, date); location.hash = "lesson-" + l.id; };
+  view.querySelectorAll(".h-les[data-c], #hNb, .h-miss[data-c]").forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); openNb(b.dataset.c, b.dataset.d); }));
 }
 
 // ----- משוב מהבודקים: מה עבד, כמה זה שווה, האם ימליצו -----
@@ -431,7 +491,8 @@ function bindPods(list) {
   view.querySelectorAll("[data-pod]").forEach((el) => (el.querySelector(".pod-play").onclick = () => { const p = list.find((x) => x.id === el.dataset.pod); if (p) playPodcast(p); }));
 }
 async function podcastsPage() {
-  const list = await podcastsList();
+  const fold = takeFolder();   // מדף קורס: רק הפרקים של הקורס
+  const list = (await podcastsList()).filter((p) => inFolder(p.course, fold, prefs.get()?.courses));
   const by = list.reduce((m, p) => ((m[p.course] = m[p.course] || []).push(p), m), {});
   view.innerHTML = `<div class="page">
     <h1 style="font-size:30px">🎧 פודקאסטים על השיעורים</h1>
@@ -1562,8 +1623,8 @@ async function profile() {
       <a class="card" href="#social-friends"><b class="card-t">👥 חברים <span class="prof-n chip new" hidden></span></b><p class="small muted">בקשות חברות, הוספת חברים ואנשים שאולי תכיר/י</p><span class="small go">לחברים ←</span></a>
       <a class="card" href="#scholarships"><b class="card-t">🎓 מלגות</b><p class="small muted">מלגות שמתאימות לך, עם ציון התאמה ומתי מגישים</p><span class="small go">למלגות ←</span></a>
       <a class="card" href="#rights"><b class="card-t">⚖️ הזכויות שלי</b><p class="small muted">מילואים, הריון ולידה, מפונים ועוד – לפי המוסד שלך</p><span class="small go">לזכויות ←</span></a>
-      <a class="card" href="#benefits"><b class="card-t">🎁 הטבות לחברים</b><p class="small muted">חבר מביא חבר ומילואים. ייפתחו כשהאפליקציה תופץ לכולם.</p><span class="small go">להטבות ←</span></a>
-      <a class="card ai-row" href="#settings-ai"><b class="card-t">🤖 ${ownAI ? "ה-AI שלך מחובר" : "חבר/י את ה-AI שלך"}</b><p class="small muted">${ownAI ? `✓ ${esc(ai.PROVIDERS[ai.provider()]?.name || "")} – בלי הגבלה` : "רוצה בלי הגבלה? חבר/י את ה-AI שלך (גם בחינם)"}</p><span class="small go">${ownAI ? "להגדרות ←" : "לחבר ←"}</span></a>
+      <a class="card" href="#benefits"><b class="card-t">🎁 הטבות לחברים</b><p class="small muted">חבר מביא חבר ומילואים – ייפתחו כשהאפליקציה תופץ לכולם.</p><span class="small go">להטבות ←</span></a>
+      ${ownAI ? "" : "<!--"}<a class="card ai-row" href="#settings-ai"><b class="card-t">🤖 ${ownAI ? "ה-AI שלך מחובר" : "חבר/י את ה-AI שלך"}</b><p class="small muted">${ownAI ? `✓ ${esc(ai.PROVIDERS[ai.provider()]?.name || "")} – בלי הגבלה` : "רוצה בלי הגבלה? חבר/י את ה-AI שלך (גם בחינם)"}</p><span class="small go">${ownAI ? "להגדרות ←" : "לחבר ←"}</span></a>${ownAI ? "" : "-->"}
     </div>
     <section class="my-content" aria-label="התוכן שלי"><h2 style="font-size:20px;margin:0 0 8px">התוכן שלי</h2>
       <nav class="snav" aria-label="התוכן שלי">${[["posts", "📝 שפרסמתי"], ["liked", "❤️ אהבתי"], ["saved", "🔖 שמורים"]].map(([k, l], i) => `<a href="#profile" data-ct="${k}" ${i ? "" : 'aria-current="page"'}>${l}</a>`).join("")}</nav>
@@ -1588,35 +1649,48 @@ async function myContent(tab) {
 
 // ---------- ניתוב ----------
 // הודעה על עדכון תנאי השימוש: למי שהסכים לגרסה קודמת. נסגרת ב"הבנתי" (נזכר במכשיר)
-// מי שעוד לא אישר: מבקשים פעם אחת לכל כניסה לאתר (בלי זה גם הסיכומים מהתוסף ברקע נעצרים)
+// מי שעוד לא אישר: החלון קופץ פעם ביום (גיא 14.12.2026; קודם – פעם בכל כניסה). בלי אישור גם הסיכומים מהתוסף ברקע נעצרים
 let aiAsked = false;
+const aiAskDay = { get() { try { return localStorage.getItem("clearly-ai-ask-day"); } catch { return null; } }, set() { try { localStorage.setItem("clearly-ai-ask-day", new Date().toLocaleDateString("en-CA")); } catch { /* מצב פרטי */ } } };
 function aiConsentNotice() {
+  if (aiAskDay.get() === new Date().toLocaleDateString("en-CA")) return;
   if (aiAsked || api.aiConsented() || !api.user() || !api.profile() || api.profile().access === "waitlist" || !prefs.get()) return;
   if (document.querySelector(".modal") || /signup|login|legal/.test(location.hash)) return;
-  aiAsked = true;
+  aiAsked = true; aiAskDay.set();
   api.ensureAiConsent().then(() => toast("✓ תודה! הסיכומים ממשיכים")).catch(() => {});
 }
 // ---------- הסכמה לשליחה ל-AI (אפל 5.1.2, גיא 10.12.2026): חלון חד-פעמי לפני הסיכום/השאלה/התמלול הראשונים ----------
 api.setConsentPrompt(() => new Promise((resolve) => {
   document.getElementById("aiConsent")?.remove();
   const back = document.activeElement;
-  document.body.insertAdjacentHTML("beforeend", `<div class="modal" id="aiConsent" role="dialog" aria-modal="true" aria-labelledby="acT"><div class="card" style="max-width:500px;display:grid;gap:12px">
-    <h2 id="acT" style="margin:0">לפני שמתחילים עם ה-AI</h2>
-    <p style="margin:0">כדי לסכם, לתמלל ולענות על שאלות, Clearly שולחת את <b>הקבצים, ההקלטות והשאלות שלך</b> ל<b>כלי AI חיצוני</b> – לעיבוד בלבד.</p>
-    <ul class="small muted" style="margin:0;padding-inline-start:18px;display:grid;gap:4px">
-      <li>המידע לא משמש לפרסום ולא נמכר לאף אחד.</li>
-      <li>הקבצים וההקלטות לא נשמרים אצל כלי ה-AI אחרי העיבוד (לכל המאוחר 48 שעות). אצלנו נשמר רק הסיכום.</li>
-      <li>אפשר לקרוא עוד ב<a href="#legal-privacy">מדיניות הפרטיות</a>.</li>
-    </ul>
-    <p class="small muted" style="margin:0">בלי אישור אי אפשר להשתמש בסיכומים, בתמלול ובעוזר. האישור נשמר בחשבון שלך (גם באפליקציה).</p>
-    <div class="row"><button class="btn" type="button" id="acYes">מסכים/ה</button><button class="btn ghost" type="button" id="acNo">לא עכשיו</button></div>
+  // אותו חלון כמו באפליקציה (14.12.2026): "✨ סיכומים אוטומטיים", הטקסט בכרטיס, ושני כפתורים לכל הרוחב
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal" id="aiConsent" role="dialog" aria-modal="true" aria-labelledby="acT"><div class="card ac-card">
+    <h2 id="acT">✨ סיכומים אוטומטיים</h2>
+    <div class="ac-box"><p>כדי לסכם לך שיעורים לבד, לתמלל ולענות על שאלות, Clearly שולחת את <b>הקבצים, ההקלטות והשאלות שלך</b> ל-<b>Google (Gemini)</b> – לעיבוד בלבד.</p>
+    <ul>
+      <li>המידע לא משמש לפרסום ולא נמכר</li>
+      <li>לא נשמר אצל Google אחרי העיבוד (לכל המאוחר 48 שעות), אצלנו רק הסיכום</li>
+      <li><a href="#legal-privacy">מדיניות הפרטיות</a></li>
+    </ul></div>
+    <p class="small muted">אפשר לבטל בכל רגע בהגדרות ← AI</p>
+    <button class="btn" type="button" id="acYes">מסכים/ה – להפעיל סיכומים</button>
+    <button class="btn ghost" type="button" id="acNo">לא עכשיו</button>
   </div></div>`);
   const m = document.getElementById("aiConsent");
   const done = (v) => { m.remove(); back?.focus?.(); if (v) api.track("ai_consent"); resolve(v); };
   m.querySelector("#acYes").onclick = () => done(true);
   m.querySelector("#acNo").onclick = () => done(false);
   m.querySelector("a").onclick = () => done(false);
-  m.querySelector("#acYes").focus();
+  // נגישות: הפוקוס בתוך החלון (גם אם הדף מאחור צויר אחרי שהחלון נפתח), Tab נשאר בתוכו, Escape = "לא עכשיו"
+  const focusIn = () => { if (document.body.contains(m) && !m.contains(document.activeElement)) m.querySelector("#acYes").focus(); };
+  focusIn(); setTimeout(focusIn, 400); setTimeout(focusIn, 1500);
+  m.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); done(false); return; }
+    if (e.key !== "Tab") return;
+    const f = [...m.querySelectorAll("a[href], button")], i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+  });
 }));
 
 // ---------- חומר מהעבר (8.12.2026): אחרי החיבור הראשון למודל – מה הגיע מהכיתה, ומה לעשות עם השאר ----------
@@ -1760,10 +1834,10 @@ async function routeInner() {
   if (!hash.startsWith("lesson-")) closeLesson();
   if (hash === "social-missed") hash = "missed-lesson";
   if (hash !== prevHashCur) { prevHash = prevHashCur; prevHashCur = hash; }
-  const tab = hash === "missed-lesson" || hash === "upload" ? "summaries" : hash === "connect" ? "home" : hash.startsWith("share-") ? "social" : hash.startsWith("messages") || hash.startsWith("dm-") || hash === "groups" || hash.startsWith("g-") ? "messages" : hash.startsWith("settings") || hash.startsWith("legal-") || hash.startsWith("profile") || hash === "social-friends" || hash === "friends-list" ? "profile" : hash.startsWith("social") || hash.startsWith("u-") ? "social" : hash.startsWith("calendar") ? "calendar" : hash === "inbox" || hash === "weekly" || hash.startsWith("msg-") ? "home" : hash === "deadlines" ? "quizzes" : hash.startsWith("sum") || hash === "summary" || hash === "exam-focus" ? "summaries" : hash.startsWith("reels") ? "notebooks" : hash === "podcasts" ? "summaries" : hash.startsWith("cards") || hash === "progress" || hash === "sim" ? "quizzes" : hash.startsWith("search") || hash === "questions" ? "home" : hash === "missing" ? "home" : hash.startsWith("sum") || hash === "summary" ? "summaries" : hash.startsWith("quiz") ? "quizzes" : hash.startsWith("rec-") || hash.startsWith("tr-") || hash.startsWith("mf-") || hash.startsWith("course-") || hash.startsWith("lesson-") || hash === "recordings" ? "notebooks" : hash === "summary" || hash === "quiz" ? "summaries" : hash === "timetable" ? "calendar" : hash === "feedback" || hash === "diag" || hash === "rights" || hash === "benefits" || hash === "scholarships" ? "profile" : hash.startsWith("assign-") ? "assignments" : hash.startsWith("materials-") ? "calendar" : hash === "admin" ? "profile" : hash;
+  const tab = hash === "missed-lesson" || hash === "upload" ? "summaries" : hash === "connect" ? "home" : hash.startsWith("share-") ? "social" : hash.startsWith("messages") || hash.startsWith("dm-") || hash === "groups" || hash.startsWith("g-") ? "messages" : hash.startsWith("settings") || hash.startsWith("legal-") || hash.startsWith("profile") || hash === "social-friends" || hash === "friends-list" ? "profile" : hash.startsWith("social") || hash.startsWith("u-") ? "social" : hash.startsWith("calendar") ? "calendar" : hash === "inbox" || hash === "weekly" || hash.startsWith("msg-") ? "home" : hash === "deadlines" ? "quizzes" : hash.startsWith("sum") || hash === "summary" || hash === "exam-focus" ? "summaries" : hash.startsWith("reels") ? "notebooks" : hash === "podcasts" ? "summaries" : hash.startsWith("cards") || hash === "progress" || hash === "sim" ? "quizzes" : hash.startsWith("search") || hash === "questions" ? "home" : hash === "missing" ? "home" : hash.startsWith("sum") || hash === "summary" ? "summaries" : hash.startsWith("quiz") ? "quizzes" : hash.startsWith("rec-") || hash.startsWith("tr-") || hash.startsWith("mf-") || hash.startsWith("course-") || hash.startsWith("lesson-") || hash === "recordings" ? "notebooks" : hash === "summary" || hash === "quiz" ? "summaries" : hash === "timetable" ? "calendar" : hash === "feedback" || hash === "diag" || hash === "reservist" || hash === "rights" || hash === "benefits" || hash === "scholarships" ? "profile" : hash.startsWith("assign-") ? "assignments" : hash.startsWith("materials-") ? "calendar" : hash === "admin" ? "profile" : hash;
   curTab = tab;
   renderTabs(tab === "profile" ? "" : MERGED[tab] || tab);
-  if (hash === "home") { await home(); planner.inboxStore().then(planner.paintBadge); paintMoodlePaused(); }
+  if (hash === "home") { await home(); planner.inboxStore().then(planner.paintBadge); paintMoodlePaused(); const hc = $("#hConsent"); if (hc) hc.onclick = () => api.ensureAiConsent().then(() => { toast("✓ תודה! הסיכומים יוכנו כבר עכשיו"); hc.remove(); }).catch(() => {}); }
   else if (hash === "record") record();
   else if (hash === "recordings") await recordings();
   else if (hash.startsWith("rec-")) await recordingDetail(hash.slice(4));
@@ -1773,24 +1847,10 @@ async function routeInner() {
   else if (hash.startsWith("materials-")) await planner.materials(decodeURIComponent(hash.slice(10)));
   else if (hash.startsWith("mf-")) { await study.moodleFilePage(decodeURIComponent(hash.slice(3))); tools.attachReader?.(); }
   else if (hash === "extras") await planner.lessonExtras();
-  else if (hash === "summaries") {
-    await study.summaries();
-    const pods = await podcastsList();
-    const nx = (await extras.upcoming())[0];
-    view.querySelector(".page h1")?.insertAdjacentHTML("afterend", `<div class="quad">
-      <a class="card" href="#upload"><b class="card-t">📄 סיכום ממצגת / PDF</b><p class="small muted">מעלים קובץ של שיעור, ומקבלים סיכום לפי איך שאת/ה לומד/ת</p></a>
-      <a class="card star-card" href="#exam-focus"><b class="card-t">⭐ מה יהיה במבחן</b><p class="small muted">כל מה שהמרצים אמרו שחשוב, מכל הסיכומים</p></a>
-      <a class="card" href="#podcasts"><b class="card-t">🎧 פודקאסטים</b><p class="small muted">${pods.length ? `${pods.length} פרקים קצרים על השיעורים` : "פרק קצר נוצר לבד לכל סיכום"}</p></a>
-      <a class="card" href="#extras"><b class="card-t">🧩 תוספים לשיעורים</b><p class="small muted">דפי עבודה, תרגילים, פתרונות, סילבוס ודפי נוסחאות מהמודל</p></a></div>`);
-    view.querySelector('.page > a.notice[href="#extras"]')?.remove();
-    if (pods.length) {
-      if (false) view.querySelector(".page .grid2")?.insertAdjacentHTML("afterend", `<section class="pod-strip"><h2 style="font-size:20px">🎧 האחרונים</h2><div class="list">${pods.slice(-3).reverse().map((p) => podCard(p)).join("")}</div><a class="small" href="#podcasts">כל הפודקאסטים (${pods.length})</a></section>`);
-      // ▶ קטן ליד כל סיכום שיש לו פודקאסט
-      view.querySelectorAll('.item[href^="#sum-"]').forEach((a) => { const id = decodeURIComponent(a.getAttribute("href").slice(5)); const p = pods.find((x) => x.summaryId === id); if (p) a.insertAdjacentHTML("beforeend", `<span class="chip pod-chip" data-podsum="${esc(p.id)}">🎧 ${podMin(p.seconds)}</span>`); });
-      view.querySelectorAll("[data-podsum]").forEach((c) => (c.onclick = (e) => { e.preventDefault(); e.stopPropagation(); playPodcast(pods.find((x) => x.id === c.dataset.podsum)); }));
-      bindPods(pods);
-    }
-  }
+  else if (hash === "reservist") await reservistPage();
+  else if (hash === "summaries") await study.summaries();   // תיקיות קורסים, כמו באפליקציה (13.12.2026)
+  else if (hash.startsWith("sumc-")) await study.coursePage(decodeURIComponent(hash.slice(5)));
+  else if (hash.startsWith("sumsh-")) await study.sharedPage(decodeURIComponent(hash.slice(6)));
   else if (hash === "summary") summary();
   else if (hash.startsWith("sum-")) {
     await study.summaryPage(hash.slice(4)); tools.attachReader();
@@ -1894,7 +1954,7 @@ const social = initSocial({ view, $, esc, toast, prefs, store, api, socialItems:
 const assignments = initAssignments({ view, $, esc, toast, store, api, onChange: () => paintCounts() });
 const rights = initRights({ view, $, esc, prefs, api });
 const scholarships = initScholarships({ view, $, esc, toast, prefs, api });
-const settings = initSettings({ view, $, esc, toast, prefs, store, ai, social, api, onboardingQuestions: [...onboardingQuestions, quizQuestion], version: () => APP_VERSION });
+const settings = initSettings({ view, $, esc, toast, prefs, store, ai, social, api, rsvCard, reservist, onboardingQuestions: [...onboardingQuestions, quizQuestion], version: () => APP_VERSION });
 const seenTabs = new Set();
 // מספרים: בקשות חברות על לשונית "חברים", הודעות שלא נקראו על "הודעות"
 async function paintCounts() {
@@ -1981,13 +2041,14 @@ async function serverSync(force = false) {
     await applyCourseMaterials();
     await syncNotebooks();
     await syncItems({ api, store, prefs }).catch(() => {});   // מבחנים שלי, כרטיסיות, תאריכים ידניים… גם בשרת (8.12.2026)
-    const onSum = () => location.hash === "#summaries";
+    const onSum = () => location.hash === "#summaries" || location.hash.startsWith("#sumc-");
     if (onSum()) syncLine("loading");
     let n = 0;
     try { n = await social.syncSummaries({ full: force === "login" }); } finally { if (onSum() && !n) syncLine(null); }
     autoTranscribe();
     const first = !!social.syncSummaries.firstLoad;   // מכשיר חדש / כניסה ראשונה: רק מציגים, בלי הודעת "חדש"
-    if (n && ["#summaries", "#quizzes", "#home", ""].includes(location.hash)) { await route(); if (onSum() && !first) { syncLine("done", n); for (const id of social.syncSummaries.lastFresh || []) view.querySelector(`[href="#sum-${CSS.escape(id)}"]`)?.classList.add("is-new"); } }
+    if (n && !first && location.hash !== "#summaries") newSumBanner(n);   // "✨ נוספו N סיכומים חדשים" בראש כל מסך, כמו באפליקציה
+    if (n && (["#summaries", "#quizzes", "#home", ""].includes(location.hash) || location.hash.startsWith("#sumc-"))) { await route(); if (onSum() && !first) { syncLine("done", n); for (const id of social.syncSummaries.lastFresh || []) view.querySelector(`[href="#sum-${CSS.escape(id)}"]`)?.classList.add("is-new"); } }
     if (onSum() && first) syncLine(null);
     if (n && !onSum() && !first) toast(`📚 ${n === 1 ? "נוסף סיכום חדש" : `נוספו ${n} סיכומים חדשים`} – בעמוד הסיכומים`);
     paintCounts();
@@ -2001,10 +2062,30 @@ function syncLine(state, n = 0) {
   const el = document.createElement("div");
   el.className = "sync-line" + (state === "done" ? " done" : "");
   el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");
-  el.innerHTML = state === "done" ? `✓ ${n === 1 ? "נוסף סיכום חדש" : `נוספו ${n} סיכומים חדשים`}` : `<i class="spin" aria-hidden="true"></i>סיכומים חדשים נטענים…<span class="sub">אפשר להמשיך לקרוא</span>`;
-  const page = view.querySelector(".page"); const h1 = page?.querySelector("h1");
+  el.innerHTML = state === "done" ? `✓ ${n === 1 ? "נוסף סיכום חדש" : `נוספו ${n} סיכומים חדשים`}<span class="sub">מסומנים בירוק</span>` : `<i class="spin" aria-hidden="true"></i>סיכומים חדשים נטענים…<span class="sub">אפשר להמשיך לקרוא</span>`;
+  const page = view.querySelector(".page"); const h1 = page?.querySelector(".sf-head") || page?.querySelector("h1");
   if (h1) h1.after(el); else if (page) page.prepend(el); else return;
   if (state === "done") { setTimeout(() => el.classList.add("bye"), 3000); setTimeout(() => el.remove(), 4000); }
+}
+// נגישות (ת"י 5568): בקבוצת כפתורי בחירה (role=radiogroup) – חיצים עוברים ובוחרים, כמו ברדיו רגיל
+document.addEventListener("keydown", (e) => {
+  if (!["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+  const b = e.target.closest?.('[role="radiogroup"] [role="radio"]'); if (!b) return;
+  const all = [...b.closest('[role="radiogroup"]').querySelectorAll('[role="radio"]')], i = all.indexOf(b);
+  const next = all[(i + (e.key === "ArrowLeft" || e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length];   // RTL: שמאלה = הבא
+  e.preventDefault(); next.focus(); next.click();
+});
+// "✨ נוספו N סיכומים חדשים" (גיא 13.12.2026, כמו NewSummariesBanner באפליקציה): פס קטן למעלה בכל מסך חוץ מהסיכומים.
+// לחיצה – לעמוד הסיכומים. נעלם לבד אחרי 6 שניות, או ב-✕.
+function newSumBanner(n) {
+  document.querySelector(".nsb")?.remove();
+  const el = document.createElement("div");
+  el.className = "nsb"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");
+  el.innerHTML = `<a href="#summaries" aria-label="${n === 1 ? "נוסף סיכום חדש" : `נוספו ${n} סיכומים חדשים`}, לעמוד הסיכומים"><span class="ic" aria-hidden="true">✨</span><span class="tx"><b>${n === 1 ? "נוסף סיכום חדש" : `נוספו ${n} סיכומים חדשים`}</b><small>לעמוד הסיכומים ←</small></span></a><button type="button" aria-label="סגירה">✕</button>`;
+  document.body.append(el);
+  const bye = () => el.remove();
+  el.querySelector("a").onclick = bye; el.querySelector("button").onclick = bye;
+  setTimeout(bye, 6000);
 }
 // אחרי כניסה במסך הכניסה (לא בפתיחת האפליקציה): סנכרון מלא מיד, כמו בפתיחה
 addEventListener("clearly-login", () => { ai.loadQuota(); serverSync("login"); adminCheck(); });
@@ -2170,12 +2251,12 @@ function ownSummaryModal(course) {
 studyCtx.ownSummary = (course) => ownSummaryModal(course);
 
 function uploadPage() {
-  const courses = prefs.get()?.courses || [];
+  const courses = prefs.get()?.courses || [], fold = takeFolder();   // מדף קורס: הקורס כבר בחור
   view.innerHTML = `<div class="page" style="max-width:640px">
     <h1 style="font-size:30px">📄 סיכום ממצגת או PDF</h1>
     <p class="muted">מעלים קובץ של שיעור (מצגת מהמודל, PDF, וורד או צילום של הלוח), ומקבלים סיכום אישי לפי איך שאת/ה לומד/ת, עם מבחן קצר בסוף.</p>
     <section class="card" style="display:grid;gap:12px">
-      <label>קורס<select id="upC"><option value="">אבחר אחרי הסיכום</option>${courses.map((c) => `<option>${esc(c)}</option>`).join("")}</select></label>
+      <label>קורס<select id="upC"><option value="">אבחר אחרי הסיכום</option>${courses.map((c) => `<option${fold && c === fold ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
       <label>הקובץ<input type="file" id="upF" accept=".pdf,.pptx,.docx,.txt,.md,image/*,application/pdf"></label>
       <p class="small muted">PDF, מצגת (pptx), וורד (docx), תמונה או טקסט · עד 15MB · עד 10 סיכומים ביום</p>
       <button class="btn" type="button" id="upGo">✨ סכם לי</button>
@@ -2262,12 +2343,57 @@ async function adminMfa() {
 }
 // בדף הבית: אם המוסד של המשתמש מושהה – שורה כתומה (נבדק פעם בשעה, תוצאה נשמרת בזיכרון)
 let pausedCache = { at: 0, host: null };
+// 🎖️ מילואים: הסטטוס שלי (שמור 10 דקות), השורה בבית, הכרטיס בהגדרות והדף #reservist – כמו האפליקציה (13.12.2026)
+var rsvCache = { at: 0, v: null };
+async function reservist(force = false) {
+  if (force || Date.now() - rsvCache.at > 600e3) rsvCache = { at: Date.now(), v: await api.reservistStatus().catch(() => null) };
+  return rsvCache.v;
+}
+function rsvRow(st) {
+  if (!st || (st.state !== "declared" && st.state !== "rejected")) return "";
+  const rej = st.state === "rejected";
+  return `<a class="h-rsv" href="#reservist"><span class="ic" aria-hidden="true">🎖️</span><span class="tx"><b>${rej ? "טופס המילואים לא אושר" : "עוד לא העלית את אישור המילואים"}</b><small>${rej ? "אפשר להעלות טופס מתוקן" : `נשארו ${api.reservistDaysLeft(st.deadline)} ימים`}</small></span><span class="go">להעלאה</span></a>`;
+}
+function rsvCard(st) {
+  if (!st || st.state === "none") return "";
+  return `<a class="rsv-card${st.state === "approved" ? " ok" : ""}" href="#reservist"><b>${st.state === "approved" ? "🎖️ מאומת/ת כמילואימניק/ית" : st.state === "pending" ? "⏳ טופס המילואים בבדיקה" : "🎖️ צריך להעלות טופס מילואים"}</b><span class="small muted">לפרטים ←</span></a>`;
+}
+async function reservistPage() {
+  const st = await reservist(true), state = st?.state || "none", left = api.reservistDaysLeft(st?.deadline);
+  const card = (cls, inner) => `<section class="rsv-box ${cls}">${inner}</section>`;
+  view.innerHTML = `<div class="page sumf" data-noback>
+    <div class="sf-head"><div class="sf-title"><a class="back-btn round" href="#settings" aria-label="חזרה להגדרות" title="חזרה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><h1>🎖️ אישור מילואים</h1></div><p class="sf-sub">הטבה למשרתי מילואים</p></div>
+    ${card("", `<h3>${state === "approved" ? "הטבת מילואים · מאושרת" : "הטבת מילואים · עד האישור"}</h3><p class="small muted">${state === "approved" ? "ההטבה שמורה לך. כרגע הכול בחינם." : "כרגע הכול בחינם. אחרי האישור ההטבה שמורה לך."}</p>`)}
+    ${state === "approved" ? card("ok", `<h3>🎖️ מאומת/ת כמילואימניק/ית</h3><p class="small muted">עד ${st?.verified_until ? esc(new Date(st.verified_until).toLocaleDateString("he-IL")) : "סוף שנת הלימודים"}. הטופס נמחק מהשרת אחרי הבדיקה.</p>`)
+      : state === "pending" ? card("", `<h3>⏳ הטופס נשלח – בבדיקה</h3><p class="small muted">בדרך כלל עד יומיים. נעדכן אותך כשיאושר.</p>`)
+      : card("warn", `<h3>${state === "rejected" ? "❌ הטופס לא אושר" : "🎖️ הטבת מילואים – צריך להעלות טופס"}</h3>
+        <p class="small muted">${state === "rejected" ? `${st?.reason ? esc(st.reason) + " · " : ""}אפשר להעלות טופס מתוקן.` : `נשארו ${left} ימים להעלות אישור על 15 ימי שירות ומעלה מ-1.1.2025.`}</p>
+        ${state !== "rejected" ? `<div class="rsv-bar" aria-hidden="true"><i style="width:${Math.round((left / 30) * 100)}%"></i></div>` : ""}
+        <div class="rsv-how"><b class="small">איך מעלים</b>
+          <p class="small">1. מורידים "אישור תקופות שירות" מאתר "מילואים בקליק" (או מהיחידה).</p>
+          <p class="small">2. <b>מסתירים את מספר תעודת הזהות</b> (אפשר לצלם ולכסות).</p>
+          <p class="small">3. מעלים כאן – PDF או צילום.</p>
+          <div class="row"><label class="btn" id="rsvUp">📎 העלאת הטופס<input type="file" id="rsvFile" class="vh" accept="application/pdf,image/jpeg,image/png"></label></div>
+          <p class="small muted">הטופס נבדק ידנית ונמחק מיד אחרי הבדיקה. נשמר רק "מאומת עד". פרטים ב<a href="/privacy/" target="_blank" rel="noopener">מדיניות הפרטיות</a>.</p></div>`)}
+    <p class="small muted">אם לא מעלים טופס תוך חודש, נשארים במסלול הרגיל. אפשר להעלות גם אחר כך.</p>
+  </div>`;
+  const inp = view.querySelector("#rsvFile");
+  if (inp) inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    if (f.size > 10 * 1024 * 1024) { toast("הקובץ גדול מדי (עד 10MB)"); return; }
+    const lb = view.querySelector("#rsvUp"); lb.firstChild.textContent = "שולח…"; lb.style.pointerEvents = "none";
+    try { await api.reservistSubmit(f); toast("📎 הטופס נשלח לבדיקה"); await reservistPage(); }
+    catch (e) { toast(e.message); lb.firstChild.textContent = "📎 העלאת הטופס"; lb.style.pointerEvents = ""; }
+  };
+}
+
 async function paintMoodlePaused() {
   if (Date.now() - pausedCache.at > 3600e3) pausedCache = { at: Date.now(), host: await api.myMoodlePaused() };
   const host = pausedCache.host; if (!host || location.hash.replace("#", "") !== "home" || view.querySelector(".mpaused")) return;
   let name = host;
   try { const { MOODLES } = await import("./extension/institutions.js"); name = Object.keys(MOODLES).find((n) => { try { return new URL(MOODLES[n]).host === host; } catch { return false; } }) || host; } catch { /* */ }
-  view.querySelector(".page")?.insertAdjacentHTML("afterbegin", `<div class="mpaused" role="status">⏸️ <b>החיבור למודל של ${esc(name)} מושהה זמנית.</b> כל מה שכבר יש לך נשאר.</div>`);
+  const top = view.querySelector(".page .h-top");
+  (top ? top : view.querySelector(".page"))?.insertAdjacentHTML(top ? "afterend" : "afterbegin", `<div class="mpaused" role="status">⏸️ <b>החיבור למודל של ${esc(name)} מושהה זמנית.</b> כל מה שכבר יש לך נשאר.</div>`);
 }
 // 🔌 כיבוי חיבור למודל לפי מוסד (גיא אישר 13.12.2026) – רק למנהל, בהגדרות מתחת ל"🛠️ ניהול".
 // כיבוי = האפליקציה והתוסף לא שולחים אף בקשה למודל של המוסד (moodle_enabled בשרת). מה שכבר יש לסטודנטים נשאר.
