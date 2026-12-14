@@ -1402,6 +1402,20 @@ function summary() {
 }
 
 // ----- בדיקת מכשיר: בודק לבד את כל מה שהאפליקציה צריכה, ומפיק דוח לשליחה -----
+// 🎁 הטבות לחברים (גיא אישר 11.12.2026; 13.12: רק "חבר מביא חבר" + מילואים גלויים. "הנחת חזרה" 50% קיימת רק מאחורי הקלעים, בלי להציג; כיתה ושגריר בוטלו): עד השקת האפליקציה רק "בקרוב" – בלי קודים ובלי כפתורים פעילים.
+// ביום ההשקה: הקוד האישי, ההתקדמות של כל קורס, מילואים וקוד קופון (בחודש החינמי), לפי server/supabase/pending/rewards_draft.sql
+function benefitsPage() {
+  const soon = (t) => `<button class="btn ghost" type="button" disabled aria-disabled="true">${t} – ייפתח כשהאפליקציה תופץ לכולם</button>`;
+  view.innerHTML = `<div class="page" style="max-width:760px">
+    <a href="#profile" class="small">→ פרופיל</a>
+    <h1 style="font-size:30px">🎁 הטבות לחברים</h1>
+    <div class="soon-box"><b>ההטבות ייפתחו כשהאפליקציה תופץ לכולם.</b> <span class="small">ההטבות נפתחות יחד עם המנויים, בהשקת האפליקציה. עד אז הכול בחינם.</span></div>
+    <p class="muted">מזמינים חברים ומקבלים הנחה. כל ההטבות דורשות חיבור למודל.</p>
+    <section class="card"><h2>👋 חבר מביא חבר</h2><p class="small">החבר מקבל 75% הנחה על החודש הראשון שהוא משלם. את/ה מקבל/ת 75% על חודש, אחרי שהוא משלם 3 חודשים. פעם אחת לכל אחד.</p>${soon("שיתוף הקוד שלי")}</section>
+    <section class="card"><h2>🎖️ מילואים</h2><p class="small">משרתי מילואים פעילים: פרמיום במחיר של המנוי הרגיל.</p>${soon("אני משרת/ת מילואים")}</section>
+    <p class="small muted">כללים: קוד אחד לכל חשבון, ההטבות לא מצטברות, ונספר רק מי שמחובר למודל.</p>
+  </div>`;
+}
 async function diag() {
   const rows = [];
   view.innerHTML = `<div class="page">
@@ -1548,7 +1562,8 @@ async function profile() {
       <a class="card" href="#social-friends"><b class="card-t">👥 חברים <span class="prof-n chip new" hidden></span></b><p class="small muted">בקשות חברות, הוספת חברים ואנשים שאולי תכיר/י</p><span class="small go">לחברים ←</span></a>
       <a class="card" href="#scholarships"><b class="card-t">🎓 מלגות</b><p class="small muted">מלגות שמתאימות לך, עם ציון התאמה ומתי מגישים</p><span class="small go">למלגות ←</span></a>
       <a class="card" href="#rights"><b class="card-t">⚖️ הזכויות שלי</b><p class="small muted">מילואים, הריון ולידה, מפונים ועוד – לפי המוסד שלך</p><span class="small go">לזכויות ←</span></a>
-      <a class="card" href="#settings-ai"><b class="card-t">🤖 ${ownAI ? "ה-AI שלך מחובר" : "חבר/י את ה-AI שלך"}</b><p class="small muted">${ownAI ? `✓ ${esc(ai.PROVIDERS[ai.provider()]?.name || "")} – בלי הגבלה` : "רוצה בלי הגבלה? חבר/י את ה-AI שלך (גם בחינם)"}</p><span class="small go">${ownAI ? "להגדרות ←" : "לחבר ←"}</span></a>
+      <a class="card" href="#benefits"><b class="card-t">🎁 הטבות לחברים</b><p class="small muted">חבר מביא חבר ומילואים. ייפתחו כשהאפליקציה תופץ לכולם.</p><span class="small go">להטבות ←</span></a>
+      <a class="card ai-row" href="#settings-ai"><b class="card-t">🤖 ${ownAI ? "ה-AI שלך מחובר" : "חבר/י את ה-AI שלך"}</b><p class="small muted">${ownAI ? `✓ ${esc(ai.PROVIDERS[ai.provider()]?.name || "")} – בלי הגבלה` : "רוצה בלי הגבלה? חבר/י את ה-AI שלך (גם בחינם)"}</p><span class="small go">${ownAI ? "להגדרות ←" : "לחבר ←"}</span></a>
     </div>
     <section class="my-content" aria-label="התוכן שלי"><h2 style="font-size:20px;margin:0 0 8px">התוכן שלי</h2>
       <nav class="snav" aria-label="התוכן שלי">${[["posts", "📝 שפרסמתי"], ["liked", "❤️ אהבתי"], ["saved", "🔖 שמורים"]].map(([k, l], i) => `<a href="#profile" data-ct="${k}" ${i ? "" : 'aria-current="page"'}>${l}</a>`).join("")}</nav>
@@ -1689,7 +1704,7 @@ function termsNotice() {
   let seen = ""; try { seen = localStorage.getItem("clearly-terms-seen") || ""; } catch { /* */ }
   if (seen >= api.TERMS_VERSION || view.querySelector("#termsNotice")) return;
   view.insertAdjacentHTML("afterbegin", `<div class="notice" id="termsNotice" role="status" style="margin:12px auto;max-width:900px">
-    <b>עדכנו את תנאי השימוש ואת מדיניות הפרטיות (10.12.2026).</b> לקראת האפליקציה לטלפון: אפס סובלנות לתוכן פוגעני (עם מסנן אוטומטי לפוסטים, תגובות והודעות), אישור חד-פעמי לפני שליחה לכלי ה-AI, ומה נשמר באפליקציה. וגם מה-8.12: סיכום שנכתב מקובץ במודל יכול להגיע לסטודנטים אחרים באותו קורס, בלי השם שלך.
+    <b>עדכנו את מדיניות הפרטיות (13.12.2026).</b> פירטנו את החברות שמעבדות מידע בשבילנו (שרת, כלי ה-AI – לעיבוד בלבד, מיילים, ובעתיד מנויים), איך עובד אימות המילואים (הטופס נמחק אחרי הבדיקה), והוספנו דף <a href="/cancel/">ביטולים והחזרים</a>.
     <div class="row" style="margin-top:8px"><a class="btn ghost" href="#legal-terms">לתנאי השימוש</a><a class="btn ghost" href="#legal-privacy">למדיניות הפרטיות</a><button class="btn" id="termsOk">הבנתי</button></div></div>`);
   $("#termsOk").onclick = () => { try { localStorage.setItem("clearly-terms-seen", api.TERMS_VERSION); } catch { /* */ } $("#termsNotice")?.remove(); };
 }
@@ -1706,7 +1721,7 @@ async function route() {
   }
   // כותרת הלשונית לפי המסך (קורא מסך מקריא אותה במעבר בין מסכים)
   const h1 = view.querySelector("h1")?.textContent.trim();
-  document.title = h1 ? `${h1.slice(0, 60)} · Clearly` : "Clearly";
+  document.title = h1 ? `${h1.slice(0, 60)} · Clearly` : "Clearly: העוזר החכם ללימודים";
   alignGrid();
 }
 // רקע המשבצות (30.11): נגלל עם הדף ומיושר לקצה התוכן – כך שהכותרת, התאריך והאייקונים בבית יושבים בדיוק על המשבצות.
@@ -1745,10 +1760,10 @@ async function routeInner() {
   if (!hash.startsWith("lesson-")) closeLesson();
   if (hash === "social-missed") hash = "missed-lesson";
   if (hash !== prevHashCur) { prevHash = prevHashCur; prevHashCur = hash; }
-  const tab = hash === "missed-lesson" || hash === "upload" ? "summaries" : hash === "connect" ? "home" : hash.startsWith("share-") ? "social" : hash.startsWith("messages") || hash.startsWith("dm-") || hash === "groups" || hash.startsWith("g-") ? "messages" : hash.startsWith("settings") || hash.startsWith("legal-") || hash.startsWith("profile") || hash === "social-friends" || hash === "friends-list" ? "profile" : hash.startsWith("social") || hash.startsWith("u-") ? "social" : hash.startsWith("calendar") ? "calendar" : hash === "inbox" || hash === "weekly" || hash.startsWith("msg-") ? "home" : hash === "deadlines" ? "quizzes" : hash.startsWith("sum") || hash === "summary" || hash === "exam-focus" ? "summaries" : hash.startsWith("reels") ? "notebooks" : hash === "podcasts" ? "summaries" : hash.startsWith("cards") || hash === "progress" || hash === "sim" ? "quizzes" : hash.startsWith("search") || hash === "questions" ? "home" : hash === "missing" ? "home" : hash.startsWith("sum") || hash === "summary" ? "summaries" : hash.startsWith("quiz") ? "quizzes" : hash.startsWith("rec-") || hash.startsWith("tr-") || hash.startsWith("mf-") || hash.startsWith("course-") || hash.startsWith("lesson-") || hash === "recordings" ? "notebooks" : hash === "summary" || hash === "quiz" ? "summaries" : hash === "timetable" ? "calendar" : hash === "feedback" || hash === "diag" || hash === "rights" || hash === "scholarships" ? "profile" : hash.startsWith("assign-") ? "assignments" : hash.startsWith("materials-") ? "calendar" : hash === "admin" ? "profile" : hash;
+  const tab = hash === "missed-lesson" || hash === "upload" ? "summaries" : hash === "connect" ? "home" : hash.startsWith("share-") ? "social" : hash.startsWith("messages") || hash.startsWith("dm-") || hash === "groups" || hash.startsWith("g-") ? "messages" : hash.startsWith("settings") || hash.startsWith("legal-") || hash.startsWith("profile") || hash === "social-friends" || hash === "friends-list" ? "profile" : hash.startsWith("social") || hash.startsWith("u-") ? "social" : hash.startsWith("calendar") ? "calendar" : hash === "inbox" || hash === "weekly" || hash.startsWith("msg-") ? "home" : hash === "deadlines" ? "quizzes" : hash.startsWith("sum") || hash === "summary" || hash === "exam-focus" ? "summaries" : hash.startsWith("reels") ? "notebooks" : hash === "podcasts" ? "summaries" : hash.startsWith("cards") || hash === "progress" || hash === "sim" ? "quizzes" : hash.startsWith("search") || hash === "questions" ? "home" : hash === "missing" ? "home" : hash.startsWith("sum") || hash === "summary" ? "summaries" : hash.startsWith("quiz") ? "quizzes" : hash.startsWith("rec-") || hash.startsWith("tr-") || hash.startsWith("mf-") || hash.startsWith("course-") || hash.startsWith("lesson-") || hash === "recordings" ? "notebooks" : hash === "summary" || hash === "quiz" ? "summaries" : hash === "timetable" ? "calendar" : hash === "feedback" || hash === "diag" || hash === "rights" || hash === "benefits" || hash === "scholarships" ? "profile" : hash.startsWith("assign-") ? "assignments" : hash.startsWith("materials-") ? "calendar" : hash === "admin" ? "profile" : hash;
   curTab = tab;
   renderTabs(tab === "profile" ? "" : MERGED[tab] || tab);
-  if (hash === "home") { await home(); planner.inboxStore().then(planner.paintBadge); }
+  if (hash === "home") { await home(); planner.inboxStore().then(planner.paintBadge); paintMoodlePaused(); }
   else if (hash === "record") record();
   else if (hash === "recordings") await recordings();
   else if (hash.startsWith("rec-")) await recordingDetail(hash.slice(4));
@@ -1793,13 +1808,9 @@ async function routeInner() {
   else if (hash === "inbox") await planner.inbox();
   else if (hash === "weekly") await planner.weekly();
   else if (hash.startsWith("msg-")) await planner.message(hash.slice(4), ai.miniMd);
-  else if (hash === "quizzes") {
-    await study.quizzes();
-    const nx = (await extras.upcoming())[0];
-    view.querySelector(".page > .row")?.insertAdjacentHTML("afterend", `<div class="quad quad-top"><a class="card" href="#assignments"><b class="card-t">📤 הגשת עבודות <span class="asg-n chip new" hidden></span></b><p class="small muted">כל המטלות מהמודל, ומה נשאר להגיש</p><span class="small go">להגשות ←</span></a><a class="card" href="#deadlines"><b class="card-t">⏳ לוח מבחנים והגשת עבודות</b><p class="small muted">${nx ? esc(nx.title) + " · " + extras.inDays(extras.daysTo(nx.when)) : "הוסף/י את תאריכי המבחנים"}</p><span class="small go">ללוח ←</span></a></div>
-    <div class="quad quad-3"><a class="card" href="#cards"><b class="card-t">🃏 כרטיסיות</b><p class="small muted">חזרה מרווחת</p></a><a class="card" href="#progress"><b class="card-t">📈 התקדמות</b><p class="small muted">ציונים ובמה לחזור</p></a><a class="card" href="#sim"><b class="card-t">⏱️ סימולציה</b><p class="small muted">מבחן עם טיימר</p></a></div><p class="small muted">היום נשארו לך <b>${quizzesLeft()}</b> מבחנים. רוצה עוד? אפשר לשתף את Clearly עם חבר/ה.</p>`);
-  }
+  else if (hash === "quizzes") await study.quizzes();   // "התרגול שלי" (13.12.2026): הכרטיסים כבר בתוך העמוד
   else if (hash === "quiz-new") study.quizEditor();
+  else if (hash.startsWith("quiz-mixc-")) await study.mixQuizCourse(decodeURIComponent(hash.slice(10)));
   else if (hash.startsWith("quiz-mix-")) await study.mixQuiz(+hash.slice(9));
   else if (hash === "quiz") await study.quizById("demo");
   else if (hash.startsWith("quiz-")) await study.quizById(hash.slice(5));
@@ -1824,6 +1835,7 @@ async function routeInner() {
   else if (hash === "profile") await profile();
   else if (hash === "profile-view") await social.viewAs();   // "איך רואים אותי"
   else if (hash === "rights") rights.page();
+  else if (hash === "benefits") benefitsPage();
   else if (hash === "scholarships") scholarships.page();
   else if (hash === "feedback") feedback();
   else if (hash === "diag") await diag();
@@ -1841,6 +1853,7 @@ async function routeInner() {
   else if (hash.startsWith("lesson-")) { closeLesson(); await lessonPage(hash.slice(7)); }
   else await home();
   if (hash.startsWith("settings") && await adminCheck()) view.querySelector(".settings h1")?.insertAdjacentHTML("afterend", '<a class="btn" href="#admin" style="justify-self:start">🛠️ ניהול Early Access – אישור נרשמים</a>');
+  if (hash === "settings" && view.querySelector('.settings a[href="#admin"]')) moodleKillBox().catch((e) => logError("moodleKill", e));
   assistant.mount(tab);
   if (!seenTabs.has(tab)) { seenTabs.add(tab); api.track("open:" + tab); }
   paintCounts();
@@ -1853,6 +1866,10 @@ async function routeInner() {
       const bb = pg.querySelector(".back-btn.round");
       if (own) { const to = own.getAttribute("href"); own.remove(); bb.onclick = () => { if (to) location.hash = to; else goBack(); }; } else bb.onclick = goBack;
     }
+  }
+  if (hash === "quizzes") {   // "התרגול שלי": כפתור החזרה באותה שורה עם הכותרת ו"מבחן חדש"
+    const bb = view.querySelector(".page > .back-btn"), row = view.querySelector(".prac .top3");
+    if (bb && row) row.prepend(bb);
   }
   if (hash.startsWith("calendar")) {
     const bb = view.querySelector(".page > .back-btn");
@@ -1940,9 +1957,14 @@ async function syncNotebooks() {
   return changed;
 }
 
-let lastServerSync = 0;
+// סנכרון עם השרת (חיסכון בתעבורה, גיא 13.12.2026):
+// התראות – כל 2 דקות כשהלשונית פתוחה. כל השאר (סיכומים, חומרים, מחברות…) – בפתיחה, בחזרה ללשונית וכל 15 דקות.
+// כשהלשונית מוסתרת – לא בודקים בכלל. force: "login" = הורדה מלאה של הסיכומים, true = פתיחה, "return" = חזרה ללשונית
+let lastServerSync = 0, lastHeavySync = 0;
+const HEAVY_EVERY = 15 * 60e3;
 async function serverSync(force = false) {
   if (!api.user() || (!force && Date.now() - lastServerSync < 60e3)) return;
+  if (force === "return" && Date.now() - lastServerSync < 60e3) return;
   lastServerSync = Date.now();
   try {
     const fresh = await social.syncNotifications();
@@ -1950,6 +1972,8 @@ async function serverSync(force = false) {
     if (location.hash === "#social-friends") social.paintProfNotes().catch(() => {});   // ההתראות הגיעו אחרי שהדף כבר הוצג
     const bellFresh = fresh.filter((x) => planner.isBell(x));   // הודעות – ב-💬, התראות חברים – בפרופיל: לא קופצות עם 🔔
     if (bellFresh.length && location.hash !== "#inbox" && api.profile()?.access !== "waitlist") toast(`🔔 ${bellFresh[0].title}${bellFresh.length > 1 ? ` (+${bellFresh.length - 1})` : ""}`);
+    if (!force && Date.now() - lastHeavySync < HEAVY_EVERY) return;
+    lastHeavySync = Date.now();
     const sched = await applyUniSchedule(), dls = await applyServerDeadlines();
     await applyReferral();
     extUpdateCheck();
@@ -1957,15 +1981,33 @@ async function serverSync(force = false) {
     await applyCourseMaterials();
     await syncNotebooks();
     await syncItems({ api, store, prefs }).catch(() => {});   // מבחנים שלי, כרטיסיות, תאריכים ידניים… גם בשרת (8.12.2026)
-    const n = await social.syncSummaries();
+    const onSum = () => location.hash === "#summaries";
+    if (onSum()) syncLine("loading");
+    let n = 0;
+    try { n = await social.syncSummaries({ full: force === "login" }); } finally { if (onSum() && !n) syncLine(null); }
     autoTranscribe();
-    if (n && ["#summaries", "#quizzes", "#home", ""].includes(location.hash)) route();
+    const first = !!social.syncSummaries.firstLoad;   // מכשיר חדש / כניסה ראשונה: רק מציגים, בלי הודעת "חדש"
+    if (n && ["#summaries", "#quizzes", "#home", ""].includes(location.hash)) { await route(); if (onSum() && !first) { syncLine("done", n); for (const id of social.syncSummaries.lastFresh || []) view.querySelector(`[href="#sum-${CSS.escape(id)}"]`)?.classList.add("is-new"); } }
+    if (onSum() && first) syncLine(null);
+    if (n && !onSum() && !first) toast(`📚 ${n === 1 ? "נוסף סיכום חדש" : `נוספו ${n} סיכומים חדשים`} – בעמוד הסיכומים`);
     paintCounts();
   } catch (e) { logError("serverSync", e); }
 }
-setInterval(() => serverSync(), 2 * 60e3);
+setInterval(() => { if (document.visibilityState === "visible") serverSync(); }, 2 * 60e3);
+// שורת "סיכומים חדשים נטענים…" בעמוד הסיכומים (סקיצה שגיא אישר 12.12): כחולה בזמן הבדיקה; אם נמצאו – ירוקה ל-3 שניות ונעלמת תוך שנייה
+function syncLine(state, n = 0) {
+  document.querySelectorAll(".sync-line").forEach((x) => x.remove());
+  if (!state) return;
+  const el = document.createElement("div");
+  el.className = "sync-line" + (state === "done" ? " done" : "");
+  el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");
+  el.innerHTML = state === "done" ? `✓ ${n === 1 ? "נוסף סיכום חדש" : `נוספו ${n} סיכומים חדשים`}` : `<i class="spin" aria-hidden="true"></i>סיכומים חדשים נטענים…<span class="sub">אפשר להמשיך לקרוא</span>`;
+  const page = view.querySelector(".page"); const h1 = page?.querySelector("h1");
+  if (h1) h1.after(el); else if (page) page.prepend(el); else return;
+  if (state === "done") { setTimeout(() => el.classList.add("bye"), 3000); setTimeout(() => el.remove(), 4000); }
+}
 // אחרי כניסה במסך הכניסה (לא בפתיחת האפליקציה): סנכרון מלא מיד, כמו בפתיחה
-addEventListener("clearly-login", () => { ai.loadQuota(); serverSync(true); adminCheck(); });
+addEventListener("clearly-login", () => { ai.loadQuota(); serverSync("login"); adminCheck(); });
 // מערכת השעות והמבחנים מהמידע האישי (דרך המחבר) – נכנסים לבד, כל עוד לא שינית אותם בעצמך.
 // קורסים שעוד לא במחברות נוספים, כדי שההקלטה תדע לבד לאיזה קורס להיכנס.
 // חומרים לכל קורס + קישור לזום (מהמחבר בכרום) – נשמרים במכשיר
@@ -2092,7 +2134,7 @@ async function applyUniSchedule() {
   if (add.length) social.pushPrefs();   // קורסים חדשים ממערכת השעות נשלחים גם לשרת
   return true;
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") serverSync(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") serverSync("return"); });
 
 // ---------- 📄 העלאת מצגת / PDF -> סיכום אישי ----------
 function ownSummaryModal(course) {
@@ -2217,6 +2259,52 @@ async function adminMfa() {
     $("#mfaGo").onclick = go;
     $("#mfaCode").onkeydown = (e) => { if (e.key === "Enter") go(); };
   });
+}
+// בדף הבית: אם המוסד של המשתמש מושהה – שורה כתומה (נבדק פעם בשעה, תוצאה נשמרת בזיכרון)
+let pausedCache = { at: 0, host: null };
+async function paintMoodlePaused() {
+  if (Date.now() - pausedCache.at > 3600e3) pausedCache = { at: Date.now(), host: await api.myMoodlePaused() };
+  const host = pausedCache.host; if (!host || location.hash.replace("#", "") !== "home" || view.querySelector(".mpaused")) return;
+  let name = host;
+  try { const { MOODLES } = await import("./extension/institutions.js"); name = Object.keys(MOODLES).find((n) => { try { return new URL(MOODLES[n]).host === host; } catch { return false; } }) || host; } catch { /* */ }
+  view.querySelector(".page")?.insertAdjacentHTML("afterbegin", `<div class="mpaused" role="status">⏸️ <b>החיבור למודל של ${esc(name)} מושהה זמנית.</b> כל מה שכבר יש לך נשאר.</div>`);
+}
+// 🔌 כיבוי חיבור למודל לפי מוסד (גיא אישר 13.12.2026) – רק למנהל, בהגדרות מתחת ל"🛠️ ניהול".
+// כיבוי = האפליקציה והתוסף לא שולחים אף בקשה למודל של המוסד (moodle_enabled בשרת). מה שכבר יש לסטודנטים נשאר.
+async function moodleKillBox() {
+  const anchor = view.querySelector('.settings a[href="#admin"]'); if (!anchor || view.querySelector(".ks")) return;
+  const box = document.createElement("section"); box.className = "card ks"; anchor.after(box);
+  const head = `<h2>🔌 חיבור למודל לפי מוסד</h2><p class="why">כיבוי עוצר מיד, מהשרת, כל פנייה של האפליקציה והתוסף למודל של המוסד – בלי גרסה חדשה. הסיכומים והחומרים שכבר יש נשארים. הדלקה מחזירה הכול כרגיל. רק את/ה רואה את זה.</p>`;
+  let MOODLES = {};
+  try { ({ MOODLES } = await import("./extension/institutions.js")); } catch { /* בלי שמות – מציגים את הכתובת */ }
+  const nameOf = (h) => Object.keys(MOODLES).find((n) => { try { return new URL(MOODLES[n]).host === h; } catch { return false; } }) || h;
+  const when = (t) => { const d = new Date(t); return `${d.getDate()}.${d.getMonth() + 1} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const paint = async () => {
+    let rows;
+    try { rows = await api.adminMoodleHosts(); }
+    catch { box.innerHTML = head + `<p class="small muted">כדי לראות ולשנות: פותחים קודם את <a href="#admin">🛠️ ניהול</a> ומקלידים את הקוד מהטלפון, וחוזרים לכאן.</p>`; return; }
+    box.innerHTML = head + (rows.length ? rows.map((r) => `<div class="ksr ${r.off ? "off" : ""}"><div class="t"><b>${esc(nameOf(r.host))}</b><small>${esc(r.host)} · ${r.students} ${r.students === 1 ? "סטודנט/ית" : "סטודנטים"}</small>${r.off ? `<small class="st">כבוי מ-${when(r.updated_at)} · אף בקשה לא נשלחת למודל שלהם</small>` : ""}</div><button class="sw ${r.off ? "off" : ""}" type="button" role="switch" aria-checked="${!r.off}" aria-label="${esc(nameOf(r.host))}: ${r.off ? "כבוי" : "פעיל"}" data-h="${esc(r.host)}"></button></div>`).join("") : '<p class="small muted">עוד אין מוסדות מחוברים.</p>');
+    box.querySelectorAll(".sw").forEach((b) => { b.onclick = () => ask(rows.find((r) => r.host === b.dataset.h)); });
+  };
+  const ask = (r) => {
+    if (!r) return;
+    const name = nameOf(r.host), off = !r.off;
+    document.getElementById("ksModal")?.remove();
+    document.body.insertAdjacentHTML("beforeend", `<div class="modal" id="ksModal" role="alertdialog" aria-modal="true" aria-labelledby="ksT"><div class="card" style="max-width:440px;display:grid;gap:10px">
+      <h2 id="ksT" style="margin:0;font-size:20px">${off ? `לכבות את החיבור ל${esc(name)}?` : `להדליק שוב את החיבור ל${esc(name)}?`}</h2>
+      <p style="margin:0">${off ? `${r.students} ${r.students === 1 ? "סטודנט/ית יפסיק/תפסיק" : "סטודנטים יפסיקו"} לקבל קבצים חדשים, מטלות ומערכת שעות מהמודל, עד שתדליק/י שוב. מה שכבר יש להם נשאר.` : "האפליקציה והתוסף יחזרו לסנכרן את המודל בסנכרון הבא."}</p>
+      ${off ? `<p class="small muted" style="margin:0">הם יראו: "החיבור למודל של ${esc(name)} מושהה זמנית. כל מה שכבר יש לך נשאר."</p>` : ""}
+      <div class="row"><button class="btn ${off ? "red" : ""}" id="ksYes">${off ? "כן, לכבות" : "כן, להדליק"}</button><button class="btn ghost" id="ksNo">ביטול</button></div></div></div>`);
+    const m = document.getElementById("ksModal");
+    m.querySelector("#ksNo").onclick = () => m.remove();
+    m.querySelector("#ksYes").onclick = async () => {
+      m.querySelector("#ksYes").disabled = true;
+      try { await api.adminMoodleKill(r.host, off); toast(off ? `⏸️ ${name} כבוי` : `▶️ ${name} פעיל שוב`); }
+      catch (e) { toast("לא נשמר: " + e.message); }
+      m.remove(); await paint();
+    };
+  };
+  await paint();
 }
 async function adminPage() {
   if (!(await adminMfa())) return;
@@ -2400,7 +2488,7 @@ function goBack() {
   if (h === "social-friends") { location.hash = prevHash === "profile" ? "#profile" : "#home"; return; }
   location.hash = h === curTab ? "#" + (MERGED[curTab] || "home") : curTab === "home" || !curTab ? "#home" : "#" + curTab;
 }
-const planner = initPlanner({ view, $, esc, toast, prefs, store, extras, study, lessonForToday });
+const planner = initPlanner({ view, $, esc, toast, prefs, store, extras, study, lessonForToday, rerender: () => route() });
 // הודעות: בודקים בפתיחה, אחרי סנכרון, וכל 10 דקות
 async function refreshInbox() { try { const f = await planner.refresh(); if (f.length && location.hash !== "#inbox" && api.profile()?.access !== "waitlist") toast(`🔔 ${f[0].title}${f.length > 1 ? ` (+${f.length - 1})` : ""}`); } catch (e) { logError("inbox", e); } }
 setTimeout(async () => { await refreshInbox(); morningPopup(); }, 2500);

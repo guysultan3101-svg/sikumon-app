@@ -2,6 +2,7 @@
 // בכרום), איתור קבצים חדשים, ושליחתם לסיכום אישי בשרת. לא רואים ולא שומרים את הסיסמה למודל.
 import { syncPortal, PORTALS } from "./portal.js";
 import { planCourse } from "./classify.js";
+import { MOODLES } from "./institutions.js";
 import { flattenMonthly, activityEvents, isSubmitted, decideSubmitted, dueIso, cleanName } from "./activities.js";
 export const SB = "https://islplhnlvaukixaglxof.supabase.co";
 export const ANON = "sb_publishable_1fDG1GIaFERhcFPiRyx46g_38BIv8HZ";
@@ -24,6 +25,37 @@ const OFFICE_EXT = /\.(pptx|docx)$/i;
 const get = (k) => chrome.storage.local.get(k).then((o) => o[k]);
 const set = (o) => chrome.storage.local.set(o);
 export async function status(patch) { const s = { ...(await get("status")), ...patch, at: new Date().toISOString() }; await set({ status: s }); return s; }
+
+// ---------- הגנה מחסימה של המודל (13.12.2026, כמו באפליקציה) ----------
+// המודל של אריאל מאחורי חומת אש (Link11): הרבה בקשות ברצף = חסימה זמנית ("access denied … Status_Code:471").
+// לכן כל בקשה למודל עוברת כאן, אחת אחרי השנייה: לפחות 1.5 שניות ביניהן, ואחרי חסימה – שעה בלי שום בקשה למודל.
+// אין ניסיון חוזר בזמן חסימה (זה רק מאריך אותה). השמירה ב-chrome.storage גם מחזיקה את הרקע ער בין בקשה לבקשה.
+const MOODLE_GAP = 1500, BLOCK_MS = 60 * 60e3;
+// הנוסח שגיא בחר (13.12.2026) – זהה באפליקציה
+export const BLOCK_MSG = "המודל של המוסד לא זמין לנו כרגע. ננסה שוב לבד בעוד שעה – כל מה שכבר יש לך נשמר, לא צריך לעשות כלום.";
+const blockedErr = () => Object.assign(new Error(BLOCK_MSG), { code: "moodle_blocked" });
+export const moodleBlocked = async () => ((await get("moodleBlockedUntil")) || 0) > Date.now();
+let lastMoodle = 0, gate = Promise.resolve();
+// רישום החסימה בשרת (13.12.2026) – כדי לדעת כמה פעמים זה קורה. לא חובה: אם נכשל (או שהפונקציה עוד לא בשרת) – ממשיכים
+function reportBlock(url) {
+  get("auth").then((a) => a?.access && rest("rpc/report_moodle_block", a, { method: "POST", body: JSON.stringify({ p_host: new URL(String(url)).host, p_client: "ext" }) })).catch(() => {});
+}
+export function mfetch(url, opts) {
+  const run = gate.then(async () => {
+    if (await moodleBlocked()) throw blockedErr();
+    const gap = (await get("testMoodleGap")) ?? MOODLE_GAP;   // testMoodleGap: רק לבדיקות אוטומטיות עם המתנות קבועות
+    const wait = lastMoodle + gap - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    try { return await fetch(url, opts); } finally { lastMoodle = Date.now(); }
+  });
+  gate = run.catch(() => {});
+  return run.then(async (r) => {
+    let hit = r.status === 471;
+    if (!hit && /text\/(html|plain)/i.test(r.headers.get("content-type") || "")) hit = /access denied\.[\s\S]{0,300}Status_Code:/i.test((await r.clone().text()).slice(0, 2000));
+    if (hit) { await set({ moodleBlockedUntil: Date.now() + BLOCK_MS }); reportBlock(url); throw blockedErr(); }
+    return r;
+  });
+}
 
 // ---------- התחברות ל-Clearly ----------
 // התשובות של השרת שאומרות שההתחברות השמורה כבר לא תקפה (ולא סתם תקלה)
@@ -100,21 +132,21 @@ export async function sendPageSample(note = "") {
 // מוודאים שהכתובת השמורה היא באמת שורש המודל. אם נשמרה בלי תת-התיקייה (למשל moodle.bgu.ac.il
 // במקום moodle.bgu.ac.il/moodle) ו-/my/ מחזיר 404 – מנסים עם /moodle ומתקנים את מה ששמור.
 export async function resolveBase(base) {
-  const r = await fetch(`${base}/my/`, { credentials: "include", method: "HEAD" }).catch(() => null);
+  const r = await mfetch(`${base}/my/`, { credentials: "include", method: "HEAD" }).catch(() => null);
   if (r && r.status !== 404) return base;
   const alt = base.replace(/\/+$/, "") + "/moodle";
-  const r2 = await fetch(`${alt}/my/`, { credentials: "include", method: "HEAD" }).catch(() => null);
+  const r2 = await mfetch(`${alt}/my/`, { credentials: "include", method: "HEAD" }).catch(() => null);
   if (r2 && r2.status !== 404) { await set({ moodle: alt }); return alt; }
   return base;
 }
 async function moodleSession(base) {
-  const html = await (await fetch(`${base}/my/`, { credentials: "include" })).text();
+  const html = await (await mfetch(`${base}/my/`, { credentials: "include" })).text();
   const m = html.match(/"sesskey":"([^"]+)"/);
   if (!m) throw Object.assign(new Error("צריך להיכנס למודל בכרום (פעם אחת, כרגיל)"), { code: "moodle_login" });
   return m[1];
 }
 async function ajax(base, sesskey, methodname, args) {
-  const r = await fetch(`${base}/lib/ajax/service.php?sesskey=${sesskey}&info=${methodname}`, {
+  const r = await mfetch(`${base}/lib/ajax/service.php?sesskey=${sesskey}&info=${methodname}`, {
     method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
     body: JSON.stringify([{ index: 0, methodname, args }]),
   });
@@ -132,7 +164,7 @@ async function courseItems(base, sesskey, courseId, types = ["resource", "folder
     return (st.cm || []).filter((c) => types.includes(c.module) && c.uservisible !== false).map((c) => ({ id: c.id, type: c.module, name: c.name, url: c.url }));
   } catch { /* מודל ישן או עיצוב מיוחד – לגיבוי */ }
   usedFallback = true;
-  try { return (await courseItemsHtml(base, courseId, types)).items; } catch (e) { if (e.code === "moodle_login") throw e; return []; }   // התחברות שפגה – הודעה ברורה; תקלה אחרת – ננסה בבדיקה הבאה
+  try { return (await courseItemsHtml(base, courseId, types)).items; } catch (e) { if (e.code === "moodle_login" || e.code === "moodle_blocked") throw e; return []; }   // התחברות שפגה – הודעה ברורה; תקלה אחרת – ננסה בבדיקה הבאה
 }
 // גיבוי (1.6.21): מודל ישן (לפני 4.0) או עיצוב מיוחד – למשל Opal של האוניברסיטה הפתוחה.
 // קוראים את דף הקורס, ואם הקורס מחולק ליחידות שנפתחות בדף נפרד – גם אותן. אוספים כל קישור לפריט במודל
@@ -159,7 +191,7 @@ async function courseScan(base, courseId) {
     const u = pages[i]; if (done.has(u)) continue; done.add(u);
     let html = "";
     try {
-      const r = await fetch(u, { credentials: "include" });
+      const r = await mfetch(u, { credentials: "include" });
       if (!i) { info.status = r.status; try { info.final = new URL(r.url).pathname; } catch { /* */ } }
       if (!r.ok) { if (!i) throw new Error("course page " + r.status); continue; }
       html = await r.text();
@@ -203,12 +235,12 @@ async function courseScan(base, courseId) {
 async function fileUrls(base, item) {
   if (item.type === "file") return [{ url: item.url }];   // קובץ שמקושר ישירות בדף הקורס (1.6.21)
   if (item.type === "resource") {
-    const r = await fetch(`${base}/mod/resource/view.php?id=${item.id}&redirect=1`, { credentials: "include" });
+    const r = await mfetch(`${base}/mod/resource/view.php?id=${item.id}&redirect=1`, { credentials: "include" });
     if (r.url.includes("pluginfile.php")) return [{ url: r.url, res: r }];
     const html = await r.text();
     return [...new Set([...html.matchAll(/https?:\/\/[^"'\s]+pluginfile\.php[^"'\s]+/g)].map((m) => m[0].replace(/&amp;/g, "&")))].map((url) => ({ url }));
   }
-  const html = await (await fetch(`${base}/mod/folder/view.php?id=${item.id}`, { credentials: "include" })).text();
+  const html = await (await mfetch(`${base}/mod/folder/view.php?id=${item.id}`, { credentials: "include" })).text();
   return [...new Set([...html.matchAll(/https?:\/\/[^"'\s]+pluginfile\.php[^"'\s]+/g)].map((m) => m[0].replace(/&amp;/g, "&").split("?")[0]))].map((url) => ({ url }));
 }
 
@@ -396,11 +428,12 @@ async function indexBacklog(a, base, files, seen, manual) {
       if (n >= lim || Date.now() - t0 > TEXT_MS) { left++; continue; }
       try {
         await status({ state: `קורא לחיפוש: ${it.name}` });
-        const blob = await (f.res || (await fetch(f.url, { credentials: "include" }))).blob();
+        const blob = await (f.res || (await mfetch(f.url, { credentials: "include" }))).blob();
         if (blob.size > (OFFICE_EXT.test(fname) ? 250 : 30) * 1024 * 1024) { seen["t:" + fkey] = "big"; continue; }
         seen["t:" + fkey] = await indexText(a, new Uint8Array(await blob.arrayBuffer()), fname, it.course, fkey, it.url);
         n++; commitDead();
       } catch (e) {
+        if (e.code === "moodle_blocked") { await set({ seen }); return { n, left: left + 1, stopped: "moodle_blocked" }; }
         if (e.code === "notfile") {
           if (pendingDead) {
             // שניים ברצף: בודקים את ההתחברות למודל עצמה. מחובר = הקבצים באמת מתים (נספר להם ניסיון וממשיכים); לא מחובר = עוצרים
@@ -425,6 +458,80 @@ async function indexBacklog(a, base, files, seen, manual) {
 
 // ---------- בדיקה אחת: מה חדש במודל -> סיכום ----------
 let running = false;
+// ---------- "האפליקציה קודם" (גיא 13.12.2026) ----------
+// אם האפליקציה סנכרנה את המודל של אותו מוסד ב-24 השעות האחרונות – התוסף לא סורק את המודל ולא מסכם (האפליקציה עושה את זה),
+// כדי שלא יהיו פי 2 בקשות למוסד. התוסף ממשיך רק במה שהאפליקציה לא עושה: קריאת קבצים לחיפוש (לפי רשימת החומרים שהאפליקציה
+// כבר שמרה בשרת, בלי לסרוק קורסים), והגשת עבודה שחיכתה בתור יותר מ-30 דקות. אם הפונקציה בשרת עוד לא קיימת – ממשיכים כרגיל.
+const APP_FRESH = 24 * 3600e3;
+// ---------- כיבוי לפי מוסד (גיא 13.12.2026) ----------
+// גיא יכול להשהות מהשרת את החיבור למודל של מוסד אחד. אז התוסף לא שולח אף בקשה למודל שלו.
+// אם הבדיקה נכשלה (רשת / הפונקציה עוד לא בשרת) – ממשיכים כרגיל: הכיבוי הוא ביטוח, לא סיבה לעצור.
+async function moodleEnabled(a, base) {
+  try {
+    const r = await rest("rpc/moodle_enabled", a, { method: "POST", body: JSON.stringify({ p_host: new URL(base).host }) });
+    if (!r.ok) return true;
+    return (await r.json()) !== false;
+  } catch { return true; }
+}
+const instName = (base) => { const h = new URL(base).host; return Object.keys(MOODLES).find((n) => { try { return new URL(MOODLES[n]).host === h; } catch { return false; } }) || "המוסד"; };
+export const pausedMsg = (base) => `החיבור למודל של ${instName(base)} מושהה זמנית. כל מה שכבר יש לך נשאר.`;
+async function appOwnsMoodle(a, base) {
+  try {
+    const r = await rest("rpc/moodle_sync_owner", a, { method: "POST", body: JSON.stringify({ p_host: new URL(base).host }) });
+    if (!r.ok) return false;
+    const j = await r.json();
+    return !!j?.app && Date.now() - Date.parse(j.app) < APP_FRESH;
+  } catch { return false; }
+}
+const markSync = (a, base) => rest("rpc/mark_moodle_sync", a, { method: "POST", body: JSON.stringify({ p_client: "ext", p_host: new URL(base).host }) }).catch(() => {});
+export const APP_MSG = "📱 המודל מסתנכרן דרך האפליקציה";
+// במצב אפליקציה: האפליקציה לא מעלה את הקבצים המצורפים של המטלות (רק קוראת אותם), אז התוסף ממשיך בזה –
+// לפי רשימת המטלות שהאפליקציה כבר שמרה בשרת (בלי לסרוק את לוח השנה). עד 20 מטלות קרובות, כל מטלה נבדקת פעם ביום.
+async function appAttachments(a, base) {
+  const seen = (await get("seen")) || {};
+  let rows = [];
+  try { const r = await rest("moodle_items?select=item_key,note,files&kind=eq.assign&limit=300", a); if (r.ok) rows = await r.json(); } catch { return; }
+  const now = Date.now();
+  const soon = rows.filter((x) => { const t = Date.parse(x.note || ""); return t && t > now - 7 * 86400e3 && t < now + 60 * 86400e3; })
+    .sort((p, q) => Date.parse(p.note) - Date.parse(q.note)).slice(0, 20);
+  for (const x of soon) {
+    const cmid = String(x.item_key || "").split(":")[1]; if (!/^\d+$/.test(cmid || "")) continue;
+    if (seen["afc:" + cmid] && now - seen["afc:" + cmid] < 86400e3) continue;
+    try {
+      const d = await assignDetail(base, cmid), files = [];
+      for (const url of d.urls.slice(0, 5)) {
+        const fname = decodeURIComponent(url.split("?")[0].split("/").pop() || "קובץ");
+        const path = `${a.user}/${cmid}/${fname}`, fkey = `af:${cmid}:${fname}`;
+        if (!seen[fkey]) {
+          const blob = await (await mfetch(url, { credentials: "include" })).blob();
+          if (blob.size <= 25 * 1024 * 1024 && await uploadAssignFile(a, path, blob)) seen[fkey] = "done";
+        }
+        files.push({ name: fname, path });
+      }
+      seen["afc:" + cmid] = now;
+      if (files.length) await rest(`moodle_items?item_key=eq.${encodeURIComponent(x.item_key)}`, a, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ files }) });
+    } catch (e) { if (e.code === "moodle_blocked" || e.code === "moodle_login") break; }
+  }
+  await set({ seen });
+}
+async function appModeRun(a, base, manual) {
+  try { await appAttachments(a, base); } catch { /* לא חובה */ }
+  const host = new URL(base).host, files = [];
+  try {
+    const r = await rest("course_materials?select=course,items&limit=300", a);
+    if (r.ok) for (const row of await r.json()) for (const it of row.items || []) {
+      const id = String(it.url || "").match(/[?&]id=(\d+)/)?.[1];
+      if (id && (it.type === "resource" || it.type === "folder") && String(it.url).includes(host)) files.push({ id: +id, type: it.type, name: it.name, url: it.url, key: `${host}:${id}`, course: row.course });
+    }
+  } catch { /* ננסה בפעם הבאה */ }
+  const seen = (await get("seen")) || {};
+  let idx = { n: 0, left: 0 };
+  if (files.length) try { idx = await indexBacklog(a, base, files, seen, manual); } catch { /* לא חובה */ }
+  await set({ seen, textLeft: idx.left || 0 });
+  if (await moodleBlocked()) return await status({ state: "", error: BLOCK_MSG, needMoodle: false });
+  return await status({ state: APP_MSG + (idx.n ? ` · ${idx.n} קבצים נקראו לחיפוש` : ""), error: "", needMoodle: false, appMode: true });
+}
+
 export async function syncOnce({ manual = false } = {}) {
   if (running) return get("status");
   running = true;
@@ -436,6 +543,9 @@ export async function syncOnce({ manual = false } = {}) {
     if (await storeTookOver(a)) return await status({ state: "", error: STORE_TAKEOVER, storeTakeover: true });
     let base = await get("moodle");
     if (!base) throw new Error("בחרו את המודל שלכם (לחצו על סמל התוסף)");
+    if (await moodleBlocked()) return await status({ state: "", error: BLOCK_MSG, needMoodle: false });
+    if (!(await moodleEnabled(a, base))) return await status({ state: "", error: pausedMsg(base), needMoodle: false, paused: true });
+    if (await appOwnsMoodle(a, base)) return await appModeRun(a, base, manual);
     await status({ state: "בודק את המודל…", error: "" });
     base = await resolveBase(base);
     const sesskey = await moodleSession(base);
@@ -575,7 +685,7 @@ export async function syncOnce({ manual = false } = {}) {
           const fkey = it.type === "folder" ? `${it.key}:${fname}` : it.key;
           if (seen[fkey] && seen[fkey] !== "retry" && !isNs(seen[fkey])) continue;
           if (!OK_EXT.test(fname)) { seen[fkey] = "skip"; continue; }
-          const res = f.res || (await fetch(f.url, { credentials: "include" }));
+          const res = f.res || (await mfetch(f.url, { credentials: "include" }));
           const blob = await res.blob();
           // מצגת/וורד גדולים (הרבה תמונות): לא שולחים את הקובץ, מוציאים את הטקסט מקומית ושולחים רק אותו. PDF עד 30MB (השרת מעלה אותו לספק ה-AI)
           if (blob.size > (OFFICE_EXT.test(fname) ? 250 : 30) * 1024 * 1024) { seen[fkey] = "big"; await markItem(a, { item_key: fkey, course: it.course, name: fname, kind: it.type, url: it.url, status: "skipped", note: OFFICE_EXT.test(fname) ? "גדול מ-250MB" : "גדול מ-30MB" }); continue; }
@@ -590,6 +700,7 @@ export async function syncOnce({ manual = false } = {}) {
             // הקובץ כבר כאן: קוראים גם את הטקסט שלו לחיפוש (לא חובה – אם נכשל, ננסה שוב בהשלמה)
             if (!seen["t:" + fkey]) try { seen["t:" + fkey] = await indexText(a, new Uint8Array(await blob.arrayBuffer()), fname, it.course, fkey, it.url); } catch { /* ננסה בהשלמה */ }
           } catch (e) {
+            if (e.code === "moodle_blocked") { seen[fkey] = "retry"; stop = BLOCK_MSG; break; }
             if (e.code === "limit" || e.code === "global_cap") { seen[fkey] = "retry"; stop = "הגעתם למכסת הסיכומים להיום – נמשיך מחר"; break; }
             // תקלת רשת/זמן (למשל ספק ה-AI איטי): לא קשור לקובץ. לא סופרים ככישלון של הקובץ, ואחרי 3 ברצף עוצרים ומנסים בריצה הבאה
             if (e.code === "network") { seen[fkey] = "retry"; if (++netFails >= 3) { stop = "החיבור לשרת איטי כרגע – ננסה שוב עוד רגע"; break; } continue; }
@@ -621,6 +732,8 @@ export async function syncOnce({ manual = false } = {}) {
     const left = Math.max(backlog - made, 0);
     const more = (gotClass ? ` · 🤝 ${gotClass} סיכומים הגיעו מהכיתה` : "") + (left ? ` · נשארו עוד כ-${left} קבצים מהסמסטר – ממשיכים לבד (לפי המכסה היומית)` : "") + (idx.n ? ` · 🔍 ${idx.n} קבצים נוספו לחיפוש באפליקציה` : "");
     await set({ backlogLeft: left });
+    if (await moodleBlocked()) return await status({ state: "", error: BLOCK_MSG, needMoodle: false });
+    await markSync(a, base);
     return await status({ state: (stop || (made ? `✅ ${made} סיכומים חדשים נשלחו לאפליקציה` : noFiles || "✅ אין קבצים חדשים")) + more, courses: courses.length, error: "", storeTakeover: false, last: new Date().toISOString() });
   } catch (e) {
     chrome.action.setBadgeText({ text: "!" });
@@ -643,14 +756,14 @@ function formFields(formHtml) {
 }
 // מצב ההגשה כפי שהוא מופיע בדף המטלה
 async function assignStatus(base, cmid) {
-  const html = await (await fetch(`${base}/mod/assign/view.php?id=${cmid}`, { credentials: "include" })).text();
+  const html = await (await mfetch(`${base}/mod/assign/view.php?id=${cmid}`, { credentials: "include" })).text();
   for (const [, th, td] of html.matchAll(/<tr[^>]*>\s*<th[^>]*>([\s\S]*?)<\/th>\s*<td[^>]*>([\s\S]*?)<\/td>/g)) {
     if (/מצב ההגשה|Submission status/i.test(txt(th))) return txt(td);
   }
   return "";
 }
 async function uploadToMoodle(base, cmid, blob, fileName) {
-  const edit = await (await fetch(`${base}/mod/assign/view.php?id=${cmid}&action=editsubmission`, { credentials: "include" })).text();
+  const edit = await (await mfetch(`${base}/mod/assign/view.php?id=${cmid}&action=editsubmission`, { credentials: "include" })).text();
   const sesskey = edit.match(/"sesskey":"([^"]+)"/)?.[1];
   if (!sesskey) throw Object.assign(new Error("צריך להיכנס למודל בכרום"), { code: "moodle_login" });
   const form = [...edit.matchAll(/<form([^>]*)>([\s\S]*?)<\/form>/g)].find((m) => m[2].includes("files_filemanager"));
@@ -663,14 +776,14 @@ async function uploadToMoodle(base, cmid, blob, fileName) {
   const fd = new FormData();
   for (const [k, v] of Object.entries({ sesskey, repo_id: repoId, itemid, author: "", license: "unknown", title: fileName, savepath: "/", maxbytes: "-1", areamaxbytes: "-1", ctx_id: ctx, env: "filemanager" })) fd.append(k, v);
   fd.append("repo_upload_file", blob, fileName);
-  const up = await (await fetch(`${base}/repository/repository_ajax.php?action=upload`, { method: "POST", credentials: "include", body: fd })).json();
+  const up = await (await mfetch(`${base}/repository/repository_ajax.php?action=upload`, { method: "POST", credentials: "include", body: fd })).json();
   if (up.error) throw new Error("המודל לא קיבל את הקובץ: " + String(up.error).slice(0, 120));
   // 2. שמירת הטופס (כמו "שמירת שינויים")
   const body = new URLSearchParams(fields);
   body.set("sesskey", sesskey); body.set("files_filemanager", itemid); body.delete("cancel");
   if (!body.get("submitbutton")) body.set("submitbutton", "שמירת שינויים");
   const action = (form[1].match(/action="([^"]+)"/)?.[1] || `${base}/mod/assign/view.php`).replace(/&amp;/g, "&");
-  const saved = await fetch(new URL(action, base + "/"), { method: "POST", credentials: "include", body });
+  const saved = await mfetch(new URL(action, base + "/"), { method: "POST", credentials: "include", body });
   if (!saved.ok) throw new Error(`השמירה במודל נכשלה (${saved.status})`);
   // 3. מה המצב עכשיו במודל
   return assignStatus(base, cmid);
@@ -680,13 +793,13 @@ async function uploadToMoodle(base, cmid, blob, fileName) {
 // מחזיר את מצב ההגשה, או null אם לא נמצא / אי אפשר לבדוק (ואז מעלים כרגיל).
 async function alreadyInMoodle(base, cmid, fileName) {
   try {
-    const edit = await (await fetch(`${base}/mod/assign/view.php?id=${cmid}&action=editsubmission`, { credentials: "include" })).text();
+    const edit = await (await mfetch(`${base}/mod/assign/view.php?id=${cmid}&action=editsubmission`, { credentials: "include" })).text();
     const sesskey = edit.match(/"sesskey":"([^"]+)"/)?.[1];
     const form = [...edit.matchAll(/<form([^>]*)>([\s\S]*?)<\/form>/g)].find((m) => m[2].includes("files_filemanager"));
     if (!sesskey || !form) return null;
     const itemid = formFields(form[2]).files_filemanager;
     if (!itemid) return null;
-    const res = await fetch(`${base}/repository/draftfiles_ajax.php?action=list`, { method: "POST", credentials: "include", body: new URLSearchParams({ sesskey, filepath: "/", itemid }) });
+    const res = await mfetch(`${base}/repository/draftfiles_ajax.php?action=list`, { method: "POST", credentials: "include", body: new URLSearchParams({ sesskey, filepath: "/", itemid }) });
     const names = ((await res.json())?.list || []).map((x) => x?.filename);
     return names.includes(fileName) ? (await assignStatus(base, cmid).catch(() => "")) || "כבר נמצא במודל" : null;
   } catch { return null; }
@@ -695,14 +808,18 @@ export async function submitJobs() {
   const a = await liveToken();
   if (await storeTookOver(a)) return 0;
   const base = await get("moodle");
-  if (!base) return 0;
+  if (!base || await moodleBlocked()) return 0;
+  if (!(await moodleEnabled(a, base))) return 0;   // המוסד מושהה: העבודות נשארות בתור
+  const appMode = await appOwnsMoodle(a, base);
   // בתור, או "מעלה" שנתקע יותר מ-20 דקות (התשובה מהשרת הלכה לאיבוד / כרום כיבה את התוסף באמצע) – לוקחים שוב
   // לפי השעון של השרת (כותרת Date), לא של המחשב – מחשב ששעונו מקדים לא ייקח עבודה שבאמת עולה עכשיו
   const probe = await rest("submission_jobs?select=id&limit=1", a).catch(() => null);
   const serverNow = Date.parse(probe?.headers?.get("date") || "") || Date.now();
   const stale = new Date(serverNow - 20 * 60e3).toISOString();
   const AVAIL = `or=(status.eq.queued,and(status.eq.uploading,updated_at.lt.${stale}))`;
-  const jobs = await (await rest(`submission_jobs?${AVAIL}&order=created_at.asc&limit=5`, a)).json();
+  let jobs = await (await rest(`submission_jobs?${AVAIL}&order=created_at.asc&limit=5`, a)).json();
+  // האפליקציה מגישה בעצמה כשהיא פתוחה: התוסף לוקח רק עבודה שחיכתה בתור יותר מ-30 דקות
+  if (Array.isArray(jobs) && appMode) jobs = jobs.filter((j) => Date.parse(j.created_at) < serverNow - 30 * 60e3);
   if (!Array.isArray(jobs) || !jobs.length) return 0;
   const mark = (id, st, result = "") => rest(`submission_jobs?id=eq.${id}`, a, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: st, result: result.slice(0, 500) }) });
   let n = 0;
@@ -725,6 +842,7 @@ export async function submitJobs() {
       await mark(j.id, final ? "submitted" : "draft", st || "נשמר במודל");
       n++;
     } catch (e) {
+      if (e.code === "moodle_blocked") { await mark(j.id, "queued", "ממתינים שהמודל ישחרר את החסימה").catch(() => {}); break; }
       await mark(j.id, "failed", e.message);
       if (e.code === "moodle_login") break;
     } finally {
@@ -755,7 +873,7 @@ async function courseZoomAndItems(base, sesskey, courseId) {
     zoom = zc.url;
     if (zc.module === "url") {
       try {
-        const html = await (await fetch(`${base}/mod/url/view.php?id=${zc.id}&redirect=0`, { credentials: "include" })).text();
+        const html = await (await mfetch(`${base}/mod/url/view.php?id=${zc.id}&redirect=0`, { credentials: "include" })).text();
         zoom = (html.match(/https?:\/\/[^"'\s<>]*zoom\.us\/[^"'\s<>]+/)?.[0] || zc.url).replace(/&amp;/g, "&");
       } catch { /* נשאר הקישור למודל */ }
     }
@@ -784,7 +902,7 @@ async function uploadAssignFile(a, path, blob) {
 }
 // ההוראות של המרצה (intro) והקבצים המצורפים, מתוך דף המטלה
 async function assignDetail(base, cmid) {
-  const res = await fetch(`${base}/mod/assign/view.php?id=${cmid}`, { credentials: "include" });
+  const res = await mfetch(`${base}/mod/assign/view.php?id=${cmid}`, { credentials: "include" });
   if (!res.ok) throw new Error("assign page " + res.status);   // דף שלא נטען → לא יודעים (לא "לא הוגש")
   const html = await res.text();
   // אזור התיאור (id="intro") -> טקסט עם שורות
@@ -809,7 +927,7 @@ async function syncAssignments(a, base, sesskey, courses = []) {
   try { const r = await rest("moodle_items?select=item_key&status=eq.done&kind=in.(assign,quiz)&limit=1000", a); if (r.ok) for (const x of await r.json()) doneBefore.add(x.item_key); } catch { /* לא חובה */ }
   const found = new Map();
   const put = (x) => { const k = `${x.kind}:${x.cmid}`, prev = found.get(k) || {}, nx = { ...prev }; for (const [a1, b1] of Object.entries(x)) if (b1 !== undefined && b1 !== "" && b1 !== 0) nx[a1] = b1; found.set(k, nx); };
-  const loginErr = (e) => { if (e?.code === "moodle_login") throw e; };
+  const loginErr = (e) => { if (e?.code === "moodle_login" || e?.code === "moodle_blocked") throw e; };
   try {
     const data = await ajax(base, sesskey, "core_calendar_get_action_events_by_timesort", { limitnum: 50, timesortfrom: now - 86400, timesortto: now + 90 * 86400 });
     for (const ev of data.events || []) {
@@ -851,7 +969,7 @@ async function syncAssignments(a, base, sesskey, courses = []) {
           const path = `${a.user}/${x.cmid}/${fname}`;
           const fkey = `af:${x.cmid}:${fname}`;
           if (!seen[fkey]) {
-            const blob = await (await fetch(url, { credentials: "include" })).blob();
+            const blob = await (await mfetch(url, { credentials: "include" })).blob();
             if (blob.size <= 25 * 1024 * 1024 && await uploadAssignFile(a, path, blob)) { seen[fkey] = "done"; }
           }
           files.push({ name: fname, path });

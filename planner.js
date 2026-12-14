@@ -18,7 +18,7 @@ export function initPlanner(ctx) {
     const out = [];
     for (let d = new Date(from); d <= to; d = new Date(d.getTime() + DAY)) {
       const k = key(d);
-      if (k >= sem.start && k <= sem.end) {
+      if (k >= sem.start && k <= sem.end && !holiday(d)?.off) {   // בתוך הסמסטר, ולא בחג מלא (13.12.2026)
         for (const s of (p.timetable || []).filter((x) => +x.day === d.getDay())) out.push({ date: k, kind: "lesson", time: s.start, end: s.end, title: s.course, course: s.course, place: s.place || "", lecturer: s.lecturer || "", uniCourse: s.uniCourse || "" });
       }
     }
@@ -29,81 +29,122 @@ export function initPlanner(ctx) {
     return out.sort((a, b) => a.date.localeCompare(b.date) || rank[a.kind] - rank[b.kind] || a.time.localeCompare(b.time));
   }
 
-  // ---------- יומן חודשי ----------
+  // ---------- חגים (13.12.2026, גיא אישר) ----------
+  // מחושב מהלוח העברי של הדפדפן (Intl), בלי רשימה לתחזק. בימי חג מלא – אין שיעורים; בחנוכה ובפורים – רק תווית (בדרך כלל לומדים).
+  const hebFmt = new Intl.DateTimeFormat("en-u-ca-hebrew", { day: "numeric", month: "long" });
+  const heb = (d) => { const parts = hebFmt.formatToParts(d); return { day: +parts.find((x) => x.type === "day").value, month: parts.find((x) => x.type === "month").value }; };
+  function holiday(d) {
+    const { day, month } = heb(d);
+    const off = (name) => ({ name, off: true }), tag = (name) => ({ name, off: false });
+    if (month === "Tishri" && (day === 1 || day === 2)) return off("ראש השנה");
+    if (month === "Tishri" && day === 10) return off("יום כיפור");
+    if (month === "Tishri" && day === 15) return off("סוכות");
+    if (month === "Tishri" && day === 22) return off("שמיני עצרת");
+    if (month === "Nisan" && day === 15) return off("פסח");
+    if (month === "Nisan" && day === 21) return off("שביעי של פסח");
+    if (month === "Sivan" && day === 6) return off("שבועות");
+    // יום העצמאות: ה' באייר, ומוזז כשהוא נופל בשישי/שבת (לחמישי) או בשני (לשלישי)
+    if (month === "Iyar" && day >= 3 && day <= 6) {
+      const dow = d.getDay();
+      const ok = (day === 5 && dow >= 2 && dow <= 4) || (day === 4 && dow === 4) || (day === 3 && dow === 4) || (day === 6 && dow === 2);
+      if (ok) return off("יום העצמאות");
+    }
+    // חנוכה: 8 ימים מכ"ה בכסלו (נגמר ב-ב' או ג' בטבת, לפי אורך כסלו)
+    if (month === "Kislev" || month === "Tevet") for (let k = 0; k < 8; k++) { const x = heb(new Date(d.getTime() - k * DAY)); if (x.month === "Kislev" && x.day === 25) return tag("חנוכה"); }
+    if ((month === "Adar" || month === "Adar II") && day === 14) return tag("פורים");
+    return null;
+  }
+
+  // ---------- 📅 "השבוע שלי" (סקיצה שגיא אישר 13.12.2026) ----------
+  // שבוע אחד עם נקודות (עד 2, מימין: מבחן ← הגשה ← שיעור), "כל החודש" כקישור, שיעור נפתח רק בלחיצה,
+  // ויום ריק = "מה הבא" + החודש פתוח לבד. בלי גלילה לצדדים.
   async function calendar(ym = null) {
-    const now = new Date();
-    const [y, m] = ym ? ym.split("-").map(Number) : [now.getFullYear(), now.getMonth() + 1];
-    const first = new Date(y, m - 1, 1), last = new Date(y, m, 0);
-    const gridStart = new Date(first.getTime() - first.getDay() * DAY);
-    const gridEnd = new Date(last.getTime() + (6 - last.getDay()) * DAY);
-    const evs = await eventsBetween(gridStart, gridEnd);
-    const byDay = evs.reduce((a, e) => ((a[e.date] = a[e.date] || []).push(e), a), {});
-    const mk = (yy, mm) => `${yy}-${String(mm).padStart(2, "0")}`;
-    const prev = m === 1 ? mk(y - 1, 12) : mk(y, m - 1), next = m === 12 ? mk(y + 1, 1) : mk(y, m + 1);
-    const cells = [];
-    for (let d = new Date(gridStart); d <= gridEnd; d = new Date(d.getTime() + DAY)) cells.push(d);
-    const today = key(now);
-    const sem = semester();
-    view.innerHTML = `<div class="page cal-page">
-      <div class="row" style="justify-content:space-between">
-        <h1 style="font-size:30px">📅 ${first.toLocaleDateString("he-IL", { month: "long", year: "numeric" })}</h1>
-        <div class="row" style="gap:6px"><a class="btn ghost small-btn" href="#calendar-${prev}" aria-label="חודש קודם">→</a><a class="btn ghost small-btn" href="#calendar">היום</a><a class="btn ghost small-btn" href="#calendar-${next}" aria-label="חודש הבא">←</a></div>
-      </div>
-      <div class="legend"><span><i class="ev lesson"></i>שיעורים</span><span><i class="ev deadline"></i>הגשות</span><span><i class="ev exam"></i>מבחנים</span></div>
-      <div class="cal" role="group" aria-label="לוח החודש">
-        ${DAYS.map((d) => `<div class="cal-h">${d}</div>`).join("")}
-        ${cells.map((d) => {
-          const k = key(d), list = byDay[k] || [];
-          return `<button class="cal-d ${d.getMonth() !== m - 1 ? "out" : ""} ${k === today ? "today" : ""}" data-k="${k}" aria-label="${d.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })}${list.length ? ", " + list.length + " אירועים" : ""}">
-            <span class="n">${d.getDate()}</span>
-            <span class="evs">${list.slice(0, 4).map((e) => `<span class="ev ${e.kind} ${e.done ? "done" : ""}"><b>${esc(e.kind === "lesson" ? e.course : e.kind === "exam" ? "📝 " + e.course : "📌 " + e.course)}</b></span>`).join("")}${list.length > 4 ? `<span class="more">+${list.length - 4}</span>` : ""}</span>
-            <span class="dots">${list.map((e) => `<i class="ev ${e.kind}"></i>`).join("")}</span></button>`;
-        }).join("")}
-      </div>
-      <section class="soft" id="dayBox"></section>
+    const p = prefs.get(); const sem = semester();
+    const dl = (await store.getItem("deadlines"))?.events || [];
+    const mats = (await store.getItem("course-materials"))?.map || {};
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const pad = (n) => String(n).padStart(2, "0");
+    const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const DN = ["א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ש'"];
+    const lessonsOn = (d) => { const k = key(d); if (k < sem.start || k > sem.end || holiday(d)?.off) return []; return (p.timetable || []).filter((x) => +x.day === d.getDay()).sort((a, b) => a.start.localeCompare(b.start)); };
+    const assignsOn = (d) => dl.filter((x) => x.due && key(new Date(x.due)) === key(d));
+    const examsOn = (d) => (p.exams || []).filter((e) => e.date === key(d));
+    const dotsFor = (d) => [...examsOn(d).map(() => "var(--EXM)"), ...assignsOn(d).map(() => "var(--SUB)"), ...lessonsOn(d).map(() => "var(--LES)")].slice(0, 2);
+    const dts = (cs) => `<span class="dts">${cs.map((c) => `<i style="background:${c}"></i>`).join("")}</span>`;
+    const weekStart = (d) => { const x = new Date(d); x.setDate(x.getDate() - x.getDay()); return x; };
+    const courseKey = (l) => (l.uniCourse && mats[l.uniCourse] ? l.uniCourse : null) || matchCourse(l.course, Object.keys(mats)) || (l.uniCourse && matchCourse(l.uniCourse, Object.keys(mats))) || l.course;
+    const open = (it) => it.type === "resource" ? it.url + (it.url.includes("?") ? "&" : "?") + "redirect=1" : it.url;
+    let sel = new Date(today), monthState = null, openLesson = null;
+    if (ym) { const [yy, mm] = ym.split("-").map(Number); sel = new Date(yy, mm - 1, 1); monthState = true; }
+    let monthView = new Date(sel.getFullYear(), sel.getMonth(), 1);
+    view.innerHTML = `<div class="page cal-page wkcal"><div id="wkBody"></div>
       <details class="soft small"><summary><b>תאריכי הסמסטר</b> <span class="muted">(<bdi>${sem.start}</bdi> עד <bdi>${sem.end}</bdi>)</span></summary>
         <div class="row" style="margin-top:8px"><label class="field" style="flex:1">התחלה<input type="date" id="semS" value="${sem.start}"></label><label class="field" style="flex:1">סוף<input type="date" id="semE" value="${sem.end}"></label><button class="btn ghost" id="semSave">שמירה</button></div>
-        <p class="muted" style="margin-top:6px">השיעורים ביומן נלקחים מ<a href="#timetable">מערכת השעות</a>, ההגשות מהמודל, והמבחנים מ<a href="#deadlines">לוח המבחנים</a>.</p></details>
+        <p class="muted" style="margin-top:6px">שיעורים מוצגים רק בתוך הסמסטר, ולא בימי חג (ראש השנה, כיפור, סוכות, פסח, שבועות, יום העצמאות). בחנוכה ובפורים יש רק תווית. השיעורים מ<a href="#timetable">מערכת השעות</a>, ההגשות מהמודל, והמבחנים מ<a href="#deadlines">לוח המבחנים</a>.</p></details>
     </div>`;
-    const showDay = async (k) => {
-      view.querySelectorAll(".cal-d").forEach((b) => b.classList.toggle("sel", b.dataset.k === k));
-      const list = byDay[k] || [];
-      const mats = (await store.getItem("course-materials"))?.map || {};
-      const extra = (e) => {
-        if (e.kind !== "lesson") return "";
-        // הקורס כפי שהוא במודל (השם אצלנו יכול להיות מקוצר)
-        const mk = (e.uniCourse && mats[e.uniCourse] ? e.uniCourse : null) || matchCourse(e.course, Object.keys(mats)) || (e.uniCourse && matchCourse(e.uniCourse, Object.keys(mats))) || e.course;
-        const zoom = mats[mk]?.zoom;
-        const bits = [
-          e.place ? `<span>📍 <b>${esc(e.place)}</b></span>` : zoom ? "" : `<span class="muted">💻 בלי חדר (כנראה בזום)</span>`,
-          e.lecturer ? `<span>👤 ${esc(e.lecturer)}</span>` : "",
-          zoom ? `<a href="${esc(zoom)}" target="_blank" rel="noopener"${e.place ? "" : ' style="font-weight:700"'}>🎥 כניסה לזום</a>` : "",
-          `<a href="#materials-${encodeURIComponent(mk)}">📚 חומרים לשיעור</a>`,
-          `<button type="button" class="chip nb-open" data-course="${esc(e.course)}" data-date="${e.date}">📓 מחברת השיעור</button>`,
-        ].filter(Boolean);
-        return `<div class="row small day-extra">${bits.join("")}</div>`;
-      };
-      $("#dayBox").innerHTML = `<h2 style="font-size:20px;margin:0">${new Date(k + "T12:00").toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })}</h2>
-        <div class="list" style="margin-top:8px">${list.map((e) => `<a class="item day-ev" data-kind="${e.kind}" data-course="${esc(e.course)}" data-date="${e.date}" ${e.url ? `href="${esc(e.url)}" target="_blank" rel="noopener"` : `href="#"`}><span style="min-width:0"><span class="t"><i class="ev ${e.kind}"></i> ${esc(e.title)}</span><br><span class="small muted"><bdi>${e.time}${e.end ? "–" + e.end : ""}</bdi>${e.kind === "lesson" ? " · פתיחת המחברת של השיעור" : e.kind === "deadline" ? " · פתיחה במודל" : ""}</span></span>${extras.chip ? (e.kind !== "lesson" ? extras.chip({ kind: e.kind, when: e.date + "T" + e.time }) : "") : ""}</a>${extra(e)}`).join("") || '<p class="muted">אין כלום ביום הזה.</p>'}</div>`;
-      $("#dayBox").querySelectorAll('.day-ev[data-kind="lesson"]').forEach((a) => (a.onclick = async (ev) => {
-        ev.preventDefault();
-        const l = await ctx.lessonForToday(a.dataset.course, a.dataset.date);
-        location.hash = "lesson-" + l.id;
-      }));
-      // כפתור "📓 מחברת השיעור": פותח את המחברת של אותו שיעור
-      $("#dayBox").querySelectorAll(".nb-open").forEach((btn) => (btn.onclick = async (ev) => {
-        ev.preventDefault(); ev.stopPropagation();
-        const l = await ctx.lessonForToday(btn.dataset.course, btn.dataset.date);
-        location.hash = "lesson-" + l.id;
-      }));
-      $("#dayBox").querySelectorAll('.day-ev[data-kind="exam"]').forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); location.hash = "deadlines"; }));
+    const body = $("#wkBody");
+    const render = () => {
+      const ws = weekStart(sel); const wk = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(ws.getDate() + i); return d; });
+      const isToday = key(sel) === key(today);
+      const hol = holiday(sel);
+      const empty = !lessonsOn(sel).length && !examsOn(sel).length && !assignsOn(sel).length;
+      const monthOpen = monthState === null ? empty : monthState;
+      const label = sel.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" });
+      let h = `<div class="wk-head"><div class="t"><small>${label}${hol ? ` · ${hol.name}` : ""}</small><h1>השבוע שלי</h1></div><button class="mlink" type="button" id="mT" aria-expanded="${monthOpen}">${monthOpen ? "סגירת החודש ▴" : "📅 כל החודש"}</button></div>
+      <div class="legend"><span><i class="ev lesson"></i>שיעורים</span><span><i class="ev deadline"></i>הגשות</span><span><i class="ev exam"></i>מבחנים</span></div>
+      <div class="days" role="group" aria-label="ימי השבוע">${wk.map((d) => `<button type="button" class="day${key(d) === key(sel) ? " on" : ""}${key(d) === key(today) ? " today" : ""}" data-k="${key(d)}" aria-pressed="${key(d) === key(sel)}" aria-label="${d.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })}"><small>${DN[d.getDay()]}</small><b>${d.getDate()}</b>${dts(dotsFor(d))}</button>`).join("")}</div>`;
+      if (empty) {
+        const now = new Date(); const nx = [];
+        for (let i = 1; i < 60; i++) { const d = new Date(sel); d.setDate(sel.getDate() + i); const l = lessonsOn(d)[0]; if (l) { const z = mats[courseKey(l)]?.zoom; nx.push({ d, html: `🟢 <span><b>השיעור הבא:</b> ${esc(l.course)}<small>${DN[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1} · ${esc(l.start)}${z ? " · 🎥 זום" : ""}</small></span>` }); break; } }
+        const a = dl.filter((x) => !x.done && new Date(x.due) > now).sort((x, y) => String(x.due).localeCompare(String(y.due)))[0];
+        if (a) { const d = new Date(a.due); const d0 = new Date(d); d0.setHours(0, 0, 0, 0); nx.push({ d: d0, html: `🟠 <span><b>ההגשה הבאה:</b> ${esc(a.name)} · ${esc(a.course || "")}<small>${DN[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1} עד ${hm(d)}</small></span>` }); }
+        const e = (p.exams || []).filter((x) => x.date >= key(today)).sort((x, y) => x.date.localeCompare(y.date))[0];
+        if (e) { const [yy, mm, dd] = e.date.split("-").map(Number); const d = new Date(yy, mm - 1, dd); const days = Math.round((d - today) / DAY); nx.push({ d, html: `🔴 <span><b>המבחן הבא:</b> ${esc(e.course)}<small>${dd}.${mm}${e.time ? ` · ${esc(e.time)}` : ""} · ${days === 0 ? "היום" : days === 1 ? "מחר" : `בעוד ${days} ימים`}</small></span>` }); }
+        h += `<div class="card restday">🌿 ${hol?.off ? `חג – אין לימודים: ${hol.name}` : `${isToday ? "היום" : "ביום הזה"} אין שיעורים, הגשות או מבחנים`}</div>${nx.length ? `<h2 class="wk-sub">מה הבא</h2><div class="next">${nx.map((x) => `<button type="button" class="item" data-nx="${key(x.d)}">${x.html}<span class="go">›</span></button>`).join("")}</div>` : ""}`;
+      }
+      if (monthOpen) {
+        const y = monthView.getFullYear(), m = monthView.getMonth(); const first = new Date(y, m, 1); const n = new Date(y, m + 1, 0).getDate();
+        const cells = []; for (let i = 0; i < first.getDay(); i++) cells.push(null); for (let i = 1; i <= n; i++) cells.push(new Date(y, m, i));
+        const wks = new Set(wk.map(key));
+        h += `<div class="card mcard"><div class="mhead"><b>${first.toLocaleDateString("he-IL", { month: "long", year: "numeric" })}</b><button class="pill-link" type="button" id="mPrev" aria-label="חודש קודם">›</button><button class="pill-link" type="button" id="mNext" aria-label="חודש הבא">‹</button></div>
+          <div class="mg">${["א", "ב", "ג", "ד", "ה", "ו", "ש"].map((x) => `<span class="h">${x}</span>`).join("")}${cells.map((d) => d ? `<button type="button" data-k="${key(d)}" class="${key(d) === key(sel) ? "on" : wks.has(key(d)) ? "wk" : ""}${key(d) === key(today) ? " today" : ""}${holiday(d)?.off ? " hol" : ""}" aria-label="${d.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })}${holiday(d) ? " – " + holiday(d).name : ""}">${d.getDate()}${dts(dotsFor(d))}</button>` : "<span></span>").join("")}</div>
+          <p class="small muted" style="margin:8px 0 0">לוחצים על יום כדי לראות מה יש בו</p></div>`;
+      }
+      const ex = examsOn(sel), as = assignsOn(sel);
+      if (ex.length || as.length) h += `<div class="flags">${ex.map((e) => `<a class="flag exm" href="#deadlines">📝 <span><b>מבחן${e.time ? ` ב-${esc(e.time)}` : ""}:</b> ${esc(e.course)}${e.label ? ` · ${esc(e.label)}` : ""}</span><span class="go">ללוח המבחנים ›</span></a>`).join("")}${as.map((a) => `<a class="flag sub" href="#assignments">📌 <span><b>הגשה עד ${hm(new Date(a.due))}:</b> ${esc(a.name)}${a.course ? ` · ${esc(a.course)}` : ""}${a.done ? " ✓" : ""}</span><span class="go">לעבודות ›</span></a>`).join("")}</div>`;
+      const ls = lessonsOn(sel);
+      if (ls.length) {
+        h += `<h2 class="wk-sub">${isToday ? "היום" : esc(label)}${hol && !hol.off ? ` · ${hol.name}` : ""}</h2>`;
+        const nowHM = hm(new Date()); let nowDone = !isToday;
+        h += `<div class="tl">`;
+        ls.forEach((l, i) => {
+          if (!nowDone && l.start > nowHM) { h += `<div class="now"><span>עכשיו ${nowHM}</span></div>`; nowDone = true; }
+          const past = sel < today || (isToday && l.end <= nowHM); const id = `${key(sel)}-${i}`; const op = openLesson === id;
+          const mk = courseKey(l), z = mats[mk]?.zoom, items = (mats[mk]?.items || []).filter((it) => it.url !== z && ["resource", "folder", "url"].includes(it.type)).slice(-3).reverse();
+          const kind = /תרגיל|תרגול/.test(l.course) ? "תרגול" : "שיעור";
+          h += `<div class="ls${past ? " past" : ""}${op ? " open" : ""}" role="button" tabindex="0" aria-expanded="${op}" data-l="${id}" data-i="${i}"><i class="dot"></i>
+            <div class="top"><b>${esc(l.course)}</b><span class="tm">${esc(l.start)}–${esc(l.end)}</span></div>
+            <div class="sub2"><span>${kind}${l.place ? ` · ${esc(l.place)}` : ""}${z ? ' · <span class="zi">🎥 זום</span>' : ""}</span><span class="ar">${op ? "▴" : "▾"}</span></div>
+            ${op ? `<div class="det"><span>📍 <b>${l.place ? esc(l.place) : "לא צוין חדר"}</b></span><span>👤 ${esc(l.lecturer || "לא צוין מרצה")}</span>
+              <span>📎 חומרים לשיעור:</span>${items.length ? `<div class="list">${items.map((it) => `<a class="item" href="${esc(open(it))}" target="_blank" rel="noopener">${it.type === "folder" ? "📁" : it.type === "url" ? "🔗" : "📄"} ${esc(it.name)}</a>`).join("")}<a class="item" href="#materials-${encodeURIComponent(mk)}">📚 כל החומרים של הקורס ›</a></div>` : `<span class="muted">עוד לא עלו חומרים לקורס הזה במודל</span>`}
+              ${z ? `<a class="btn" href="${esc(z)}" target="_blank" rel="noopener" style="justify-content:center">🎥 כניסה לזום</a>` : `<span class="muted small">אין קישור לזום בקורס הזה במודל</span>`}
+              <button type="button" class="btn ghost nb-open" data-course="${esc(l.course)}" data-date="${key(sel)}">📓 מחברת השיעור</button></div>` : ""}</div>`;
+        });
+        if (!nowDone) h += `<div class="now"><span>עכשיו ${nowHM}</span></div>`;
+        h += `</div>`;
+      } else if (!empty) h += `<div class="card empty">${hol?.off ? `חג – אין לימודים: ${hol.name}` : "אין שיעורים ביום הזה"}</div>`;
+      body.innerHTML = h;
+      $("#mT").onclick = () => { monthState = !monthOpen; monthView = new Date(sel.getFullYear(), sel.getMonth(), 1); render(); };
+      body.querySelectorAll("[data-k],[data-nx]").forEach((b) => (b.onclick = () => { const k = b.dataset.k || b.dataset.nx; const [y, m, d] = k.split("-").map(Number); sel = new Date(y, m - 1, d); openLesson = null; monthState = b.closest(".mg") ? true : null; monthView = new Date(y, m - 1, 1); render(); }));
+      $("#mPrev")?.addEventListener("click", () => { monthView = new Date(monthView.getFullYear(), monthView.getMonth() - 1, 1); render(); });
+      $("#mNext")?.addEventListener("click", () => { monthView = new Date(monthView.getFullYear(), monthView.getMonth() + 1, 1); render(); });
+      body.querySelectorAll("[data-l]").forEach((c) => { const t = () => { openLesson = openLesson === c.dataset.l ? null : c.dataset.l; render(); }; c.onclick = (e) => { if (e.target.closest("a,.nb-open")) return; t(); }; c.onkeydown = (e) => { if (e.target !== c) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t(); } }; });
+      body.querySelectorAll(".nb-open").forEach((btn) => (btn.onclick = async (ev) => { ev.preventDefault(); ev.stopPropagation(); const l = await ctx.lessonForToday(btn.dataset.course, btn.dataset.date); location.hash = "lesson-" + l.id; }));
     };
-    // לחיצה על יום: מציגים את היום וגוללים אליו למטה
-    view.querySelectorAll(".cal-d").forEach((b) => (b.onclick = () => { showDay(b.dataset.k); $("#dayBox").scrollIntoView({ behavior: "smooth", block: "start" }); }));
-    showDay(cells.some((d) => key(d) === today) ? today : key(first));
+    render();
     $("#semSave").onclick = () => {
-      const p = prefs.get(); p.semester = { start: $("#semS").value, end: $("#semE").value }; prefs.set(p);
-      toast("תאריכי הסמסטר נשמרו"); calendar(ym);
+      const q = prefs.get(); q.semester = { start: $("#semS").value, end: $("#semE").value }; prefs.set(q);
+      toast("תאריכי הסמסטר נשמרו"); (ctx.rerender ? ctx.rerender() : calendar(ym));   // דרך הניתוב – כדי שהשורה העליונה (מחברת / עריכת שעות) תיבנה שוב
     };
   }
 

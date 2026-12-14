@@ -97,7 +97,7 @@ export async function checkPassword(password, confirm) {
 // מייל של מוסד הלימודים: נגמר ב-ac.il, או דומיין מוכר של מוסד שמשתמש בדומיין אחר (כמו בשרת: public.uni_email_ok)
 export const UNI_EXTRA_DOMAINS = ["ruppin365.net"];   // המרכז האקדמי רופין (9.12.2026)
 export const uniEmailOk = (e) => /^[^@\s]+@[^@\s]+\.ac\.il$/i.test(e) || (/^[^@\s]+@[^@\s]+$/.test(e) && UNI_EXTRA_DOMAINS.includes(e.split("@")[1].toLowerCase()));
-export const TERMS_VERSION = "2026-12-10";
+export const TERMS_VERSION = "2026-12-13";   // 13.12: ספקים במדיניות, אימות מילואים, דף ביטולים והחזרים
 // שנת הלימודים (בשביל "אנשים שאולי תכירו": קודם מי שבאותו קורס, מוסד ושנה). נשמרת בפרופיל כמספר 1-6
 export const STUDY_YEARS = ["שנה א'", "שנה ב'", "שנה ג'", "שנה ד'", "שנה ה' ומעלה", "תואר שני ומעלה"];
 export async function signUp({ email, password, username, full_name, uni, degree, birthday, uni_email, links = {} }) {
@@ -187,6 +187,14 @@ export async function unblock(id) { ok(await sb.from("blocks").delete().eq("owne
 
 // ---------- סיכומים ----------
 export async function summaries() { return ok(await sb.from("summaries").select("id, owner, course, title, md, quiz, source, source_ref, created_at").order("created_at", { ascending: false }).limit(5000)); }
+// חיסכון בתעבורה (גיא, 13.12.2026): בבדיקה רגילה מורידים רק את רשימת המזהים (קטנה מאוד), ואת הסיכומים המלאים רק למה שחסר במכשיר
+const SUM_COLS = "id, owner, course, title, md, quiz, source, source_ref, created_at";
+export async function summaryIds() { return ok(await sb.from("summaries").select("id").limit(5000)).map((r) => r.id); }
+export async function summariesByIds(ids) {
+  const out = [];
+  for (let i = 0; i < ids.length; i += 100) out.push(...ok(await sb.from("summaries").select(SUM_COLS).in("id", ids.slice(i, i + 100))));
+  return out;
+}
 // גיבוי סיכום שנמצא רק במכשיר (למשל מ-Drive) לשרת: נשמר לתמיד, מופיע בכל מכשיר. אותו סיכום לא נשמר פעמיים
 export async function backupSummary({ ref, course, title, md, date, quiz }) {
   const { data, error } = await sb.rpc("backup_summary", { p_ref: ref, p_course: course, p_title: title, p_md: md, p_date: date || null, p_quiz: quiz || [] });
@@ -263,6 +271,19 @@ export async function adminSignups() { return ok(await sb.rpc("admin_signups"));
 // פרטי ההרשמה של הממתינים (דף האישור) – רק למנהל
 // הנרשמים לבודקי האפליקציה (רק למנהל) – לכפתור "אשר את כל הבודקים"
 export async function adminTesters() { return ok(await sb.rpc("admin_testers")); }
+// המוסד של המשתמש מושהה? (לפי הכתובת של קבצי המודל שלו). null = לא ידוע / לא מחובר / הפונקציה עוד לא בשרת
+export async function myMoodlePaused() {
+  try {
+    const { data } = await sb.from("moodle_items").select("item_key").like("item_key", "%.%:%").not("item_key", "like", "assign:%").limit(1);
+    const host = String(data?.[0]?.item_key || "").split(":")[0];
+    if (!/\./.test(host)) return null;
+    const { data: on, error } = await sb.rpc("moodle_enabled", { p_host: host });
+    return error || on !== false ? null : host;
+  } catch { return null; }
+}
+// כיבוי חיבור למודל לפי מוסד (13.12.2026) – רק למנהל עם קוד מהטלפון (dash_admin_check)
+export async function adminMoodleHosts() { return ok(await sb.rpc("admin_moodle_hosts")) || []; }
+export async function adminMoodleKill(host, off, note = null) { ok(await sb.rpc("admin_moodle_kill", { p_host: host, p_off: !!off, p_note: note })); }
 export async function adminWaitlistDetails() { return ok(await sb.rpc("admin_waitlist_details")); }
 // חומר מהעבר (8.12.2026): מה המצב שלי – ותיק/חדש, כמה הגיעו מהכיתה, ולכמה קבצים אין סיכום
 export async function myBacklog() { if (DEMO) return null; const { data, error } = await sb.rpc("my_backlog"); if (error) return null; return data; }

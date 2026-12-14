@@ -274,18 +274,32 @@ export function initSocial(ctx) {
   }
 
   // ---------- סנכרון: סיכומים מהשרת -> הספרייה במכשיר ----------
-  async function syncSummaries() {
+  // סנכרון סיכומים (חיסכון בתעבורה, גיא 13.12.2026):
+  // הורדה מלאה רק בכניסה לחשבון, במכשיר חדש (אין עדיין סיכומים מהשרת) או פעם ביום.
+  // בכל בדיקה אחרת: רק רשימת המזהים, ואז רק הסיכומים החדשים. מה שנעלם מהרשימה (נמחק / שיתוף בוטל) יורד מהמכשיר.
+  const FULL_KEY = "clearly-sum-full-at", DAY = 24 * 3600e3;
+  async function syncSummaries({ full = false } = {}) {
     if (!api.user()) return 0;
-    const rows = await api.summaries();
-    await remember(rows.map((r) => r.owner));
     const mine = meId();
     const local = await store.listItems();
+    const hasSrv = local.some((x) => x.id.startsWith("srv-"));
+    const lastFull = +localStorage.getItem(FULL_KEY) || 0;
+    const doFull = full || !hasSrv || Date.now() - lastFull > DAY;
+    let rows, ids = null;
+    if (doFull) rows = await api.summaries();
+    else {
+      ids = await api.summaryIds();
+      const have = new Set(local.filter((x) => x.id.startsWith("srv-")).map((x) => x.id.slice(4)));
+      rows = await api.summariesByIds(ids.filter((id) => !have.has(String(id))));
+    }
+    await remember(rows.map((r) => r.owner));
     const keep = new Set();
-    let fresh = 0;
+    if (ids) for (const id of ids) { keep.add("srv-" + id); keep.add("srvq-" + id); }
+    let fresh = 0; const freshIds = []; syncSummaries.lastFresh = freshIds;
     for (const r of rows) {
       const id = "srv-" + r.id; keep.add(id);
       const from = r.owner === mine ? "" : nameOf(r.owner);
-      if (!local.some((x) => x.id === id)) fresh++;
+      if (!local.some((x) => x.id === id)) { fresh++; freshIds.push(id); }
       // סיכום של הקלטה (source_ref "rec:<id>"): תאריך השיעור = תאריך ההקלטה, כדי לחשב את מספר השיעור
       const rec = r.source_ref?.startsWith("rec:") ? await store.getRecording(r.source_ref.slice(4)).catch(() => null) : null;
       await store.putItem({ id, type: "summary", course: r.course || "כללי", title: r.title, date: r.created_at.slice(0, 10), html: mdToHtml(r.md), from, fromId: from ? r.owner : null, server: true, ref: r.source_ref || null, ...(/^דף נוסחאות/.test(r.title || "") ? { kind: "formulas" } : {}),
@@ -295,8 +309,12 @@ export function initSocial(ctx) {
         await store.putItem({ id: qid, type: "quiz", summaryId: id, course: r.course || "כללי", title: r.title, questions: r.quiz.filter((q) => q?.q && Array.isArray(q.options)), from });
       }
     }
-    // סיכומים שנמצאים רק במכשיר (למשל מיובאים מ-Drive) נשמרים גם בשרת: לא הולכים לאיבוד ומופיעים בכל מכשיר
-    try { await backupLocal(local, rows, mine); } catch { /* ננסה בסנכרון הבא */ }
+    // סיכומים שנמצאים רק במכשיר (למשל מיובאים מ-Drive) נשמרים גם בשרת: לא הולכים לאיבוד ומופיעים בכל מכשיר.
+    // בבדיקה חלקית – מה שכבר בשרת נלקח מהעותקים שבמכשיר (בלי להוריד שוב)
+    const known = ids ? [...rows, ...local.filter((x) => x.id.startsWith("srv-")).map((x) => ({ source_ref: x.ref, owner: x.fromId || mine, title: x.title }))] : rows;
+    try { await backupLocal(local, known, mine); } catch { /* ננסה בסנכרון הבא */ }
+    if (doFull) localStorage.setItem(FULL_KEY, String(Date.now()));
+    syncSummaries.firstLoad = !hasSrv;   // מכשיר חדש: הכול "חדש" – מציגים, אבל בלי "נוספו N סיכומים חדשים"
     // מה שנמחק בשרת (או ששיתוף בוטל) – יורד גם מהמכשיר
     for (const x of local) if ((x.id.startsWith("srv-") || x.id.startsWith("srvq-")) && !keep.has(x.id)) await store.deleteItem(x.id);
     return fresh;

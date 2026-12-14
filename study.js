@@ -2,6 +2,7 @@
 // הכול נשמר במכשיר (IndexedDB) – שום דבר לא עולה לשרת.
 
 import { takeQuizSlot, markQuizStarted } from "./limits.js";
+import { matchCourse } from "./uni-merge.js";
 import { makeQuery, markDom, courseKey } from "./search-he.js";
 
 export function initStudy(ctx) {
@@ -426,32 +427,83 @@ export function initStudy(ctx) {
   // ---------- מבחנים ----------
   let retryQuiz = null; // "רק הטעויות" – מבחן זמני בזיכרון
 
+  // ---------- ✅ "התרגול שלי" (סקיצה שגיא אישר 13.12.2026) ----------
+  // כל הקורסים (גם בלי סיכומים), שמות כפולים של אותו קורס מאוחדים (מיקרו / תרגיל מיקרו / מבוא לכלכלה מיקרו),
+  // מסודרים לפי המבחן הקרוב; קורס נפתח בלחיצה. בטלפון – בלי מילה שנשברת לשורה שנייה.
+  const stripEx = (s) => String(s || "").replace(/[-–]?\s*(תרגיל|תרגול)\s*/g, " ").replace(/\s+/g, " ").trim();
+  function courseCanon() {
+    const p = prefs.get();
+    const known = [...new Set([...(p.courses || []), ...(p.timetable || []).map((x) => x.uniCourse || x.course), ...(p.exams || []).map((e) => e.course)].filter(Boolean))].filter((x) => !/תרגיל|תרגול/.test(x));
+    return { known, canon: (n) => (n && (matchCourse(stripEx(n), known) || matchCourse(n, known))) || n || "כללי" };
+  }
+  let qOpen = null, qAll = null;
   async function quizzes() {
-    const qs = await lib("quiz");
+    const qs = await lib("quiz"), sums = await lib("summary");
     const attempts = (await store.listAttempts()).sort((a, b) => b.at.localeCompare(a.at));
     const stats = (id) => { const a = attempts.filter((x) => x.quizId === id); return a.length ? { n: a.length, last: a[0], best: Math.max(...a.map((x) => x.score / x.total)) } : null; };
-    const courses = byCourse(qs).map(([c]) => c);
-    const list = qs;
-    view.innerHTML = `<div class="page">
-      <div class="row" style="justify-content:space-between"><h1 style="font-size:32px">המבחנים שלי</h1><a class="btn" href="#quiz-new">${svg("plus")} מבחן חדש</a></div>
-      ${courses.length ? `<section class="card"><h2 style="font-size:20px;margin:0">חזרה למבחן</h2><p class="small muted">שאלות מעורבבות מכל המבחנים של הקורס, כמו במבחן אמיתי.</p>
-        <div class="row" style="margin-top:10px"><select id="mixCourse" name="mixCourse" style="flex:1;min-width:200px">${courses.map((c, i) => `<option value="${i}">${esc(c)}</option>`).join("")}</select><button class="btn" id="mixGo">התחלה</button></div></section>` : ""}
-      ${byCourse(list).map(([course, items]) => `<section class="soft"><h2 style="font-size:20px">${esc(course)}</h2><div class="list" style="margin-top:10px">${items.map((q) => {
-        const st = stats(q.id);
-        return `<div class="item quiz-row"><a href="#quiz-${esc(q.id)}" style="min-width:0;flex:1;color:inherit;text-decoration:none"><span class="t">${escT(q.title)}</span><br><span class="small muted">${q.questions.length} שאלות${q.source === "mine" ? " · נכתב על ידך" : ""}${st ? ` · ${st.n} ${st.n === 1 ? "ניסיון" : "ניסיונות"} · אחרון <bdi>${st.last.score}/${st.last.total}</bdi>` : ""}</span></a>
-          ${q.demo ? '<span class="chip demo">דוגמה</span>' : st ? `<span class="chip ${st.best === 1 ? "ok" : ""}">${st.best === 1 ? "מושלם" : "שוב"}</span>` : '<span class="chip">חדש</span>'}
-          ${q.source === "mine" ? `<button class="link del-quiz" data-id="${esc(q.id)}" aria-label="מחיקת המבחן">${svg("trash")}</button>` : ""}</div>`;
-      }).join("")}</div></section>`).join("")}
-      <section class="soft"><h2 style="font-size:20px">היסטוריה</h2>
-        ${attempts.length ? `<div class="list" style="margin-top:10px">${attempts.slice(0, 30).map((a) => `<div class="item"><span style="min-width:0"><span class="t">${escT(a.title)}</span><br><span class="small muted">${esc(a.course)} · <bdi>${new Date(a.at).toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}</bdi></span></span><b class="score ${a.score === a.total ? "full" : ""}"><bdi>${a.score}/${a.total}</bdi></b></div>`).join("")}</div>` : '<p class="muted small" style="margin-top:6px">עוד לא עשית מבחנים. כל מבחן שתעשה יישמר כאן, עם הציון והתאריך.</p>'}
+    const p = prefs.get(); const { known, canon } = courseCanon();
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const dt = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
+    const days = (d) => Math.round((d - today) / 864e5);
+    const inD = (n) => (n === 0 ? "היום" : n === 1 ? "מחר" : `בעוד ${n} ימים`);
+    const DN = ["א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ש'"], dm = (d) => `${d.getDate()}.${d.getMonth() + 1}`;
+    const up = (p.exams || []).filter((e) => e.date && days(dt(e.date)) >= 0).sort((a, b) => a.date.localeCompare(b.date));
+    const groups = new Map();
+    const g = (name) => { if (!groups.has(name)) groups.set(name, { name, quizzes: [], sums: 0, exam: null }); return groups.get(name); };
+    for (const c of known) g(c);
+    for (const q of qs) g(canon(q.course)).quizzes.push(q);
+    for (const x of sums) g(canon(x.course)).sums++;
+    for (const e of up) { const gr = g(canon(e.course)); if (!gr.exam) gr.exam = e; }
+    const C = [...groups.values()].filter((c) => c.name !== "כללי" || c.quizzes.length).sort((a, b) => (a.exam?.date || "9") .localeCompare(b.exam?.date || "9") || b.quizzes.length - a.quizzes.length);
+    const dl = ((await store.getItem("deadlines"))?.events || []).filter((x) => !x.done && x.due && new Date(x.due) > new Date()).sort((a, b) => String(a.due).localeCompare(String(b.due)));
+    const nextA = dl[0], ne = up[0];
+    const hm = (d) => d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
+    const short = (c) => String(c).replace(/לכלכלנים( וחשבונאים)?/, "").replace(/-?טרום בסיסי ב'/, "").replace("מבוא לכלכלה ", "").replace(/\s+א'$/, "").trim();
+    const quizRow = (q) => { const st = stats(q.id); return `<div class="qz"><a href="#quiz-${esc(q.id)}"><span>📝 ${escT(q.title)}</span><small>${q.questions.length} שאלות${st ? ` · ${st.n} ${st.n === 1 ? "ניסיון" : "ניסיונות"}` : ""}</small></a>${q.source === "mine" ? `<button class="link del-quiz" type="button" data-id="${esc(q.id)}" aria-label="מחיקת המבחן">${svg("trash")}</button>` : `<b>למבחן ›</b>`}</div>`; };
+    view.innerHTML = `<div class="page prac" style="max-width:820px">
+      <div class="row page-top top3"><h1>התרגול שלי</h1><a class="btn nb" href="#quiz-new">＋ מבחן חדש</a></div>
+      <div class="quad quad-top">
+        <a class="card" href="#assignments"><b class="card-t">📤 הגשת עבודות ${dl.length ? `<span class="chip new">${dl.length}</span>` : ""}</b><p class="small muted desc">כל המטלות מהמודל, ומה נשאר להגיש</p>${nextA ? (() => { const d = new Date(nextA.due), d0 = new Date(d); d0.setHours(0, 0, 0, 0); return `<p class="nx sub">${inD(days(d0))} ${hm(d)} · ${esc(nextA.name)}</p>`; })() : ""}<span class="small go">להגשות ←</span></a>
+        <a class="card" href="#deadlines"><b class="card-t">⏳ לוח מבחנים<span class="lg"> והגשת עבודות</span></b><p class="small muted desc">כל המועדים במקום אחד</p>${ne ? `<p class="nx exm">${esc(short(canon(ne.course)))} · ${days(dt(ne.date))} ימים</p>` : ""}<span class="small go">ללוח ←</span></a>
+      </div>
+      <div class="quad quad-3"><a class="card" href="#cards"><b class="card-t">🃏 כרטיסיות</b><p class="small muted">חזרה מרווחת</p></a><a class="card" href="#progress"><b class="card-t">📈 התקדמות</b><p class="small muted">ציונים ובמה לחזור</p></a><a class="card" href="#sim"><b class="card-t">⏱️ סימולציה</b><p class="small muted">מבחן עם טיימר</p></a></div>
+      ${C.some((c) => c.quizzes.length) ? `<section class="card mix"><h2>🔀 חזרה למבחן</h2><p class="small muted desc">שאלות מעורבבות מכל המבחנים של הקורס, כמו במבחן אמיתי.</p><div class="mixrow"><select id="mixCourse" name="mixCourse" aria-label="קורס">${C.filter((c) => c.quizzes.length).map((c) => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("")}</select><button class="btn" type="button" id="mixGo">התחלה</button></div></section>` : ""}
+      ${up.length ? `<div class="sec"><h2>המבחנים הקרובים</h2><small>לחיצה פותחת את הקורס</small></div><div class="xstrip">${up.slice(0, 4).map((e) => { const d = dt(e.date); return `<button type="button" class="xd" data-c="${esc(canon(e.course))}"><em>${esc(short(canon(e.course)))}</em><small>${DN[d.getDay()]} ${dm(d)}</small><b>${days(d)}</b><small>ימים</small></button>`; }).join("")}</div>` : ""}
+      <div class="sec"><h2>לפי קורס</h2><small>מסודר לפי המבחן הקרוב</small></div>
+      <div class="crs">${C.map((c) => { const o = qOpen === c.name, e = c.exam; const list = qAll === c.name ? c.quizzes : c.quizzes.slice(-3).reverse();
+        return `<div class="cc ${o ? "open" : ""}" data-o="${esc(c.name)}" role="button" tabindex="0" aria-expanded="${o}"><div class="top"><b>${esc(c.name)}</b>${e ? `<span class="tag exm">🎯 ${dm(dt(e.date))} · ${inD(days(dt(e.date)))}</span>` : `<span class="tag none">אין מועד</span>`}</div>
+          <div class="meta"><span>${c.quizzes.length ? c.quizzes.length + " מבחנים לתרגול" : "עוד אין מבחנים"}</span>·<span>${c.sums ? c.sums + " סיכומים" : "אין סיכומים"}</span><span class="ar">${o ? "▴" : "▾"}</span></div>
+          ${o ? (c.quizzes.length ? `<div class="cdet"><div class="acts"><a href="#sim">⏱️ סימולציה למבחן</a><a class="sec2" href="#" data-mix="${esc(c.name)}">🔀 חזרה מעורבת</a></div>${list.map(quizRow).join("")}${c.quizzes.length > 3 && qAll !== c.name ? `<button type="button" class="allq" data-all="${esc(c.name)}">כל ${c.quizzes.length} המבחנים בקורס ›</button>` : ""}</div>`
+            : `<div class="cdet"><p class="small muted" style="margin:0">עוד אין סיכומים בקורס הזה, אז אין עדיין מבחנים. כשיגיעו קבצים מהמודל (או שתעלה/י סיכום) – המבחנים יופיעו כאן.</p><div class="acts one"><a class="sec2" href="#upload">⬆️ העלאת קובץ לסיכום</a></div></div>`) : ""}</div>`; }).join("") || '<p class="muted">עוד אין קורסים. הם מגיעים מהמודל או מהפרופיל.</p>'}</div>
+      <section class="soft hist"><h2 style="font-size:20px">היסטוריה</h2>
+        ${attempts.length ? `<div class="list" style="margin-top:10px">${attempts.slice(0, 30).map((a) => `<div class="item"><span style="min-width:0"><span class="t">${escT(a.title)}</span><br><span class="small muted">${esc(a.course)} · <bdi>${new Date(a.at).toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}</bdi></span></span><span class="chip ${a.score === a.total ? "ok" : ""}">${a.score}/${a.total}</span></div>`).join("")}</div>` : '<p class="small muted">עוד לא עשית מבחנים. כל מבחן שתעשה/י יישמר כאן עם הציון והתאריך.</p>'}
       </section>
-      ${qs.length ? "" : `<section class="soft"><h2 style="font-size:20px;margin:0">עוד אין מבחנים</h2><p class="small muted">מבחן קצר נוצר לבד עם כל סיכום. העלה/י מצגת של שיעור כדי להתחיל.</p><a class="btn" href="#upload" style="margin-top:8px">📄 העלאת מצגת</a></section>`}
     </div>`;
-    $("#mixGo") && ($("#mixGo").onclick = () => { location.hash = "quiz-mix-" + $("#mixCourse").value; });
-    view.querySelectorAll(".del-quiz").forEach((b) => (b.onclick = async () => {
+    const startMix = (name) => { location.hash = "quiz-mixc-" + encodeURIComponent(name); };
+    $("#mixGo") && ($("#mixGo").onclick = () => startMix($("#mixCourse").value));
+    const reopen = async (name) => { await quizzes(); view.querySelector(`.cc[data-o="${CSS.escape(name)}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }); };
+    view.querySelectorAll(".xd").forEach((b) => (b.onclick = () => { qOpen = b.dataset.c; qAll = null; reopen(qOpen); }));
+    view.querySelectorAll(".cc").forEach((c) => {
+      const t = () => { qOpen = qOpen === c.dataset.o ? null : c.dataset.o; qAll = null; quizzes(); };
+      c.onclick = (e) => { if (e.target.closest(".cdet")) return; t(); };
+      c.onkeydown = (e) => { if (e.target !== c) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t(); } };
+    });
+    view.querySelectorAll("[data-mix]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); startMix(a.dataset.mix); }));
+    view.querySelectorAll("[data-all]").forEach((b) => (b.onclick = () => { qAll = b.dataset.all; quizzes(); }));
+    view.querySelectorAll(".del-quiz").forEach((b) => (b.onclick = async (e) => {
+      e.preventDefault(); e.stopPropagation();
       if (!b.dataset.sure) { b.dataset.sure = "1"; b.classList.add("danger-text"); toast("לחץ/י שוב כדי למחוק את המבחן"); return; }
       await store.deleteItem(b.dataset.id); toast("המבחן נמחק"); quizzes();
     }));
+  }
+
+  // חזרה מעורבת לפי קורס מאוחד (13.12.2026): כל המבחנים של כל השמות של אותו קורס
+  async function mixQuizCourse(name) {
+    const qs = await lib("quiz"); const { canon } = courseCanon();
+    const pool = qs.filter((q) => canon(q.course) === name).flatMap((q) => q.questions);
+    if (!pool.length) { location.hash = "quizzes"; return; }
+    const pick = pool.map((q) => [Math.random(), q]).sort((a, b) => a[0] - b[0]).slice(0, 10).map((x) => x[1]);
+    runQuiz({ id: "mixc-" + name, title: "חזרה למבחן – " + name, course: name, questions: pick });
   }
 
   // מבחן מעורב: עד 10 שאלות אקראיות מכל המבחנים של הקורס
@@ -607,5 +659,5 @@ export function initStudy(ctx) {
       <p class="small muted" style="margin-top:8px">${mc.updated && !isNaN(new Date(mc.updated)) ? `עודכן <bdi>${new Date(mc.updated).toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}</bdi>. ` : ""}קבצים שסוכמו נפתחים כאן, באפליקציה.</p></section>`;
   }
 
-  return { levelOf, levelPicker, bindLevels, podcastAudio, syncNow, getCode, pairCard, bindPair, moodleCourse, moodleNew, moodleItem, moodleSection, moodleFilePage, summaryForMoodle, isNew, summaries, summaryPage, quizzes, quizById, mixQuiz, quizEditor, importPack };
+  return { levelOf, levelPicker, bindLevels, podcastAudio, syncNow, getCode, pairCard, bindPair, moodleCourse, moodleNew, moodleItem, moodleSection, moodleFilePage, summaryForMoodle, isNew, summaries, summaryPage, quizzes, quizById, mixQuiz, mixQuizCourse, quizEditor, importPack };
 }
