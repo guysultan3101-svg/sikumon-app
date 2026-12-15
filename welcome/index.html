@@ -334,6 +334,17 @@ img { display: block; }
 .pains__grid h3 { font-size: var(--sc-t-xl); font-weight: 700; }
 .pains__grid p { margin-top: var(--sc-2); color: var(--sc-ink-soft); }
 @media (max-width: 760px) { .pains__grid { grid-template-columns: 1fr; gap: var(--sc-5); } }
+/* בעיה ← פתרון (15.12.2026) */
+.pains__grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pain { display: grid; gap: var(--sc-4); align-content: start; grid-row: span 2; grid-template-rows: subgrid; }   /* הבעיות בשורה אחת והפתרונות בשורה אחת */
+.pain__a { height: 100%; }
+.pain__q h3 { color: var(--sc-ink); }
+.pain__a { position: relative; border-radius: 16px; padding: var(--sc-4); background: color-mix(in srgb, var(--sc-accent) 8%, var(--sc-canvas)); border: 1px solid color-mix(in srgb, var(--sc-accent) 25%, transparent); }
+.pain__a h3 { font-size: var(--sc-t-lg) !important; color: var(--sc-accent); }
+.pain__arrow { display: inline-block; font-size: 1.2rem; color: var(--sc-accent); margin-bottom: var(--sc-1); transform: rotate(-90deg); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 1100px) { .pains__grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .pains__grid--4 { grid-template-columns: 1fr; } }
 
 /* ===== 3 · הכיתה ===== */
 .class { padding-block: var(--sc-section); }
@@ -553,10 +564,9 @@ img { display: block; }
 <header class="bar">
   <a class="bar__logo" href="#top" aria-label="Clearly, לראש הדף"><img src="assets/logo-mark.png" alt="" width="30" height="30">Clearly</a>
   <nav aria-label="ניווט">
-    <a href="#community">הכיתה</a>
-    <a href="#features">הסיכום</a>
-    <a href="#new">חדש</a>
     <a href="#more">הכול באפליקציה</a>
+    <a href="#community">הכיתה</a>
+    <a href="#new">חדש</a>
     <a href="#how">איך זה עובד</a>
     <a href="#faq">שאלות</a>
   </nav>
@@ -589,85 +599,29 @@ img { display: block; }
     </div>
   </section>
 
-  <!-- 2 · מכירים את זה? עקיצה של הכרה. במה ריקה בכוונה -->
+  <!-- 2 · מכירים את זה? ארבע הבעיות של סטודנט, ואיך Clearly פותר כל אחת (15.12.2026, גיא) -->
   <section class="pains" data-sc-act="flow">
     <div class="sc-wrap">
       <div class="pains__in" data-sc-in data-sc-stagger="70">
         <p class="eyebrow">מכירים את זה?</p>
-        <h2>שלושה שיעורים ביום, ואין זמן לסכם אף אחד</h2>
-        <div class="pains__grid">
-          <div><h3>המרצה מדבר מהר</h3><p>כותבים, מפספסים, ונשארים עם חצי מחברת וחצי שקופית.</p></div>
-          <div><h3>פספסתם שיעור</h3><p>ועכשיו רודפים אחרי סיכומים בקבוצות, ומקווים שמישהו יענה.</p></div>
-          <div><h3>הסיכום של מישהו אחר</h3><p>כתוב כמו שהוא לומד, לא כמו שאתם לומדים.</p></div>
+        <h2>ארבע בעיות של כל סטודנט. ופתרון אחד.</h2>
+        <div class="pains__grid pains__grid--4">
+          <div class="pain"><div class="pain__q"><h3>מבקשים סיכומים ומחפשים בכל מקום</h3><p>בקבוצות, בדרייב, אצל חברים, ומקווים שמישהו יענה.</p></div><div class="pain__a"><span class="pain__arrow" aria-hidden="true">←</span><h3><span class="vh">הפתרון: </span>הסיכומים מגיעים אליכם</h3><p>כל מצגת שהמרצה מעלה למודל מסוכמת לבד, והסיכומים של החברים מהכיתה כבר אצלכם.</p></div></div>
+          <div class="pain"><div class="pain__q"><h3>מסכמים, ולא באמת מקשיבים</h3><p>כותבים כל מילה, ומפספסים את מה שהמרצה הסביר.</p></div><div class="pain__a"><span class="pain__arrow" aria-hidden="true">←</span><h3><span class="vh">הפתרון: </span>מקשיבים, ו-Clearly רושם</h3><p>מקליטים את השיעור או מצלמים את הלוח. Clearly מתמלל, מסביר ומכניס לסיכום.</p></div></div>
+          <div class="pain"><div class="pain__q"><h3>בלגן בכל החומר</h3><p>מצגות, הקלטות, מחברות ותמונות, כל אחד במקום אחר.</p></div><div class="pain__a"><span class="pain__arrow" aria-hidden="true">←</span><h3><span class="vh">הפתרון: </span>הכול מסודר לפי קורס</h3><p>סיכומים, מחברות, הקלטות ו"מה יהיה במבחן", מסודרים לפי קורס, עם חיפוש אחד בכל החומר.</p></div></div>
+          <div class="pain"><div class="pain__q"><h3>יותר מדי אפליקציות</h3><p>מודל, וואטסאפ, יומן, דרייב ותזכורות, וכל אחת מספרת חצי.</p></div><div class="pain__a"><span class="pain__arrow" aria-hidden="true">←</span><h3><span class="vh">הפתרון: </span>אפליקציה אחת לכל התואר</h3><p>סיכומים, יומן ומבחנים, הגשות למודל, תרגול, חברים והודעות. הכול במקום אחד.</p></div></div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 3 · הכיתה: הקלה משועשעת. "וואטסאפ" נמחק -->
-  <section class="class white" id="community" data-sc-act="flow">
-    <div class="sc-wrap">
-      <div data-sc-in data-sc-stagger="70">
-        <h2>עדיין מחפשים סיכומים ב<span class="strike">וואטסאפ</span>?</h2>
-        <p class="class__sub">ב-Clearly הסיכומים של החברים מהכיתה כבר מחכים לכם. רק באישור של שני הצדדים.</p>
-      </div>
-      <div class="class__list" data-sc-in data-sc-stagger="70">
-        <div><i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 4 6"/></svg></i><div><h3>אותה כיתה</h3><p>מסמנים קורס משותף עם חבר, וכל סיכום של אחד מכם מופיע גם אצל השני.</p></div></div>
-        <div><i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/></svg></i><div><h3>פספסתם שיעור? הכיתה כבר שלחה</h3><p>בקשה אחת, וכל החברים מהקורס מקבלים התראה.</p></div></div>
-        <div><i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg></i><div><h3>פיד של הקורס</h3><p>מעלים פוסט, תמונה של הלוח או קובץ. עושים לייק, שומרים ומגיבים.</p></div></div>
-        <div><i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></i><div><h3>הודעות</h3><p>מדברים עם חברים מהכיתה. מי שאינו חבר נכנס ל"בקשות", ואתם מחליטים.</p></div></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 4 · הסיכום שלכם: "זה שלי". מחיקה אחת שקטה מהחומרים לסיכום -->
-  <section class="sum" id="features" data-sc-act="pin" data-sc-span="2.2">
-    <div class="sc-stage" data-sc-stage>
-      <div data-sc-cue="0 0.97 0 0.08">
-        <h2>אותה מצגת.<br>סיכום אחר לכל אחד.</h2>
-        <p class="sum__sub">עונים פעם אחת על 9 שאלות קצרות, וכל סיכום נכתב לפי איך שאתם לומדים.</p>
-        <ul class="sum__pts">
-          <li><b>מחברים את המודל, וזהו</b><span>כל מצגת חדשה שהמרצה מעלה מסוכמת לבד. אפשר גם להעלות קובץ, או לצלם את הלוח בשיעור, ו-Clearly מסביר מה כתוב ומכניס לסיכום.</span></li>
-          <li><b>כתוב בדיוק בשבילכם</b><span>עם דוגמאות, טבלאות או רק העיקר. כל נוסחה עם הסבר במילים.</span></li>
-          <li><b>מה יהיה במבחן</b><span>כל מה שהמרצים אמרו שחשוב, מכל השיעורים, במקום אחד.</span></li>
-          <li><b>לא הבנתם? שואלים</b><span>העוזר יודע באיזה מסך אתם ועונה לפי החומר שלכם, ויש "הסבר נוסף" ליד כל חלק בסיכום.</span></li>
-        </ul>
-      </div>
-      <figure class="wipe" style="margin:0">
-        <div class="dev dev--ipad dev--auto"><div class="dev__body"><div class="dev__screen">
-          <picture><source media="(max-width: 600px)" srcset="assets/screen/phone-materials.png"><img src="assets/screen/ipad-materials.png" alt="מסך החומרים לשיעור: מצגות, זום וחוברות מהמודל" width="1054" height="733"></picture>
-          <picture><source media="(max-width: 600px)" srcset="assets/screen/phone-summary.png"><img class="wipe__after" src="assets/screen/ipad-summary.png" alt="הסיכום האישי של אותו שיעור, עם מה שחשוב למבחן" width="1054" height="733"></picture>
-          <span class="wipe__line" aria-hidden="true"></span>
-        </div></div></div>
-        <figcaption class="wipe__cap"><span>החומר מהמודל</span><b>הסיכום שלכם</b></figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <!-- 4½ · חדש ב-Clearly (15.12.2026): ארבעה דברים חדשים, כל אחד עם צילום מסך אמיתי -->
-  <section class="new" id="new" data-sc-act="flow">
-    <div class="sc-wrap">
-      <div class="new__head" data-sc-in data-sc-stagger="70">
-        <p class="eyebrow">חדש</p>
-        <h2>חדש ב-Clearly</h2>
-        <p class="new__sub">ארבעה דברים שהוספנו עכשיו, בדיוק כמו שהם נראים באפליקציה.</p>
-      </div>
-      <div class="new__grid" data-sc-in data-sc-stagger="90">
-        <figure class="new__item"><div class="dev dev--phone dev--real"><div class="dev__body"><div class="dev__screen"><span class="dev__island"></span><img src="assets/screen/new-board.png" alt="צילום של הלוח בשיעור, ומתחתיו ההסבר של Clearly: מה כתוב על הלוח, ובאיזה שיעור זה נכנס לסיכום" width="390" height="844" loading="lazy"></div></div></div><figcaption><h3>📸 מצלמים את הלוח, ו-Clearly מסביר</h3><p>צילום אחד של הלוח בשיעור, וקיבלתם הסבר פשוט של מה שכתוב. בלחיצה זה נכנס לסיכום של אותו שיעור, לפי השעה ומערכת השעות.</p></figcaption></figure>
-        <figure class="new__item"><div class="dev dev--phone dev--real"><div class="dev__body"><div class="dev__screen"><span class="dev__island"></span><img src="assets/screen/new-menu.png" alt="התפריט שנפתח מהכפתור האדום באמצע: הקלטה, צילום הלוח, העלאת קובץ לסיכום, חברים ותוספים מהמודל" width="390" height="844" loading="lazy"></div></div></div><figcaption><h3>➕ תפריט אחד לכל מה שיוצרים</h3><p>הכפתור האדום באמצע פותח הכול: הקלטה, צילום הלוח, העלאת קובץ, חברים ותוספים מהמודל. לחיצה ארוכה פותחת ישר את ההקלטה.</p></figcaption></figure>
-        <figure class="new__item"><div class="dev dev--phone dev--real"><div class="dev__body"><div class="dev__screen"><span class="dev__island"></span><img src="assets/screen/new-exam.png" alt="הטופס להוספת מבחן, בוחן או הגשה ליומן: קורס, תאריך, שעה והערה" width="390" height="844" loading="lazy"></div></div></div><figcaption><h3>🗓️ בוחן או הגשה? שנייה ביומן</h3><p>מבחן, בוחן או הגשה שהמרצה אמר בכיתה: קורס, תאריך, שעה והערה, וזה מופיע ביומן, בלוח המבחנים ובבית.</p></figcaption></figure>
-        <figure class="new__item"><div class="dev dev--phone dev--real"><div class="dev__body"><div class="dev__screen"><span class="dev__island"></span><img src="assets/screen/new-friends.png" alt="דף החברים: חיפוש לפי שם משתמש, חברים כעיגולים, בקשות ועדכונים מחברים" width="390" height="844" loading="lazy"></div></div></div><figcaption><h3>👥 החברים שלכם, במבט אחד</h3><p>מחפשים לפי שם משתמש, רואים בעיגול צבעוני מי משתף איתכם סיכומים, ושולחים הודעה או משתפים קורס בלחיצה.</p></figcaption></figure>
-      </div>
-    </div>
-  </section>
-
-  <!-- 5 · כל התואר באפליקציה אחת: קרוסלה של מסכי האפליקציה, כמו באתר המקורי -->
+  <!-- 3 · כל התואר באפליקציה אחת (15.12.2026: עבר למקום השלישי): קרוסלה של מסכי האפליקציה, כמו באתר המקורי -->
   <section class="all white" id="more" data-sc-act="flow">
     <div class="sc-wrap all__wrap">
       <div class="all__copy" data-sc-in data-sc-stagger="70">
         <p class="eyebrow">וכל השאר</p>
         <h2>כל התואר באפליקציה אחת</h2>
-        <p class="all__more">מחברת, הקלטה, יומן, מבחנים והגשות. <b>ועוד:</b> כרטיסיות לחזרה, מחשבון ציונים לפי המשקלות, הקראה בקול, הדפסה ל-PDF, מצב כהה, כניסה מהירה עם Face ID או טביעת אצבע, וחיפוש אחד בכל החומר.</p>
+        <p class="all__more">מחברת, הקלטה, יומן, מבחנים והגשות, "מה יהיה במבחן" מכל השיעורים, ועוזר שעונה לפי החומר שלכם. <b>ועוד:</b> כרטיסיות לחזרה, מחשבון ציונים לפי המשקלות, הקראה בקול, הדפסה ל-PDF, מצב כהה, כניסה מהירה עם Face ID או טביעת אצבע, וחיפוש אחד בכל החומר.</p>
         <a class="cta" href="https://clearlyapp.io/?app=1">הרשמה ל-Early Access</a>
       </div>
       <div class="shots" role="region" aria-roledescription="קרוסלה" aria-label="איך Clearly נראה">
@@ -679,6 +633,40 @@ img { display: block; }
         </div>
         <div class="shots-dots" id="shotDots"></div>
         <button class="shots-pause" type="button" id="shotPause" aria-pressed="false">עצירה</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · מה Clearly עושה בכל שיעור (15.12.2026: אחרי "כל התואר"; "אותה מצגת" נכנס לריבוע הראשון) -->
+  <section class="class" id="community" data-sc-act="flow">
+    <div class="sc-wrap">
+      <div data-sc-in data-sc-stagger="70">
+        <h2>עדיין מחפשים סיכומים ב<span class="strike">וואטסאפ</span>?</h2>
+        <p class="class__sub">ב-Clearly הסיכומים של החברים מהכיתה כבר מחכים לכם. רק באישור של שני הצדדים.</p>
+      </div>
+      <!-- 15.12.2026 (גיא): ארבעה ריבועים חדשים – מה Clearly עושה בשבילכם בכל שיעור -->
+      <div class="class__list" data-sc-in data-sc-stagger="70">
+        <div><i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2.5z"/><path d="M8 7h7M8 11h5"/></svg></i><div><h3>אותה מצגת. סיכום אחר לכל אחד</h3><p>עונים פעם אחת על 9 שאלות קצרות, וכל מצגת שהמרצה מעלה למודל מסוכמת לבד, לפי איך שאתם לומדים: עם דוגמאות, טבלאות או רק העיקר.</p></div></div>
+        <div><i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 4 6"/></svg></i><div><h3>פספסתם שיעור? הכיתה כבר שם</h3><p>בקשה אחת, וכל החברים מהקורס מקבלים התראה. עם "אותה כיתה" הסיכומים של החברים מגיעים גם אליכם, ומדברים איתם בהודעות.</p></div></div>
+        <div><i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7 10l5-5 5 5"/><path d="M5 20h14"/></svg></i><div><h3>מעלים מצגת, מקבלים סיכום</h3><p>יש לכם מצגת, PDF או קובץ וורד? מעלים אותו, ומקבלים סיכום אישי עם מבחן קצר בסוף.</p></div></div>
+        <div><i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg></i><div><h3>מצלמים את הלוח, מבינים בשיעור</h3><p>צילום של הלוח, ו-Clearly מסביר מה כתוב בו כבר בזמן השיעור. אתם מחליטים אם להכניס אותו לסיכום.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · חדש ב-Clearly (15.12.2026): ארבעה דברים חדשים, כל אחד עם צילום מסך אמיתי -->
+  <section class="new white" id="new" data-sc-act="flow">
+    <div class="sc-wrap">
+      <div class="new__head" data-sc-in data-sc-stagger="70">
+        <p class="eyebrow">חדש</p>
+        <h2>חדש ב-Clearly</h2>
+        <p class="new__sub">ארבעה דברים שהוספנו עכשיו, בדיוק כמו שהם נראים באפליקציה.</p>
+      </div>
+      <div class="new__grid" data-sc-in data-sc-stagger="90">
+        <figure class="new__item"><div class="dev dev--phone dev--real"><div class="dev__body"><div class="dev__screen"><span class="dev__island"></span><img src="assets/screen/new-board.png" alt="צילום של הלוח בשיעור, ומתחתיו ההסבר של Clearly: מה כתוב על הלוח, ובאיזה שיעור זה נכנס לסיכום" width="390" height="844" loading="lazy"></div></div></div><figcaption><h3>📸 מצלמים את הלוח, ו-Clearly מסביר</h3><p>צילום אחד של הלוח בשיעור, וקיבלתם הסבר פשוט של מה שכתוב. בלחיצה זה נכנס לסיכום של אותו שיעור, לפי השעה ומערכת השעות.</p></figcaption></figure>
+        <figure class="new__item"><div class="dev dev--phone dev--real"><div class="dev__body"><div class="dev__screen"><span class="dev__island"></span><img src="assets/screen/new-menu.png" alt="התפריט שנפתח מהכפתור האדום באמצע: הקלטה, צילום הלוח, העלאת קובץ לסיכום, חברים ותוספים מהמודל" width="390" height="844" loading="lazy"></div></div></div><figcaption><h3>➕ תפריט אחד לכל מה שיוצרים</h3><p>הכפתור האדום באמצע פותח הכול: הקלטה, צילום הלוח, העלאת קובץ, חברים ותוספים מהמודל. לחיצה ארוכה פותחת ישר את ההקלטה.</p></figcaption></figure>
+        <figure class="new__item"><div class="dev dev--phone dev--real"><div class="dev__body"><div class="dev__screen"><span class="dev__island"></span><img src="assets/screen/new-exam.png" alt="הטופס להוספת מבחן, בוחן או הגשה ליומן: קורס, תאריך, שעה והערה" width="390" height="844" loading="lazy"></div></div></div><figcaption><h3>🗓️ בוחן או הגשה? שנייה ביומן</h3><p>מבחן, בוחן או הגשה שהמרצה אמר בכיתה: קורס, תאריך, שעה והערה, וזה מופיע ביומן, בלוח המבחנים ובבית.</p></figcaption></figure>
+        <figure class="new__item"><div class="dev dev--phone dev--real"><div class="dev__body"><div class="dev__screen"><span class="dev__island"></span><img src="assets/screen/new-friends.png" alt="דף החברים: חיפוש לפי שם משתמש, חברים כעיגולים, בקשות ועדכונים מחברים" width="390" height="844" loading="lazy"></div></div></div><figcaption><h3>👥 החברים שלכם, במבט אחד</h3><p>מחפשים לפי שם משתמש, רואים בעיגול צבעוני מי משתף איתכם סיכומים, ושולחים הודעה או משתפים קורס בלחיצה.</p></figcaption></figure>
       </div>
     </div>
   </section>
