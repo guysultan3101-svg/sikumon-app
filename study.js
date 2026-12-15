@@ -5,6 +5,7 @@ import { takeQuizSlot, markQuizStarted } from "./limits.js";
 import { matchCourse } from "./uni-merge.js";
 import { makeQuery, markDom, courseKey } from "./search-he.js";
 import { buildFolders, nSum, NEW_MS } from "./folders.js";
+import { centerOnOpen } from "./sheet.js";
 
 export function initStudy(ctx) {
   const { view, $, esc, svg, toast, prefs, store, demoQuiz } = ctx;
@@ -180,7 +181,11 @@ export function initStudy(ctx) {
   // בדף קורס: החיפוש ו-4 הריבועים מסננים לקורס הזה (כמו params.course באפליקציה)
   const bindCourseLinks = (course) => {
     view.querySelectorAll(".sf-search").forEach((a) => (a.onclick = () => { try { if (a.dataset.course) sessionStorage.setItem("clearly-search-course", a.dataset.course); } catch { /* בלי סינון */ } }));
-    view.querySelectorAll(".sf-tool").forEach((a) => (a.onclick = () => { try { if (course) sessionStorage.setItem("clearly-folder", course); else sessionStorage.removeItem("clearly-folder"); } catch { /* בלי סינון */ } }));
+    view.querySelectorAll(".sf-tool").forEach((a) => (a.onclick = (e) => {
+      try { if (course) sessionStorage.setItem("clearly-folder", course); else sessionStorage.removeItem("clearly-folder"); } catch { /* בלי סינון */ }
+      // בדף קורס (15.12.2026, כמו באפליקציה): הריבוע נפתח בחלון מלמטה בתוך הדף, עם התוכן של הקורס הזה בלבד
+      if (course && ctx.courseSheet) { e.preventDefault(); ctx.courseSheet(a.getAttribute("href"), a.querySelector("b").textContent, course); }
+    }));
   };
 
   async function summaries() {
@@ -190,7 +195,7 @@ export function initStudy(ctx) {
     view.innerHTML = `<div class="page sumf" data-noback>
       ${pageHead("הסיכומים שלי", `${fs.length} קורסים · ${nSum(items.length)}`, "#home", "חזרה לבית")}
       ${searchBar("חיפוש בכל הסיכומים…")}
-      ${toolSquares([["📄 סיכום ממצגת / PDF", "מעלים קובץ ומקבלים סיכום", "#upload"], ["⭐ מה יהיה במבחן", "מה שהמרצים אמרו שחשוב", "#exam-focus", 1], ["🎧 פודקאסטים", "פרק קצר לכל סיכום", "#podcasts"], ["🧩 תוספים לשיעורים", "תרגילים, פתרונות וסילבוס", "#extras"]])}
+      ${toolSquares([["📄 סיכום ממצגת / PDF", "מעלים קובץ ומקבלים סיכום", "#upload"], ["⭐ מה יהיה במבחן", "מה שהמרצים אמרו שחשוב", "#exam-focus", 1], ["🎧 פודקאסטים", "פרק קצר לכל סיכום", "#podcasts"], ["🧩 תוספים מהמודל", "תרגילים, פתרונות וסילבוס", "#extras"]])}
       ${pairCard()}
       ${items.length ? "" : `<section class="soft"><h2 style="font-size:20px;margin:0">עוד אין סיכומים</h2><p class="small muted">העלה/י מצגת או PDF של שיעור, או חבר/י את המודל – והסיכומים יגיעו לכאן, מותאמים לאיך שאת/ה לומד/ת.</p><div class="row" style="margin-top:8px"><a class="btn" href="#upload">📄 העלאת מצגת</a><a class="btn ghost" href="#connect">🔗 חיבור למודל</a></div></section>`}
       ${fs.length ? `<h2 class="sf-h">הקורסים שלי</h2><div class="sf-folders">${fs.map((f) => {
@@ -216,7 +221,7 @@ export function initStudy(ctx) {
     view.innerHTML = `<div class="page sumf" data-noback>
       ${pageHead(f.name, f.total ? `${nSum(f.total)}${f.newCount ? ` · ${f.newCount} חדשים` : ""}` : "עוד אין סיכומים", "#summaries", "חזרה לסיכומים")}
       ${searchBar("חיפוש בסיכומים של הקורס…", f.name)}
-      ${toolSquares([["📄 סיכום ממצגת", "קובץ שנכנס ישר לקורס הזה", "#upload"], ["⭐ מה יהיה במבחן", "מה שהמרצה אמר שחשוב בקורס", "#exam-focus", 1], ["🎧 פודקאסטים", "הפרקים של הקורס", "#podcasts"], ["🧩 תוספים", "תרגילים, פתרונות וסילבוס של הקורס", "#extras"]])}
+      ${toolSquares([["📄 סיכום ממצגת", "קובץ שנכנס ישר לקורס הזה", "#upload"], ["⭐ מה יהיה במבחן", "מה שהמרצה אמר שחשוב בקורס", "#exam-focus", 1], ["🎧 פודקאסטים", "הפרקים של הקורס", "#podcasts"], ["🧩 תוספים מהמודל", "תרגילים, פתרונות וסילבוס של הקורס", "#extras"]])}
       ${f.total ? `<div class="sf-nb${f.nb ? " on" : ""}">${f.nb ? `<a class="in" href="#sum-${esc(f.nb.id)}">` : '<div class="in">'}<span class="ic">📓</span><span class="tx"><b>${f.nb ? "המחברת המסכמת" : "עוד אין מחברת מסכמת"}</b><small>${f.nb ? `נבנתה ב-${esc(fmtDay(f.nb.date))}` : `מחברת אחת מכל ${f.total} הסיכומים, מסודרת לפי נושאים`}</small>${f.nb ? `<small class="${f.nbMissing ? "warn" : "ok"}">${f.nbMissing ? `⚠️ חסרים בה ${f.nbMissing} שיעורים שנוספו אחר כך` : "✓ כל השיעורים בפנים"}</small>` : ""}</span>${f.nb ? "</a>" : "</div>"}${canNb ? `<button class="btn small-btn nb-btn" type="button">${f.nb ? "להשלים" : "לבנות"}</button>` : ""}</div>`
         : '<div class="sf-nb"><div class="in"><span class="tx"><b>📓 עוד אין סיכומים בקורס</b><small>חבר/י את המודל או העלה/י מצגת, והסיכומים יגיעו לכאן.</small></span></div></div>'}
       <div class="sf-lvl"><div class="r"><span class="lb">קושי עבורי:</span><span class="lvl" role="radiogroup" aria-label="רמת קושי של הקורס, 1 הכי קל ו-5 הכי קשה">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="lvl-b" role="radio" data-lvl="${n}" aria-checked="${lv === n}" aria-label="קושי ${n} מתוך 5">${n}</button>`).join("")}</span><a class="sf-pill" href="#sumsh-${encodeURIComponent(f.name)}">🤝 שיתפו איתי (${f.sharedCount})</a></div><small>1 קל לי · 5 הכי קשה</small></div>
@@ -293,6 +298,7 @@ export function initStudy(ctx) {
       }
     }
     $("#sumPdf").onclick = () => exportPdf(s);
+    ctx.boardExtras?.(view.querySelector(".page.summary"), s).catch(() => {});   // 📸 צילומי הלוח ו"✍️ מהמחברת שלך" של השיעור (15.12.2026)
     if ($("#sumCourseGo")) $("#sumCourseGo").onclick = async () => {
       const c = $("#sumCourse").value; if (!c || c === s.course) return toast("זה כבר הקורס של הסיכום");
       try {
@@ -534,10 +540,11 @@ export function initStudy(ctx) {
     </div>`;
     const startMix = (name) => { location.hash = "quiz-mixc-" + encodeURIComponent(name); };
     $("#mixGo") && ($("#mixGo").onclick = () => startMix($("#mixCourse").value));
-    const reopen = async (name) => { await quizzes(); view.querySelector(`.cc[data-o="${CSS.escape(name)}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }); };
+    // קורס שנפתח זז לאמצע המסך (15.12.2026, כמו centerOnOpen באפליקציה; "פחות אנימציות" → בלי אנימציה)
+    const reopen = async (name) => { await quizzes(); const el = view.querySelector(`.cc[data-o="${CSS.escape(name)}"]`); centerOnOpen(el); el?.focus({ preventScroll: true }); };
     view.querySelectorAll(".xd").forEach((b) => (b.onclick = () => { qOpen = b.dataset.c; qAll = null; reopen(qOpen); }));
     view.querySelectorAll(".cc").forEach((c) => {
-      const t = () => { qOpen = qOpen === c.dataset.o ? null : c.dataset.o; qAll = null; quizzes(); };
+      const t = async () => { const name = c.dataset.o, was = qOpen === name; qOpen = was ? null : name; qAll = null; await quizzes(); const el = view.querySelector(`.cc[data-o="${CSS.escape(name)}"]`); if (!was) centerOnOpen(el); el?.focus({ preventScroll: true }); };
       c.onclick = (e) => { if (e.target.closest(".cdet")) return; t(); };
       c.onkeydown = (e) => { if (e.target !== c) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t(); } };
     });

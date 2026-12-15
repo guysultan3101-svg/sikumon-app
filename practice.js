@@ -42,34 +42,54 @@ export function initPractice(ctx) {
     const lvl = (c) => ((JSON.parse(localStorage.getItem("sikumon-prefs") || "{}").levels) || {})[c.course] || 0;
     const due = pool.filter((c) => isDue(st, c.id));
     const mastered = pool.filter((c) => (st.boxes[c.id]?.box || 0) >= 4).length;
-    view.innerHTML = `<div class="page">
-      <a href="#quizzes" class="small">→ מבחנים</a>
-      <h1 style="font-size:30px">🃏 כרטיסיות זיכרון</h1>
-      <p class="muted">שאלה מקדימה, תשובה מאחור. מה שיודעים חוזר בעוד כמה ימים, ומה שלא יודעים חוזר מחר. ככה זוכרים לאורך זמן.</p>
-      <div class="chips-row">${["", ...courses].map((c) => `<a class="chip-btn ${c === course ? "on" : ""}" href="#cards${c ? "-" + encodeURIComponent(c) : ""}">${c ? esc(c) : "הכול"}</a>`).join("")}</div>
-      <section class="card" style="text-align:center;display:grid;gap:10px;justify-items:center">
-        <h2 style="font-size:40px"><bdi>${due.length}</bdi></h2><p class="muted">כרטיסיות לחזרה היום · ${pool.length} בסך הכול · ${mastered} כבר יושבות טוב</p>
-        <button class="btn" id="startCards" ${due.length ? "" : "disabled"}>${due.length ? "מתחילים" : "אין מה לחזור היום 🎉"}</button></section>
-      <details class="soft"><summary><b>כרטיסייה חדשה משלך</b></summary>
-        <div style="display:grid;gap:10px;margin-top:10px">
-          <label class="field">קורס<select id="cCourse" name="cCourse">${(prefs.get().courses || []).map((c) => `<option ${c === course ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
-          <label class="field">צד קדמי (שאלה / מושג)<input type="text" id="cFront" name="cFront" autocomplete="off" placeholder="למשל: עלות אלטרנטיבית שולית"></label>
-          <label class="field">צד אחורי (תשובה)<textarea id="cBack" name="cBack" rows="3" autocomplete="off" placeholder="למשל: ΔY / ΔX – הוויתור על יחידה אחת נוספת"></textarea></label>
-          <div class="row"><button class="btn ghost" id="cSave">${svg("plus")} הוספה</button></div></div></details>
+    // לפי קורס: לחזרה היום / סה"כ / יושבות טוב (15.12.2026 – העיצוב החדש, 1:1 כמו cards.tsx באפליקציה)
+    const byCourse = courses.map((x) => {
+      const all = cards.filter((y) => y.course === x);
+      return { name: x, total: all.length, due: all.filter((y) => isDue(st, y.id)).length, good: all.filter((y) => (st.boxes[y.id]?.box || 0) >= 4).length };
+    }).sort((a, b) => b.due - a.due);
+    const mine = (prefs.get().courses || []).length ? prefs.get().courses : courses;
+    let pick = course && mine.includes(course) ? course : mine[0] || "";
+    view.innerHTML = `<div class="page cards2">
+      <a href="#quizzes" class="small">→ תרגול</a>
+      <div class="cd-top"><h1>🃏 כרטיסיות</h1><button type="button" class="btn small-btn" id="cNew" aria-expanded="false" aria-controls="cForm">＋ כרטיסייה</button></div>
+      <p class="small muted cd-sub">מה שיודעים חוזר בעוד כמה ימים, ומה שלא – מחר.</p>
+      <section class="cd-hero">
+        <p class="cd-due"><b><bdi>${due.length}</bdi></b><span>לחזרה היום</span></p>
+        <div class="cd-stats"><span>📚 ${pool.length} בסה״כ</span><span>✅ ${mastered} יושבות טוב</span><span>🗂️ ${courses.length} קורסים</span></div>
+        <button class="btn" id="startCards" ${due.length ? "" : "disabled"}>${due.length ? `מתחילים · ${Math.min(20, due.length)} כרטיסיות` : "אין מה לחזור היום 🎉"}</button>
+      </section>
+      ${byCourse.length ? '<h2 class="cd-h">לפי קורס</h2>' : ""}
+      ${byCourse.map((x, i) => `<div class="cd-row"><div class="cd-info"><b>${esc(x.name)}</b><span>${x.due} לחזרה היום · ${x.good}/${x.total} יושבות טוב</span>
+        <div class="cd-bar" role="img" aria-label="${x.good} מתוך ${x.total} יושבות טוב"><i style="width:${x.total ? Math.round((x.good / x.total) * 100) : 0}%"></i></div></div>
+        <button class="btn small-btn ${x.due ? "" : "ghost"}" data-c="${i}" ${x.due ? "" : "disabled"} aria-label="${x.due ? "חזרה על " + esc(x.name) : esc(x.name) + ": אין מה לחזור"}">${x.due ? "חזרה" : "✓"}</button></div>`).join("")}
+      <section class="soft cd-form" id="cForm" hidden>
+        <b>כרטיסייה חדשה משלך</b>
+        <p class="small" id="cCourseL">קורס</p>
+        <div class="set-chips" role="radiogroup" aria-labelledby="cCourseL" id="cCourse">${mine.map((c) => `<button type="button" role="radio" class="set-chip" data-v="${esc(c)}" aria-checked="${c === pick}" tabindex="${c === pick ? 0 : -1}">${esc(c)}</button>`).join("")}</div>
+        <label class="field">צד קדמי (שאלה / מושג)<input type="text" id="cFront" name="cFront" autocomplete="off" placeholder="למשל: עלות אלטרנטיבית שולית"></label>
+        <label class="field">צד אחורי (תשובה)<textarea id="cBack" name="cBack" rows="3" autocomplete="off" placeholder="למשל: ΔY / ΔX – הוויתור על יחידה אחת נוספת"></textarea></label>
+        <div class="row"><button class="btn ghost" id="cSave">${svg("plus")} הוספה</button></div>
+      </section>
     </div>`;
+    $("#cNew").onclick = () => { const f = $("#cForm"), open = f.hidden; f.hidden = !open; $("#cNew").textContent = open ? "× סגירה" : "＋ כרטיסייה"; $("#cNew").setAttribute("aria-expanded", String(open)); if (open) $("#cFront").focus(); };
+    $("#cCourse").onclick = (e) => { const b = e.target.closest("[role=radio]"); if (!b) return; pick = b.dataset.v; $("#cCourse").querySelectorAll("[role=radio]").forEach((x) => { x.setAttribute("aria-checked", String(x === b)); x.tabIndex = x === b ? 0 : -1; }); };
     $("#cSave").onclick = async () => {
       const front = $("#cFront").value.trim(), back = $("#cBack").value.trim();
       if (!front || !back) { toast("צריך גם צד קדמי וגם צד אחורי"); return; }
-      await store.putItem({ id: "card-" + Date.now(), type: "card", course: $("#cCourse").value, front, back });
-      toast("הכרטיסייה נוספה"); cardsScreen(course);
+      await store.putItem({ id: "card-" + Date.now(), type: "card", course: pick || course || "כללי", front, back });
+      toast("הכרטיסייה נוספה"); $("#cFront").value = ""; $("#cBack").value = ""; $("#cFront").focus();
     };
-    $("#startCards").onclick = () => session(due.sort(() => Math.random() - 0.5).sort((a, b) => lvl(b) - lvl(a)).slice(0, 20), st, course)   // קורסים קשים (לפי הרמה שהוגדרה) קודם;
+    // קורסים קשים (לפי הרמה שהוגדרה) קודם, עד 20. שורת קורס מתחילה רק את הקורס הזה.
+    const go = (list) => session([...list].sort(() => Math.random() - 0.5).sort((a, b) => lvl(b) - lvl(a)).slice(0, 20), st, course);
+    $("#startCards").onclick = () => go(due);
+    view.querySelectorAll(".cd-row [data-c]").forEach((b) => (b.onclick = () => { const n = byCourse[+b.dataset.c].name; go(cards.filter((x) => x.course === n && isDue(st, x.id))); }));
   }
 
   function session(list, st, course, i = 0, known = 0) {
     if (i >= list.length) {
       view.innerHTML = `<div class="page" style="text-align:center;justify-items:center"><p class="eyebrow">סיימת</p><h1 style="font-size:48px"><bdi>${known}/${list.length}</bdi></h1>
-        <p class="muted">${known === list.length ? "מעולה! הכול יושב." : "מה שלא ידעת יחזור מחר."}</p><div class="row" style="justify-content:center"><a class="btn" href="#quizzes">חזרה למבחנים</a></div></div>`;
+        <p class="muted">${known === list.length ? "מעולה! הכול יושב." : "מה שלא ידעת יחזור מחר."}</p><div class="row" style="justify-content:center"><button class="btn" id="cBackTo">חזרה לכרטיסיות</button></div></div>`;
+      $("#cBackTo").onclick = () => cardsScreen(course);
       bumpStreak();
       return;
     }

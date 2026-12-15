@@ -1321,3 +1321,183 @@ a.plink:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 /* קלט טופס המילואים: מוסתר ויזואלית אבל נגיש למקלדת (גובר על label.btn input[type=file] {display:none}) */
 label.btn input[type=file].vh { display: block; position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 label.btn:has(input[type=file].vh) { position: relative; }
+
+/* ---------- 15.12.2026: "תפריט" – הכפתור האמצעי פותח תפריט (1:1 כמו PlusMenu באפליקציה) ---------- */
+.tabs a.rec-tab { -webkit-touch-callout: none; user-select: none; }
+.plus-menu { position: fixed; inset: 0; z-index: 80; background: rgba(247,249,254,.82); }
+:root[data-theme="dark"] .plus-menu { background: rgba(11,17,32,.86); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .plus-menu { background: rgba(11,17,32,.86); } }
+.pm-col { position: absolute; inset-inline: 0; bottom: calc(122px + env(safe-area-inset-bottom, 0px)); margin-inline: auto; width: 260px; display: grid; gap: 10px; }
+.pm-pill { min-height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 18px; border-radius: 999px; border: 2px solid var(--blue); background: var(--paper); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); text-decoration: none; font: 700 17px/1.2 var(--font-display); }
+.pm-pill svg { width: 22px; height: 22px; color: var(--blue); flex: none; }
+.pm-pill:active { background: var(--grid); }
+.pm-pill.pm-rec { min-height: 58px; justify-content: center; border-color: #DC2626; background: #DC2626; color: #fff; font-size: 18px; }
+.pm-pill.pm-rec svg { width: 24px; height: 24px; color: #fff; }
+.pm-x { position: absolute; left: calc(50% - 30px); bottom: calc(43px + env(safe-area-inset-bottom, 0px)); width: 60px; height: 60px; border-radius: 50%; border: 0; background: #DC2626; color: #fff; display: grid; place-items: center; box-shadow: 0 8px 22px rgba(220,30,50,.45); cursor: pointer; }
+.pm-x svg { width: 30px; height: 30px; transform: rotate(45deg); }
+.pm-pill:focus-visible, .pm-x:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+/* כותרת הבית כמו באינסטגרם (15.12.2026): ✈️ הודעות · 🔔 התראות · עיגול עם האות הראשונה = פרופיל */
+.home-tools, .home2 .home-tools { gap: 18px; align-items: center; }
+.home-tools .dm-n { top: -8px; left: -8px; right: auto; inset-inline-end: auto; }
+.h-me { position: relative; flex: none; width: 32px; height: 32px; background-color: #0017A0; border-radius: 50%; color: #fff; display: grid; place-items: center; text-decoration: none; font: 700 15px/1 var(--font-display); }
+.h-me::after { content: ""; position: absolute; inset: -6px; }
+.h-me img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.h-me .bell-x { top: -8px; left: -8px; }
+/* כרטיסיות בעיצוב החדש (15.12.2026, 1:1 כמו cards.tsx באפליקציה) */
+.cards2 { max-width: 760px; gap: 12px; }
+.cd-top { display: flex; align-items: center; gap: 10px; }
+.cd-top h1 { flex: 1; min-width: 0; margin: 0; font: 700 28px/1.15 var(--font-display); }
+.cd-top .back-btn.round { flex: none; }
+.cd-top .btn { flex: none; width: auto; }
+.cd-sub { margin: 0; }
+.cd-hero { display: grid; gap: 12px; border: 2px solid var(--ink); border-radius: 18px; background: var(--paper); padding: 18px; box-shadow: 3px 3px 0 var(--ink); }
+.cd-due { display: flex; align-items: baseline; gap: 10px; margin: 0; }
+.cd-due b { font: 900 44px/1 var(--font-display); color: var(--blue); }
+.cd-due span { font: 700 18px var(--font-display); color: var(--ink); }
+.cd-stats { display: flex; gap: 8px; }
+.cd-stats span { flex: 1; min-width: 0; text-align: center; padding: 8px 2px; letter-spacing: -.2px; border-radius: 12px; background: var(--grid); font: 700 13px var(--font-body); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cd-h { font: 700 20px var(--font-display); margin: 4px 0 0; }
+.cd-row { display: flex; align-items: center; gap: 12px; background: var(--paper); border: 1.5px solid var(--line); border-radius: 16px; padding: 12px; }
+.cd-info { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.cd-info b { font: 700 16px var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cd-info span { font-size: 13px; color: var(--ink-soft); }
+.cd-bar { height: 6px; border-radius: 3px; background: var(--grid); overflow: hidden; }
+.cd-bar i { display: block; height: 6px; background: var(--green); }
+.cd-row .btn { flex: none; width: auto; }
+.cd-form { display: grid; gap: 10px; }
+.cd-form[hidden] { display: none; }
+.cd-form p { margin: 0; }
+/* פספסתי שיעור – נקי יותר (15.12.2026, כמו missed.tsx באפליקציה) */
+.missed2 { gap: 12px; }
+.ms-card { display: grid; gap: 10px; }
+.ms-two { display: flex; gap: 10px; }
+.ms-f { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.ms-f > span { font-size: 14px; color: var(--ink-soft); }
+.ms-aud { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.ms-aud legend { font-size: 14px; color: var(--ink-soft); margin-bottom: 6px; padding: 0; }
+.ms-aud .chips-row { gap: 6px; }
+.ms-aud .chip-btn { min-height: 36px; padding: 6px 12px; font-size: 14px; }
+.ms-aud .chip-btn.on { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+.ms-card > .btn { width: 100%; justify-content: center; }
+.ms-tiles { display: flex; gap: 10px; }
+.ms-tile { flex: 1; min-width: 0; display: grid; gap: 4px; align-content: start; padding: 14px; border-radius: 16px; border: 2px solid var(--ink); background: var(--paper); box-shadow: 3px 3px 0 var(--ink); text-decoration: none; color: var(--ink); }
+.ms-tile > span:first-child { font-size: 24px; }
+.ms-tile b { font: 700 16px var(--font-display); }
+.ms-tile > span:last-child { font-size: 13px; color: var(--ink-soft); }
+.ms-tile:active { background: var(--grid); }
+/* חלון מלמטה (15.12.2026, כמו באפליקציה) */
+.sheet-wrap { position: fixed; inset: 0; z-index: 85; display: flex; flex-direction: column; justify-content: flex-end; }
+.sheet-dim { position: absolute; inset: 0; background: rgba(15,23,42,.35); }
+.sheet { position: relative; width: 100%; max-width: 620px; margin-inline: auto; max-height: 92%; display: flex; flex-direction: column; background: var(--bg); border-radius: 24px 24px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); animation: sheetUp .22s ease-out; }
+.sheet.wide { max-width: 900px; }
+@keyframes sheetUp { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+.sheet-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px 6px; }
+.sheet-head h2 { flex: 1; min-width: 0; margin: 0; font: 900 18px/1.3 var(--font-display); color: var(--ink); }
+.sheet-x { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
+.sheet-grip { display: block; width: 44px; height: 5px; border-radius: 9px; background: var(--line); margin: 6px auto; flex: none; }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 18px 28px; display: grid; gap: 14px; align-content: start; }
+.sheet-body .page { max-width: none; }
+html.sheet-open body { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+/* יומן: "＋ מבחן או הגשה" (15.12.2026, כמו באפליקציה) */
+.ex-add-btn { justify-self: start; align-self: flex-start; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--blue); color: var(--on-blue); font: 700 15px var(--font-display); box-shadow: 2px 2px 0 #0F172A; cursor: pointer; margin: 2px 0 8px; }
+.ex-add-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.ex-sheet .sheet-head h2 { font-size: 22px; }
+.ex-types .set-chip { min-height: 44px; border-width: 2px; font: 700 15px var(--font-display); }
+.ex-types .set-chip[aria-checked="true"] { border-color: var(--blue); background: var(--grid); }
+.exf { display: grid; gap: 6px; font: 500 14px var(--font-body); color: var(--ink-soft); }
+.exf input, .exf select { min-height: 48px; border: 2px solid var(--line); border-radius: 14px; background: var(--paper); color: var(--ink); padding: 0 14px; font: 400 16px var(--font-body); }
+.ex-two { display: flex; gap: 10px; } .ex-two .exf { flex: 1; min-width: 0; }
+.ex-err { margin: 0; color: var(--red); font: 700 14px var(--font-body); min-height: 0; }
+.ex-err:empty { display: none; }
+.ex-save { width: 100%; min-height: 52px; border-radius: 16px; font-size: 18px; }
+/* דף קורס: הריבועים בחלון מלמטה (15.12.2026) – #view עובר לתוך החלון, הדף נשאר מאחור */
+.sheet-body > main.in-sheet { padding: 0; min-height: 0; }
+.sheet-body > main.in-sheet .page { gap: 14px; }
+.view-hold { min-width: 0; padding: calc(28px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
+.sheet-body > main.in-sheet .page > a.small:first-child, .sheet-body > main.in-sheet .page > .back-btn { display: none; }   /* בתוך החלון אין כפתור חזרה */
+/* בחירת תמונת פרופיל: עיגול תצוגה חי (15.12.2026, כמו PhotoCrop באפליקציה) */
+.padj-prev { display: flex; align-items: center; justify-content: center; gap: 12px; color: #fff; }
+.padj-prev b { display: block; font: 700 15px var(--font-display); }
+.padj-prev small { font-size: 13px; color: rgba(255,255,255,.8); }
+.padj-circ { position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; border: 2px solid #fff; background: #0017A0; }
+.padj-circ img { position: absolute; max-width: none; }
+/* חברים – העיצוב שגיא בחר (15.12.2026, כמו friends.tsx) */
+.fr2 { gap: 14px; }
+.fr-search { display: flex; align-items: center; gap: 8px; background: var(--paper); border: 2px solid var(--ink); border-radius: 16px; padding: 0 14px; box-shadow: 3px 3px 0 var(--ink); }
+.fr-search input { flex: 1; min-width: 0; min-height: 50px; border: 0; background: none; color: var(--ink); font: 400 16px var(--font-body); outline: none; }
+.fr-search:focus-within { outline: 3px solid var(--blue); outline-offset: 3px; }
+.fr-req { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.fr-req[hidden] { display: none; }
+.fr-tabs { display: flex; background: #E8ECFB; border-radius: 14px; padding: 4px; }
+:root[data-theme="dark"] .fr-tabs { background: var(--grid); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fr-tabs { background: var(--grid); } }
+.fr-tabs [role=tab] { flex: 1; min-height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: 700 14px var(--font-display); cursor: pointer; }
+.fr-tabs [role=tab][aria-selected="true"] { background: var(--paper); }
+.fr-tabs [role=tab]:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
+.fr-body { display: grid; gap: 10px; }
+.fr-circles { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding: 12px 0; }
+.fr-c { width: 66px; display: grid; justify-items: center; gap: 4px; border: 0; background: none; padding: 0; cursor: pointer; color: var(--ink); }
+.fr-ring { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; border: 3px solid var(--line); box-sizing: border-box; }
+.fr-ring.on { border: 0; padding: 3px; background: linear-gradient(135deg, #0017A0, #7C3AED 50%, #DC2626); }
+.fr-ring.on > * { box-shadow: 0 0 0 3px var(--bg); }
+.fr-ring img, .fr-l { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; color: #fff; font: 700 20px var(--font-display); }
+.fr-l.plus { background: var(--paper); color: var(--blue); font-size: 24px; }
+.fr-n { font-size: 12px; max-width: 66px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fr-c:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 12px; }
+.fr-sec { font: 700 18px var(--font-display); margin: 6px 0 0; }
+.fr-row { flex-wrap: wrap; }
+.fr-who { flex: 1; min-width: 0; color: inherit; text-decoration: none; }
+.fr-end { display: flex; gap: 6px; flex: none; }
+.fr-invite { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; border: 2px dashed var(--blue); background: var(--grid); color: var(--ink); text-align: start; cursor: pointer; font: inherit; }
+.fr-invite > span:first-child { font-size: 20px; }
+.fr-invite b { display: block; font: 700 16px var(--font-display); }
+.fr-invite small { font-size: 13px; color: var(--ink-soft); }
+.fr-invite .go { margin-inline-start: auto; font: 700 14px var(--font-display); color: var(--blue); }
+.fr-sheet .sheet-head h2 { text-align: center; font-size: 19px; }
+.fr-sheet .sheet-body .btn { width: 100%; justify-content: center; }
+/* 📸 צילום הלוח (15.12.2026, כמו board.tsx) */
+.board { position: fixed; inset: 0; z-index: 90; background: #0B1120; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
+.bd-top { display: flex; align-items: center; gap: 10px; padding: 10px 16px; }
+.bd-pill { flex: 1; min-width: 0; justify-self: start; }
+.bd-pill { display: inline-block; max-width: max-content; border-radius: 999px; padding: 6px 12px; background: rgba(255,255,255,.16); color: #fff; font: 700 14px var(--font-display); }
+.bd-top .bd-pill { flex: 0 1 auto; margin-inline-end: auto; }
+.bd-x { width: 44px; height: 44px; border: 0; background: none; color: #fff; font-size: 22px; cursor: pointer; border-radius: 50%; }
+.bd-x:focus-visible { outline: 3px solid #fff; }
+.bd-scroll { flex: 1; overflow-y: auto; padding: 0 14px calc(24px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 12px; align-content: start; max-width: 620px; width: 100%; margin-inline: auto; box-sizing: border-box; }
+.bd-img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 10px; background: #000; }
+.bd-card { background: #fff; color: #0F172A; border-radius: 18px; padding: 16px; display: grid; gap: 8px; }
+.bd-card h2 { margin: 0; font: 900 17px var(--font-display); color: #0F172A; }
+.bd-card p { margin: 0; font: 500 15px/1.55 var(--font-body); }
+.bd-load { justify-items: center; text-align: center; }
+.bd-load .spin { width: 32px; height: 32px; border-radius: 50%; border: 4px solid #E8ECFB; border-top-color: #0017A0; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.bd-k { color: #0017A0; }
+.bd-board { background: #FEF9C3; color: #0F172A; border-radius: 10px; padding: 8px 10px; font-size: 14px !important; }
+.bd-where { margin-top: 4px; padding: 10px; border-radius: 12px; background: #E8ECFB; display: grid; gap: 8px; }
+.bd-where p { font-size: 14px; }
+.bd-where .link { justify-self: start; color: #0017A0; font-weight: 700; }
+.bd-courses { display: flex; flex-wrap: wrap; gap: 8px; }
+.bd-c { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 2px solid #0017A0; background: #fff; color: #0F172A; font: 700 14px var(--font-display); cursor: pointer; }
+.bd-btns { display: flex; gap: 8px; margin-top: 4px; }
+.bd-btns .btn { flex: 1; justify-content: center; min-height: 48px; font-size: 15px; }
+.bd-btns .btn:first-child { flex: 1.4; }
+.bd-card .btn.ghost { background: #fff; color: #0F172A; border-color: #0F172A; }
+.bd-card .btn:not(.ghost) { background: #0017A0; color: #fff; }
+/* בסיכום של שיעור: הצילומים ו"✍️ מהמחברת שלך" */
+.lx-wrap { display: grid; gap: 12px; margin-top: 16px; }
+.lx-fig { margin: 0; border: 2px solid var(--ink); border-radius: 16px; background: var(--paper); padding: 12px; display: grid; gap: 6px; }
+.lx-fig img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 12px; border: 2px solid var(--blue); background: #000; }
+.lx-fig figcaption { display: grid; gap: 6px; }
+.lx-fig figcaption > b { font: 700 15px var(--font-display); }
+.lx-fig p { margin: 0; font-size: 14px; line-height: 1.5; }
+.lx-fig .bd-k { color: var(--blue); }
+.lx-nb { border: 2px solid var(--ink); border-radius: 16px; background: var(--paper); padding: 14px; }
+.lx-nb h2 { margin: 0; font: 900 17px var(--font-display); }
+.lx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.lx-th { display: grid; gap: 2px; border: 0; background: none; padding: 0; cursor: pointer; text-align: start; color: var(--ink-soft); font-size: 13px; }
+.lx-th img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: #000; }
+.lx-th span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lx-th:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 10px; }
+.lx-bigimg { width: 100%; border-radius: 12px; background: #000; }
+@media (prefers-reduced-motion: reduce) { .bd-load .spin { animation-duration: 3s; } }

@@ -5,6 +5,7 @@ import { mdToHtml } from "./md.js";
 import { INSTITUTIONS, ALIASES } from "./institutions.js";
 import { addUniSearch } from "./uni-search.js";
 
+import { openSheet } from "./sheet.js";
 export function initSocial(ctx) {
   const { view, $, esc, toast, prefs, store, api } = ctx;
   const VIS = { friends: "👥 כל החברים שלי", course_friends: "🎓 החברים שלי מהקורס", course: "🏫 כל מי שרשום לקורס", public: "🌍 כולם" };
@@ -81,8 +82,10 @@ export function initSocial(ctx) {
           <label>Solution (הרשת של הסטארטאפים)<input id="sgSol" type="url" dir="ltr" autocomplete="off" placeholder="https://www.solution.community/..."></label>
         </details>
         <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" id="sgTerms" style="width:auto;margin-top:6px"><span class="small">זו <b>גרסת בדיקה</b>. אני מסכים/ה ל<a href="#legal-terms" target="_blank">תנאי השימוש</a> ול<a href="#legal-privacy" target="_blank">מדיניות הפרטיות</a>: הפרופיל, החברים, ההודעות והסיכומים נשמרים בשרת מאובטח באירופה. משתפים רק סיכומים שלי, לא קבצים של מרצים.</span></label>` : ""}
+        ${isUp ? "" : '<label class="row pk-opt" id="sgPkRow" hidden style="gap:8px;align-items:flex-start"><input type="checkbox" id="sgPk" checked style="width:auto;margin-top:6px"><span class="small" id="sgPkTxt"></span></label>'}
         <button class="btn" type="submit" id="sgGo">${isUp ? "יצירת חשבון" : "כניסה"}</button>
         ${isUp ? "" : `<button class="btn ghost" type="button" id="sgReset">שכחתי סיסמה</button>
+        <button class="btn ghost pk-btn" type="button" id="sgPkGo" hidden><span aria-hidden="true">🔑</span> <span id="sgPkGoTxt"></span></button>
         <a href="#" class="small" id="sgHaveCode">יש לי קוד מהמייל</a>
         <div id="sgCodeBox" class="code-box" hidden>
           <label>הקוד מהמייל<input id="sgCode" inputmode="numeric" autocomplete="one-time-code" dir="ltr" maxlength="12" placeholder="123456"></label>
@@ -116,6 +119,21 @@ export function initSocial(ctx) {
       };
     }
     if (!isUp) {
+      // 🔑 כניסה מהירה (14.12.2026): התיבה רק כשיש במחשב Windows Hello / Touch ID; הכפתור רק כשכבר יש מפתח בדפדפן הזה
+      const lb = api.passkeyLabel();
+      $("#sgPkTxt").textContent = lb === "Windows Hello" ? "בפעם הבאה להיכנס עם Windows Hello (פנים, אצבע או PIN של המחשב)" : `בפעם הבאה להיכנס עם ${lb}`;
+      $("#sgPkGoTxt").textContent = `כניסה עם ${lb}`;
+      api.passkeyAvailable().then((ok) => { if (!ok || !$("#sgPkRow")) return; $("#sgPkRow").hidden = api.passkeyHere(); $("#sgPkGo").hidden = !api.passkeyHere(); });
+      $("#sgPkGo").onclick = async () => {
+        const bt = $("#sgPkGo"); bt.disabled = true;
+        try {
+          await api.signInWithPasskey();
+          restorePrefs(); api.track("login_passkey");
+          bt.innerHTML = '<span aria-hidden="true">✅</span> נכנסת'; toast("ברוך/ה השב/ה 👋");
+          dispatchEvent(new Event("clearly-login"));
+          if (location.hash === "#home") dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = "#home";
+        } catch (err) { toast(err.message); bt.disabled = false; }
+      };
       $("#sgHaveCode").onclick = (e) => { e.preventDefault(); $("#sgCodeBox").hidden = false; $("#sgCode").focus(); };
       // הקוד מהמייל → נכנסים, ומיד בוחרים סיסמה חדשה
       $("#sgCodeGo").onclick = async () => {
@@ -144,7 +162,7 @@ export function initSocial(ctx) {
           const uniMail = $("#sgUniMail").value.trim().toLowerCase();
           if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) throw new Error("כתוב/י מייל אישי תקין (למשל ג'ימייל)");
           if (/\.ac\.il$/i.test(mail)) throw new Error("בשדה הראשון כותבים את המייל האישי (למשל ג'ימייל). את המייל של המוסד – בשדה השני");
-          if (!api.uniEmailOk(uniMail)) throw new Error("זה לא נראה כמו מייל של מוסד לימודים (בדרך כלל נגמר ב-ac.il). אם המוסד שלך משתמש בכתובת אחרת – כתבו לנו ונוסיף אותה.");
+          if (!api.uniEmailOk(uniMail)) throw new Error("זה לא נראה כמו מייל של מוסד לימודים (בדרך כלל נגמר ב-ac.il). אם המוסד שלך משתמש בכתובת אחרת – כתוב/י לנו ונוסיף אותה.");
           // רשתות – לא חובה, אבל מה שמולא חייב להיות קישור אמיתי לאתר הנכון
           const LNK = [["sgIg", "instagram.com", "ig", "קישור אינסטגרם צריך להתחיל ב-https://instagram.com"], ["sgLi", "linkedin.com", "li", "קישור לינקדאין צריך להתחיל ב-https://linkedin.com"], ["sgSol", "solution.community", "solution", "קישור Solution צריך להתחיל ב-https://www.solution.community"]];
           const links = {};
@@ -159,6 +177,8 @@ export function initSocial(ctx) {
           toast("החשבון נוצר 🎉 עכשיו כמה שאלות קצרות");
         } else {
           await api.signIn(mail, pass);
+          // ביקשו כניסה מהירה בפעם הבאה: רושמים מפתח (חלון של מערכת ההפעלה). ביטול/שגיאה לא עוצרים את הכניסה
+          if ($("#sgPk")?.checked && !$("#sgPkRow")?.hidden) { try { await api.registerPasskey(); toast(`🔑 בפעם הבאה אפשר להיכנס עם ${api.passkeyLabel()}`); } catch (e) { console.warn("passkey", e.message); } }
           restorePrefs();
           toast("ברוך/ה השב/ה 👋");
         }
@@ -854,6 +874,7 @@ export function initSocial(ctx) {
       document.body.insertAdjacentHTML("beforeend", `<div class="padj" id="padj" role="dialog" aria-modal="true" aria-labelledby="padjT">
         <div class="padj-bar"><button class="padj-txt" type="button" data-a="cancel">ביטול</button><h2 id="padjT">התאמת התמונה</h2><button class="padj-save" type="button" data-a="save">שמירה</button></div>
         <div class="padj-frame" id="padjF" tabindex="0" role="img" aria-label="התמונה. חיצים מזיזים, פלוס ומינוס מגדילים ומקטינים"><img id="padjI" alt="התמונה שלך" draggable="false"><span class="phero-shade" aria-hidden="true"></span><span class="padj-name">${esc(api.profile()?.full_name || "")}</span></div>
+        <div class="padj-prev"><span class="padj-circ" aria-hidden="true"><img id="padjC" alt="" draggable="false"></span><span><b>ככה זה ייראה בעיגול בבית</b><small>משתנה יחד איתך כשגוררים</small></span></div>
         <p class="padj-hint">גוררים כדי למקם · צובטים או משתמשים בפס כדי להגדיל · במקלדת: חיצים ו־+/−</p>
         <label class="padj-zoom"><span>הגדלה <b id="padjZ">100%</b></span><input type="range" id="padjR" min="100" max="300" step="1" value="100" aria-label="הגדלה"></label>
         <button class="padj-txt" type="button" data-a="reset">איפוס</button></div>`);
@@ -861,7 +882,10 @@ export function initSocial(ctx) {
       const st = { z: 1, x: 0, y: 0, base: 1, iw: 1, ih: 1 };
       const W = () => F.clientWidth, H = () => F.clientHeight;
       const clamp = () => { const dw = st.iw * st.base * st.z, dh = st.ih * st.base * st.z, mx = Math.max(0, (dw - W()) / 2), my = Math.max(0, (dh - H()) / 2); st.x = Math.max(-mx, Math.min(mx, st.x)); st.y = Math.max(-my, Math.min(my, st.y)); };
-      const paint = () => { clamp(); const dw = st.iw * st.base * st.z, dh = st.ih * st.base * st.z; I.style.width = dw + "px"; I.style.height = dh + "px"; I.style.left = (W() - dw) / 2 + st.x + "px"; I.style.top = (H() - dh) / 2 + st.y + "px"; R.value = Math.round(st.z * 100); document.getElementById("padjZ").textContent = Math.round(st.z * 100) + "%"; };
+      const paint = () => { clamp(); const dw = st.iw * st.base * st.z, dh = st.ih * st.base * st.z; I.style.width = dw + "px"; I.style.height = dh + "px"; I.style.left = (W() - dw) / 2 + st.x + "px"; I.style.top = (H() - dh) / 2 + st.y + "px";
+        // העיגול הקטן (15.12.2026, כמו באפליקציה): מראה את הריבוע שבמרכז המלבן, מוקטן ל-64px
+        const C = document.getElementById("padjC"), k = 64 / W(); C.style.width = dw * k + "px"; C.style.height = dh * k + "px"; C.style.left = ((W() - dw) / 2 + st.x) * k + "px"; C.style.top = ((H() - dh) / 2 + st.y - (H() - W()) / 2) * k + "px";
+        R.value = Math.round(st.z * 100); document.getElementById("padjZ").textContent = Math.round(st.z * 100) + "%"; };
       const done = (v) => { box.remove(); removeEventListener("keydown", key); if (String(src).startsWith("blob:")) URL.revokeObjectURL(src); (back && back !== document.body && document.body.contains(back) ? back : document.getElementById("heroCam"))?.focus?.(); resolve(v); };
       const key = (e) => {
         if (e.key === "Escape") return done(null);
@@ -878,7 +902,7 @@ export function initSocial(ctx) {
       I.crossOrigin = "anonymous";
       I.onload = () => { st.iw = I.naturalWidth; st.ih = I.naturalHeight; st.base = Math.max(W() / st.iw, H() / st.ih); paint(); };
       I.onerror = () => { toast("לא הצלחתי לפתוח את התמונה"); done(null); };
-      I.src = src;
+      I.src = src; document.getElementById("padjC").src = src;
       R.oninput = () => { st.z = R.value / 100; paint(); };
       // גרירה באצבע/עכבר, וצביטה בשתי אצבעות
       const pts = new Map(); let start = null;
@@ -974,20 +998,27 @@ export function initSocial(ctx) {
     const fr = g ? g.friends.map((f) => g.other(f)) : [];
     const AUD = [["friends", "👥 כל החברים"], ["course_friends", "🎓 החברים שבקורס"], ["picked", "✋ לבחור חברים"], ["course", "🏫 כל מי שבקורס"]];
     const HINT = { friends: "כל החברים שלך יקבלו התראה.", course_friends: "רק חברים שלומדים את הקורס הזה.", picked: "רק החברים שתסמן/י למטה.", course: "כל מי שלומד את הקורס הזה במוסד שלך ב-Clearly – גם מי שעוד לא חבר שלך." };
-    view.innerHTML = `<div class="page">
-      <h1 style="font-size:30px">🙋 פספסתי שיעור</h1>
-      <section class="card" style="display:grid;gap:12px"><h2>לא הייתי בשיעור</h2>
-        <label>איזה קורס?<select id="msC">${myCourses().map((c) => `<option>${esc(c)}</option>`).join("")}</select></label>
-        <label>איזה תאריך?<input type="date" id="msD" value="${new Date().toLocaleDateString("en-CA")}"></label>
-        <fieldset style="border:0;padding:0;margin:0;display:grid;gap:8px"><legend style="font-weight:700;margin-bottom:6px">למי לשלוח?</legend>
+    // 15.12.2026 – נקי יותר, כמו באפליקציה: שורת כותרת אחת, קורס ותאריך זה לצד זה (תאריך קצר "א׳ 14.12", השבועיים האחרונים),
+    // צ'יפים קטנים יותר, כפתור שליחה ברוחב מלא ו"עוד דרכים להשלים" כ-2 אריחים – הכול במסך הראשון
+    const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return d; });
+    view.innerHTML = `<div class="page missed2" style="max-width:760px">
+      <div class="cd-top"><h1>🙋 פספסתי שיעור</h1></div>
+      <section class="card ms-card">
+        <div class="ms-two">
+          <label class="ms-f"><span>קורס</span><select id="msC">${myCourses().map((c) => `<option>${esc(c)}</option>`).join("")}</select></label>
+          <label class="ms-f"><span>תאריך</span><select id="msD">${days.map((d) => `<option value="${d.toLocaleDateString("en-CA")}">${"אבגדהוש"[d.getDay()]}׳ ${d.getDate()}.${d.getMonth() + 1}</option>`).join("")}</select></label>
+        </div>
+        <fieldset class="ms-aud"><legend>למי לשלוח?</legend>
           <div class="chips-row" style="flex-wrap:wrap">${AUD.map(([k, l], i) => `<button type="button" class="chip-btn ${i ? "" : "on"}" data-aud="${k}" aria-pressed="${!i}">${l}</button>`).join("")}</div>
           <p class="small muted" id="msHint" aria-live="polite">${HINT.friends}</p>
           <div id="msPick" class="list" hidden>${fr.map((id) => `<label class="item" style="cursor:pointer"><input type="checkbox" value="${esc(id)}" style="width:auto"> <span class="t">${esc(nameOf(id))}</span></label>`).join("") || '<p class="small muted">עוד אין חברים. <a href="#social-friends">הוספת חברים</a></p>'}</div>
         </fieldset>
         <button class="btn" type="button" id="msGo">📨 שליחת הבקשה</button></section>
-      <section class="soft" style="display:grid;gap:8px"><h2 style="font-size:18px;margin:0">עוד דרכים להשלים</h2>
-        <a class="item" href="#upload"><span><span class="t">📄 העלאת המצגת של השיעור</span><br><span class="small muted">ותקבל/י סיכום אישי לפי השאלון שלך</span></span></a>
-        <a class="item" href="#social-friends"><span><span class="t">🎓 אותה כיתה</span><br><span class="small muted">חברים שמשתפים איתך את הקורס – הסיכומים שלהם אצלך אוטומטית</span></span></a></section></div>`;
+      <h2 class="cd-h">עוד דרכים להשלים</h2>
+      <div class="ms-tiles">
+        <a class="ms-tile" href="#upload"><span aria-hidden="true">📄</span><b>העלאת המצגת</b><span>סיכום אישי לפי השאלון שלך</span></a>
+        <a class="ms-tile" href="#social-friends"><span aria-hidden="true">🎓</span><b>אותה כיתה</b><span>הסיכומים של חברים מהקורס</span></a>
+      </div></div>`;
     let aud = "friends";
     view.querySelectorAll("[data-aud]").forEach((b) => (b.onclick = () => {
       aud = b.dataset.aud;
@@ -1133,12 +1164,98 @@ export function initSocial(ctx) {
     } catch (e) { fail(e); }
   }
   // ---------- דף החברים (משלו): חדש אצלך, בקשות, הוספה, אנשים שאולי תכיר/י, ממתינים, החברים שלי ----------
+  // ---------- דף החברים (15.12.2026 – העיצוב שגיא בחר, 1:1 כמו friends.tsx באפליקציה) ----------
+  // חיפוש למעלה, לשוניות חברים · בקשות · הצעות. בחברים: עיגולים כמו סטוריז במרכז (טבעת צבעונית = משתף/ת איתך סיכומים),
+  // "עדכונים מחברים" ו"אנשים שאולי תכיר/י". כל הפעולות של הדף הקודם נשארו.
+  let frTab = 0;
   async function friendsPage() {
-    view.innerHTML = `<div class="page" style="max-width:760px"><h1 style="font-size:30px">👥 החברים שלי</h1>
-      <section class="soft" id="profNotes" hidden></section>
-      <div id="profFriends" style="display:grid;gap:16px"><p class="muted small">טוען…</p></div></div>`;
-    paintProfNotes().catch(() => {});
-    await friends($("#profFriends"));
+    busy();
+    let g, sug = [], notes = [];
+    try { g = await graph(); } catch (e) { view.innerHTML = `<div class="page"><p class="notice alert">${esc(e.message || e)}</p></div>`; return; }
+    try { sug = await api.suggestPeople(30); sug.forEach((p) => people.set(p.id, { ...p, ...(people.get(p.id) || {}), avatar_url: p.avatar_url })); } catch { /* בלי הצעות */ }
+    try { notes = ((await ctx.socialItems?.()) || []).slice(0, 6); } catch { /* */ }
+    const sent = new Set();
+    const ring = (id) => g.theyShare(id).length > 0;
+    const shareSub = (id) => { const a = g.iShare(id).length, b = g.theyShare(id).length; return a && b ? "🎓 אותה כיתה" : b ? "🎓 משתף/ת איתך – שתף/י בחזרה" : a ? "🎓 מחכה שגם הוא/היא ישתף" : ""; };
+    const why = (p) => p.same_uni && p.shared ? `${esc(p.uni)} · ${p.shared} ${p.shared === 1 ? "קורס משותף" : "קורסים משותפים"}` : p.same_uni ? esc(p.uni) : p.shared ? `${p.shared} ${p.shared === 1 ? "קורס משותף" : "קורסים משותפים"}` : esc(p.uni || "");
+    const isFr = (id) => g.fr.some((f) => g.other(f) === id);
+    const row = (id, name, sub, end) => `<div class="item fr-row">${avatar(id)}<a href="#u-${esc(unameOf(id))}" class="fr-who"><span class="t">${esc(name)}</span><br><span class="small muted">${sub}</span></a><span class="fr-end">${end}</span></div>`;
+    const circle = (id) => { const u = people.get(id)?.avatar_url, n = nameOf(id); return `<button type="button" class="fr-c" data-fc="${esc(id)}" aria-label="${esc(n)}${ring(id) ? ", משתף/ת סיכומים איתך" : ""}"><span class="fr-ring${ring(id) ? " on" : ""}">${u && AV_OK.test(u) ? `<img src="${esc(u)}" alt="">` : `<span class="fr-l" style="background:${color(id)}">${esc((n || "?")[0])}</span>`}</span><span class="fr-n">${esc(n.split(" ")[0])}</span></button>`; };
+    const paint = () => {
+      const q = ($("#frQ")?.value || "").trim().replace(/^@/, "").toLowerCase();
+      const fids = g.friends.map((f) => g.other(f)).filter((id) => !q || nameOf(id).toLowerCase().includes(q) || unameOf(id).toLowerCase().includes(q));
+      const sugs = sug.filter((p) => !isFr(p.id) || sent.has(p.id));
+      const sugRow = (p) => row(p.id, p.full_name, why(p), sent.has(p.id) || isFr(p.id) ? '<button class="btn small-btn" type="button" disabled>✓ נשלחה בקשה</button>' : `<button class="btn small-btn" type="button" data-sug="${esc(p.id)}" aria-label="שליחת בקשת חברות ל${esc(p.full_name)}">+ הוספה</button>`);
+      const reqs = g.incoming.map((f) => row(f.requester, nameOf(f.requester), `<span dir="ltr">@${esc(unameOf(f.requester))}</span> · רוצה להיות חבר/ה`, `<button class="btn small-btn" data-ok="${f.id}" data-who="${f.requester}" type="button">אישור</button><button class="btn ghost small-btn" data-no="${f.id}" type="button">לא</button>`)).join("");
+      const tabs = [`חברים (${g.friends.length})`, `בקשות (${g.incoming.length})`, `הצעות (${sugs.length})`];
+      let body = "";
+      if (frTab === 0) {
+        body = `<div class="fr-circles">${fids.map(circle).join("")}${q ? "" : `<button type="button" class="fr-c" id="frPlus" aria-label="הוספת חברים"><span class="fr-ring"><span class="fr-l plus">＋</span></span><span class="fr-n">הוספה</span></button>`}</div>
+          ${g.friends.length ? "" : '<p class="small muted" style="text-align:center">עוד אין חברים. מוסיפים מ״הצעות״ או לפי שם משתמש בחיפוש 👆</p>'}
+          ${reqs || notes.length ? '<h2 class="fr-sec">עדכונים מחברים</h2>' : ""}${reqs}
+          ${notes.map((x) => `<a class="item msg ${x.read ? "" : "unread"}" href="${esc(x.link || "#profile")}"><span class="micon">${x.icon}</span><span style="min-width:0;flex:1"><span class="t">${esc(x.title)}</span>${x.body ? `<br><span class="small muted">${x.body}</span>` : ""}</span><span class="small muted"><bdi>${new Date(x.at).toLocaleDateString("he-IL", { day: "numeric", month: "numeric" })}</bdi></span></a>`).join("")}
+          ${sugs.length ? '<h2 class="fr-sec">אנשים שאולי תכיר/י</h2>' + sugs.slice(0, 3).map(sugRow).join("") : ""}`;
+      } else if (frTab === 1) {
+        body = `${reqs || '<p class="muted">אין בקשות חדשות 🎉</p>'}
+          ${g.outgoing.length ? '<h2 class="fr-sec">שלחת (ממתינים)</h2>' + g.outgoing.map((f) => row(f.addressee, nameOf(f.addressee), `<span dir="ltr">@${esc(unameOf(f.addressee))}</span>`, `<button class="btn ghost small-btn" data-no="${f.id}" type="button">ביטול</button>`)).join("") : ""}`;
+      } else {
+        body = `${sugs.map(sugRow).join("") || '<p class="muted">אין עוד הצעות כרגע</p>'}
+          <button type="button" class="fr-invite" id="frShare"><span aria-hidden="true">📨</span><span><b>הזמנת חברים ל-Clearly</b><small>קישור אישי בוואטסאפ או בהודעה</small></span><span class="go">שליחה</span></button>
+          <p class="small muted">השם שלך: <b dir="ltr">@${esc(api.profile()?.username || "")}</b> · מי שנרשם דרך הקישור שולח לך בקשת חברות, ואת/ה מאשר/ת.</p>`;
+      }
+      $("#frBody").innerHTML = body;
+      $("#frTabs").innerHTML = tabs.map((t, i) => `<button type="button" role="tab" id="frT${i}" aria-selected="${frTab === i}" aria-controls="frBody" tabindex="${frTab === i ? 0 : -1}">${t}</button>`).join("");
+      $("#frReq").hidden = !(q && !fids.length); if (q) $("#frReqB").textContent = `➕ שליחת בקשה ל-@${q}`;
+      bind();
+    };
+    const sendReq = async () => {
+      const u = $("#frQ").value.trim().replace(/^@/, "").toLowerCase(); if (!u) return toast("כתוב/י קודם את שם המשתמש של החבר/ה");
+      try {
+        const p = await api.findUser(u);
+        if (!p) return toast("לא מצאנו משתמש בשם הזה");
+        if (p.id === meId()) return toast("זה את/ה 🙂");
+        if (isFr(p.id)) return toast("כבר חברים או שיש בקשה פתוחה");
+        await api.requestFriend(p.id); people.set(p.id, p);
+        toast(`📨 נשלחה בקשה ל${p.full_name}`); api.track("friend_request"); $("#frQ").value = ""; g = await graph(); paint();
+      } catch (err) { toast(err.message); }
+    };
+    const bind = () => {
+      const tabs = [...view.querySelectorAll("#frTabs [role=tab]")];
+      tabs.forEach((b, i) => { b.onclick = () => { frTab = i; paint(); $("#frT" + i)?.focus(); }; b.onkeydown = (e) => { const to = { ArrowLeft: (i + 1) % 3, ArrowRight: (i + 2) % 3, Home: 0, End: 2 }[e.key]; if (to === undefined) return; e.preventDefault(); frTab = to; paint(); $("#frT" + to)?.focus(); }; });
+      $("#frPlus") && ($("#frPlus").onclick = () => { frTab = 2; paint(); $("#frT2")?.focus(); });
+      view.querySelectorAll("[data-fc]").forEach((b) => (b.onclick = () => {
+        const id = b.dataset.fc;
+        openSheet({ title: nameOf(id), handleFirst: true, cls: "fr-sheet", html: `<p class="small muted" style="text-align:center;margin:0">${[`<span dir="ltr">@${esc(unameOf(id))}</span>`, shareSub(id)].filter(Boolean).join(" · ")}</p>
+          <a class="btn" href="#dm-${esc(unameOf(id))}">💬 הודעה</a><button type="button" class="btn ghost" id="frShareC">🎓 אותה כיתה – שיתוף סיכומים</button>`,
+          onOpen: (el, close) => { el.querySelector("#frShareC").onclick = () => { close(false); shareModal(id, g); }; } });
+      }));
+      view.querySelectorAll("[data-sug]").forEach((b) => (b.onclick = async () => {
+        b.disabled = true; sent.add(b.dataset.sug);
+        try { await api.requestFriend(b.dataset.sug); toast(`📨 נשלחה בקשה ל${nameOf(b.dataset.sug)}`); g = await graph(); paint(); }
+        catch (e) { sent.delete(b.dataset.sug); b.disabled = false; toast(e.message); }
+      }));
+      view.querySelectorAll("[data-ok]").forEach((b) => (b.onclick = async () => {
+        try { await api.acceptFriend(+b.dataset.ok); toast(`✓ ${nameOf(b.dataset.who)} עכשיו חבר/ה שלך`); g = await graph(); paint(); shareModal(b.dataset.who, g); } catch (e) { toast(e.message); }
+      }));
+      view.querySelectorAll("[data-no]").forEach((b) => (b.onclick = async () => { try { await api.removeFriend(+b.dataset.no); g = await graph(); paint(); } catch (e) { toast(e.message); } }));
+      $("#frShare") && ($("#frShare").onclick = () => {
+        const url = `${location.origin}${location.pathname}?app=1&ref=${encodeURIComponent(api.profile()?.username || "")}`;
+        const text = "היי! אני משתמש/ת ב-Clearly: סיכומים אוטומטיים מכל מה שבמודל, מבחנים ויומן שיעורים. הצטרפו דרך הקישור ונהיה חברים (כרגע בהרשמה מוקדמת):";
+        if (navigator.share) navigator.share({ title: "Clearly", text, url }).catch(() => {});
+        else navigator.clipboard?.writeText(`${text}\n${url}`).then(() => toast("הקישור הועתק. אפשר להדביק בוואטסאפ"), () => toast(url));
+        api.track("invite_share");
+      });
+    };
+    view.innerHTML = `<div class="page fr2" style="max-width:760px"><h1 style="font-size:30px">👥 חברים</h1>
+      <form class="fr-search" id="frForm" role="search"><span aria-hidden="true">🔍</span><input type="search" id="frQ" dir="rtl" placeholder="חיפוש חבר או שם משתמש…" aria-label="חיפוש חבר או שם משתמש" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search"></form>
+      <div class="fr-req" id="frReq" hidden><button class="btn small-btn" type="button" id="frReqB"></button><span class="small muted">החבר/ה צריך/ה לאשר.</span></div>
+      <div class="fr-tabs" id="frTabs" role="tablist" aria-label="חברים"></div>
+      <div id="frBody" role="tabpanel" class="fr-body"></div></div>`;
+    $("#frQ").oninput = () => { if (frTab !== 0 && $("#frQ").value) frTab = 0; paint(); $("#frQ").focus(); };
+    $("#frForm").onsubmit = (e) => { e.preventDefault(); sendReq(); };
+    $("#frReqB").onclick = sendReq;
+    paint();
+    if (notes.some((x) => !x.read)) { await ctx.markSocialRead?.(); document.querySelectorAll(".prof-n").forEach((n) => { n.hidden = true; n.textContent = ""; }); }
   }
   // מה שפרסמתי / אהבתי / שמורים (דף נפרד, מההגדרות)
   async function bindMyContent(tab = "posts") {

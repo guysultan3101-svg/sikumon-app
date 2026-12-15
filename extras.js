@@ -69,9 +69,10 @@ export function initExtras(ctx) {
     const items = await upcoming();
     const courses = p.courses || [];
     const examRows = p.exams || [];
-    const row = (e) => `<div class="tt-row ex-row">
+    // data-i: איזה פריט מקורי זה – בשמירה שומרים את כל השדות שלו (label "בוחן"/"הגשה" ו-note מהאפליקציה, 15.12.2026)
+    const row = (e, i) => `<div class="tt-row ex-row" ${Number.isInteger(i) ? `data-i="${i}"` : ""}>${e.label ? `<span class="chip">${esc(e.label)}</span>` : ""}
       <select class="ex-course" aria-label="קורס">${courses.map((c) => `<option ${c === e.course ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
-      <select class="ex-moed" aria-label="מועד">${["א", "ב", "מיוחד"].map((m) => `<option ${m === e.moed ? "selected" : ""}>${m}</option>`).join("")}</select>
+      <select class="ex-moed" aria-label="מועד">${(e.moed ? [] : [""]).concat(["א", "ב", "מיוחד"]).map((m) => `<option value="${m}" ${m === (e.moed || "") ? "selected" : ""}>${m || "—"}</option>`).join("")}</select>
       <input type="date" class="ex-date" value="${e.date || ""}" aria-label="תאריך"><input type="time" class="ex-time" value="${e.time || "09:00"}" aria-label="שעה">
       <button class="link tt-del ex-del" aria-label="מחיקה">${svg("trash")}</button></div>`;
     const pe = (await Promise.all(courses.map(async (c) => [c, await pastExams(c)]))).filter(([, l]) => l.length);
@@ -93,7 +94,7 @@ export function initExtras(ctx) {
           <div class="list" style="margin-top:10px">${exams.map(line).join("") || '<p class="muted">אין מבחנים קרובים. הוסף/י את תאריכי המבחנים למטה.</p>'}</div>
           <p class="small muted" style="margin-top:8px">תזכורות ביומן: שבוע, 3 ימים ויום לפני כל מבחן.</p></section>
         <section class="soft"><h2 style="font-size:20px">תאריכי המבחנים שלי</h2><p class="small muted">מעתיקים מלוח המבחנים של האוניברסיטה (במערכת המידע לסטודנט). פעם אחת בסמסטר.</p>
-          <div class="list" id="exList" style="margin-top:8px">${examRows.map(row).join("")}</div>
+          <div class="list" id="exList" style="margin-top:8px">${examRows.map((e, i) => row(e, i)).join("")}</div>
           <div class="row" style="margin-top:10px"><button class="btn ghost" id="exAdd">${svg("plus")} מבחן</button><button class="btn" id="exSave">שמירה</button></div></section>
         ${pe.map(([c, l]) => pastExamsBlock(l, c).replace("📝 מבחנים משנים קודמות", esc(c) + ": מבחנים קודמים")).join("")}
       </div>
@@ -124,7 +125,7 @@ export function initExtras(ctx) {
     bindDel();
     $("#exAdd").onclick = () => { if (!courses.length) return toast("צריך קודם קורס"); $("#exList").insertAdjacentHTML("beforeend", row({ course: courses[0], moed: "א" })); bindDel(); };
     $("#exSave").onclick = () => {
-      const ex = [...view.querySelectorAll(".ex-row")].map((r) => ({ course: r.querySelector(".ex-course").value, moed: r.querySelector(".ex-moed").value, date: r.querySelector(".ex-date").value, time: r.querySelector(".ex-time").value })).filter((e) => e.date);
+      const ex = [...view.querySelectorAll(".ex-row")].map((r) => ({ ...(r.dataset.i ? examRows[+r.dataset.i] : {}), course: r.querySelector(".ex-course").value, moed: r.querySelector(".ex-moed").value, date: r.querySelector(".ex-date").value, time: r.querySelector(".ex-time").value })).filter((e) => e.date);
       const pr = prefs.get(); pr.exams = ex; pr.examsEdited = true; prefs.set(pr);
       toast("המבחנים נשמרו"); deadlinesScreen();
     };
@@ -154,7 +155,7 @@ export function initExtras(ctx) {
     }
     view.innerHTML = `<div class="page">
       <a href="#summaries" class="small">→ הסיכומים</a>
-      <h1 style="font-size:30px">⭐ מה יהיה במבחן</h1>
+      <h1 style="font-size:30px">⭐ מה יהיה במבחן${fold ? " · " + esc(fold) : ""}</h1>
       <p class="muted">כל מה שהמרצים אמרו שחשוב למבחן, מכל הסיכומים, במקום אחד ולפי קורס.</p>
       ${[...byCourse.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0], "he")).map(([c, list]) => `<details class="mat-group"><summary><b>${esc(c)}</b> <span class="muted">(${list.reduce((n, x) => n + x.items.length, 0)})</span></summary>
         ${list.map(({ s, items }) => `<div class="focus-s"><a class="small" href="#sum-${esc(s.id)}">${esc(s.title)}</a><ul>${items.map((h) => `<li>${h}</li>`).join("")}</ul></div>`).join("")}</details>`).join("") || '<p class="muted">עוד אין בסיכומים דברים שסומנו כחשובים למבחן. הם יופיעו כאן אחרי השיעורים הבאים.</p>'}

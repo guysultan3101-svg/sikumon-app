@@ -16,14 +16,30 @@ export function initAssistant(ctx) {
     }).sort((a, b) => b.score - a.score || (b.s.date || "").localeCompare(a.s.date || ""));
     return scored.slice(0, 3);
   }
+  // 🤖 יודע באיזה מסך את/ה ומה רואים בו (15.12.2026, כמו screenContext.ts באפליקציה).
+  // רק מה שכבר על המסך של הסטודנט – לא נאסף ולא נשמר שום דבר חדש.
+  const NAMES = [[/^home/, "הבית"], [/^calendar/, 'היומן ("השבוע שלי")'], [/^summaries/, "הסיכומים שלי"], [/^sumc-/, "דף הקורס"],
+    [/^sumsh-/, "שיתפו איתי"], [/^sum-/, "סיכום"], [/^quizzes/, "התרגול שלי"], [/^quiz-/, "מבחן"], [/^assign/, "הגשת עבודות"],
+    [/^deadlines/, "לוח מבחנים והגשות"], [/^notebooks|^course-/, "המחברות"], [/^lesson-/, "מחברת של שיעור"], [/^cards/, "כרטיסיות"],
+    [/^podcasts/, "פודקאסטים"], [/^extras/, "תוספים מהמודל"], [/^exam-focus/, "מה יהיה במבחן"], [/^profile/, "הפרופיל"],
+    [/^social-friends|^friends/, "חברים"], [/^messages|^dm-/, "הודעות"], [/^inbox/, "התראות"], [/^settings/, "הגדרות"],
+    [/^missed/, "פספסתי שיעור"], [/^record/, "הקלטה"], [/^search/, "חיפוש"]];
+  function screen(hash) {
+    const name = NAMES.find(([re]) => re.test(hash))?.[1] || "מסך באתר";
+    const course = hash.startsWith("sumc-") ? hash.slice(5) : hash.startsWith("cards-") ? hash.slice(6) : null;
+    // מה רואים: הטקסט של הדף הפתוח (בלי חלון העוזר עצמו), מקוצר
+    const seen = (document.getElementById("view")?.innerText || "").replace(/\n{3,}/g, "\n\n").trim().slice(0, 4000);
+    return { name, course, text: `המסך שאני רואה עכשיו: ${name}${course ? ` · הקורס: ${course}` : ""}.${seen ? "\nמה רואים בו:\n" + seen : ""}` };
+  }
   // על מה העוזר מסתמך, לפי המסך הפתוח
   async function context(question) {
     let hash = location.hash.slice(1); try { hash = decodeURIComponent(hash); } catch { /* */ }
     if (hash.startsWith("sum-")) {
       const s = await store.getItem(hash.slice(4));
-      if (s) return { title: s.title, text: ai.htmlToText(s.html), label: s.title };
+      if (s) return { title: s.title, course: s.course, text: `המסך שאני רואה עכשיו: הסיכום "${s.title}" (${s.course || ""}).\n\n` + ai.htmlToText(s.html), label: s.title };
     }
-    let course = null, extra = "";
+    const scr = screen(hash);
+    let course = scr.course, extra = "";
     if (hash.startsWith("lesson-")) {
       const l = await store.getLesson(hash.slice(7));
       if (l) { course = l.course; extra = l.text ? `הערות שלי מהשיעור:\n${l.text}\n\n` : ""; }
@@ -34,8 +50,8 @@ export function initAssistant(ctx) {
       course = ctx.prefs.get()?.courses?.[+hash.slice(7)] || null;
     }
     const top = await relevant(question, course);
-    const text = (extra + top.map((t) => `### ${t.s.title}\n${t.text}`).join("\n\n")).slice(0, 60000);
-    return { title: course || "כל החומר שלי", text: text || "אין עדיין סיכומים במכשיר.", label: top.length ? top.map((t) => t.s.title).join(" · ") : course || "כל החומר" };
+    const text = (scr.text + "\n\n" + extra + top.map((t) => `### ${t.s.title}\n${t.text}`).join("\n\n")).slice(0, 60000);
+    return { title: course || "כל החומר שלי", course: course || "", text, label: top.length ? `${scr.name} · ${top.map((t) => t.s.title).join(" · ")}` : `${scr.name}${course ? " · " + course : ""}` };
   }
 
   function panel() {
@@ -94,7 +110,9 @@ export function initAssistant(ctx) {
 
   // נקרא אחרי כל מעבר מסך: מציג את הכפתור רק באזורים הרלוונטיים
   function mount(tab) {
-    const show = AREAS.includes(tab);
+    // 15.12.2026: בדיוק באותם מסכים כמו באפליקציה (showAssistant ב-TabBar.tsx): סיכומים, סיכום, תרגול, מבחן, לוח מבחנים, מחברות
+    let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch { /* */ }
+    const show = AREAS.includes(tab) && /^(summar|sum-|sumc-|sumsh-|quizzes|quiz-|deadlines|notebooks|course-)/.test(h);
     let fab = document.getElementById("aiFab");
     if (!show) { fab?.remove(); close(); return; }
     if (!fab) {

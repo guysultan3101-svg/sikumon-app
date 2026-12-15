@@ -3,6 +3,7 @@
 
 import { takeFolder, inFolder } from "./folders.js";
 import { matchCourse } from "./uni-merge.js";
+import { openSheet, centerOnOpen } from "./sheet.js";
 
 export function initPlanner(ctx) {
   const { view, $, esc, toast, prefs, store, extras, study } = ctx;
@@ -59,6 +60,45 @@ export function initPlanner(ctx) {
   // ---------- 📅 "השבוע שלי" (סקיצה שגיא אישר 13.12.2026) ----------
   // שבוע אחד עם נקודות (עד 2, מימין: מבחן ← הגשה ← שיעור), "כל החודש" כקישור, שיעור נפתח רק בלחיצה,
   // ויום ריק = "מה הבא" + החודש פתוח לבד. בלי גלילה לצדדים.
+  // ---------- "＋ מבחן או הגשה" (15.12.2026, 1:1 כמו ExamAddSheet באפליקציה) ----------
+  // נשמר ב"תאריכי המבחנים שלי" (prefs.exams → user_items exams/mine), עם label ("בוחן"/"הגשה") ו-note אופציונליים
+  function addExam(day, done) {
+    const p = prefs.get();
+    const courses = [...new Set([...(p.courses || []), ...(p.timetable || []).map((x) => x.course)].filter(Boolean))];
+    const TYPES = [["מבחן", "🎯", ""], ["בוחן", "📝", "בוחן"], ["הגשה", "📤", "הגשה"]];
+    const toText = (iso) => iso.slice(0, 10).split("-").reverse().join("/");
+    const parse = (s) => { const m = s.trim().match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})$/); if (!m) return null; const y = m[3].length === 2 ? "20" + m[3] : m[3]; const iso = `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; const d = new Date(`${iso}T00:00`); return Number.isNaN(d.getTime()) || d.getDate() !== +m[1] ? null : iso; };
+    let type = 0;
+    openSheet({ title: "＋ מבחן או הגשה", handleFirst: true, cls: "ex-sheet", html: `
+      <div class="set-chips ex-types" role="radiogroup" aria-label="סוג">${TYPES.map(([k, ic], i) => `<button type="button" role="radio" class="set-chip" aria-checked="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-t="${i}">${ic} ${k}</button>`).join("")}</div>
+      <label class="exf">קורס<select id="exC">${courses.length ? courses.map((c) => `<option>${esc(c)}</option>`).join("") : '<option value="">עוד אין קורסים</option>'}</select></label>
+      <div class="ex-two"><label class="exf"><span id="exDL">תאריך</span><input id="exD" inputmode="numeric" autocomplete="off" placeholder="15/02/2027" value="${toText(day)}" aria-describedby="exErr"></label>
+        <label class="exf">שעה<input id="exT" inputmode="numeric" autocomplete="off" placeholder="09:00" value="09:00" aria-describedby="exErr"></label></div>
+      <label class="exf">הערה (לא חובה)<input id="exN" maxlength="200" autocomplete="off" placeholder="למשל: המרצה אמר פרקים 1–4"></label>
+      <p class="ex-err" id="exErr" role="alert"></p>
+      <button type="button" class="btn ex-save" id="exSave2">שמירה ביומן</button>
+      <p class="small muted" style="text-align:center;margin:0">יופיע ביומן, בלוח המבחנים ובבית.</p>`,
+      onOpen: (b, close) => {
+        const dn = () => { const iso = parse(b.querySelector("#exD").value); b.querySelector("#exDL").textContent = iso ? `תאריך · יום ${DAYS[new Date(iso + "T00:00").getDay()]}` : "תאריך"; };
+        dn(); b.querySelector("#exD").oninput = dn;
+        b.querySelector(".ex-types").onclick = (e) => { const x = e.target.closest("[role=radio]"); if (!x) return; type = +x.dataset.t; b.querySelectorAll(".ex-types [role=radio]").forEach((r) => { r.setAttribute("aria-checked", String(r === x)); r.tabIndex = r === x ? 0 : -1; }); };
+        b.querySelector("#exSave2").onclick = () => {
+          const err = (t) => { b.querySelector("#exErr").textContent = t; };
+          const course = b.querySelector("#exC").value, iso = parse(b.querySelector("#exD").value), t = b.querySelector("#exT").value.trim(), note = b.querySelector("#exN").value.trim();
+          if (!course) return err("צריך לבחור קורס");
+          if (!iso) return err("תאריך לא תקין (למשל 15/02/2027)");
+          if (!/^\d{1,2}:\d{2}$/.test(t) || +t.split(":")[0] > 23 || +t.split(":")[1] > 59) return err("שעה לא תקינה (למשל 09:00)");
+          const label = TYPES[type][2];
+          const q = prefs.get();
+          q.exams = [...(q.exams || []), { course, moed: "", date: iso, time: t.padStart(5, "0"), ...(label ? { label } : {}), ...(note ? { note: note.slice(0, 200) } : {}) }];
+          q.examsEdited = true; prefs.set(q);
+          close(false);
+          toast(`✓ נשמר ביומן: ${label || "מבחן"} · ${course}`);
+          done?.(iso);
+        };
+      } });
+  }
+
   async function calendar(ym = null) {
     const p = prefs.get(); const sem = semester();
     const dl = (await store.getItem("deadlines"))?.events || [];
@@ -69,7 +109,7 @@ export function initPlanner(ctx) {
     const DN = ["א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ש'"];
     const lessonsOn = (d) => { const k = key(d); if (k < sem.start || k > sem.end || holiday(d)?.off) return []; return (p.timetable || []).filter((x) => +x.day === d.getDay()).sort((a, b) => a.start.localeCompare(b.start)); };
     const assignsOn = (d) => dl.filter((x) => x.due && key(new Date(x.due)) === key(d));
-    const examsOn = (d) => (p.exams || []).filter((e) => e.date === key(d));
+    const examsOn = (d) => (prefs.get().exams || []).filter((e) => e.date === key(d));   // טרי: אחרי "＋ מבחן או הגשה" רואים מיד
     const dotsFor = (d) => [...examsOn(d).map(() => "var(--EXM)"), ...assignsOn(d).map(() => "var(--SUB)"), ...lessonsOn(d).map(() => "var(--LES)")].slice(0, 2);
     const dts = (cs) => `<span class="dts">${cs.map((c) => `<i style="background:${c}"></i>`).join("")}</span>`;
     const weekStart = (d) => { const x = new Date(d); x.setDate(x.getDate() - x.getDay()); return x; };
@@ -92,6 +132,7 @@ export function initPlanner(ctx) {
       const monthOpen = monthState === null ? empty : monthState;
       const label = sel.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" });
       let h = `<div class="wk-head"><div class="t"><small>${label}${hol ? ` · ${hol.name}` : ""}</small><h1>השבוע שלי</h1></div><button class="mlink" type="button" id="mT" aria-expanded="${monthOpen}">${monthOpen ? "סגירת החודש ▴" : "📅 כל החודש"}</button></div>
+      <button type="button" class="ex-add-btn" id="exAddBtn" aria-haspopup="dialog">＋ מבחן או הגשה</button>
       <div class="legend"><span><i class="ev lesson"></i>שיעורים</span><span><i class="ev deadline"></i>הגשות</span><span><i class="ev exam"></i>מבחנים</span></div>
       <div class="days" role="group" aria-label="ימי השבוע">${wk.map((d) => `<button type="button" class="day${key(d) === key(sel) ? " on" : ""}${key(d) === key(today) ? " today" : ""}" data-k="${key(d)}" aria-pressed="${key(d) === key(sel)}" aria-label="${d.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })}"><small>${DN[d.getDay()]}</small><b>${d.getDate()}</b>${dts(dotsFor(d))}</button>`).join("")}</div>`;
       if (empty) {
@@ -99,7 +140,7 @@ export function initPlanner(ctx) {
         for (let i = 1; i < 60; i++) { const d = new Date(sel); d.setDate(sel.getDate() + i); const l = lessonsOn(d)[0]; if (l) { const z = mats[courseKey(l)]?.zoom; nx.push({ d, html: `🟢 <span><b>השיעור הבא:</b> ${esc(l.course)}<small>${DN[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1} · ${esc(l.start)}${z ? " · 🎥 זום" : ""}</small></span>` }); break; } }
         const a = dl.filter((x) => !x.done && new Date(x.due) > now).sort((x, y) => String(x.due).localeCompare(String(y.due)))[0];
         if (a) { const d = new Date(a.due); const d0 = new Date(d); d0.setHours(0, 0, 0, 0); nx.push({ d: d0, html: `🟠 <span><b>ההגשה הבאה:</b> ${esc(a.name)} · ${esc(a.course || "")}<small>${DN[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1} עד ${hm(d)}</small></span>` }); }
-        const e = (p.exams || []).filter((x) => x.date >= key(today)).sort((x, y) => x.date.localeCompare(y.date))[0];
+        const e = (prefs.get().exams || []).filter((x) => x.date >= key(today)).sort((x, y) => x.date.localeCompare(y.date))[0];
         if (e) { const [yy, mm, dd] = e.date.split("-").map(Number); const d = new Date(yy, mm - 1, dd); const days = Math.round((d - today) / DAY); nx.push({ d, html: `🔴 <span><b>המבחן הבא:</b> ${esc(e.course)}<small>${dd}.${mm}${e.time ? ` · ${esc(e.time)}` : ""} · ${days === 0 ? "היום" : days === 1 ? "מחר" : `בעוד ${days} ימים`}</small></span>` }); }
         h += `<div class="card restday">🌿 ${hol?.off ? `חג – אין לימודים: ${hol.name}` : `${isToday ? "היום" : "ביום הזה"} אין שיעורים, הגשות או מבחנים`}</div>${nx.length ? `<h2 class="wk-sub">מה הבא</h2><div class="next">${nx.map((x) => `<button type="button" class="item" data-nx="${key(x.d)}">${x.html}<span class="go">›</span></button>`).join("")}</div>` : ""}`;
       }
@@ -112,7 +153,7 @@ export function initPlanner(ctx) {
           <p class="small muted" style="margin:8px 0 0">לוחצים על יום כדי לראות מה יש בו</p></div>`;
       }
       const ex = examsOn(sel), as = assignsOn(sel);
-      if (ex.length || as.length) h += `<div class="flags">${ex.map((e) => `<a class="flag exm" href="#deadlines">📝 <span><b>מבחן${e.time ? ` ב-${esc(e.time)}` : ""}:</b> ${esc(e.course)}${e.label ? ` · ${esc(e.label)}` : ""}</span><span class="go">ללוח המבחנים ›</span></a>`).join("")}${as.map((a) => `<a class="flag sub" href="#assignments">📌 <span><b>הגשה עד ${hm(new Date(a.due))}:</b> ${esc(a.name)}${a.course ? ` · ${esc(a.course)}` : ""}${a.done ? " ✓" : ""}</span><span class="go">לעבודות ›</span></a>`).join("")}</div>`;
+      if (ex.length || as.length) h += `<div class="flags">${ex.map((e) => `<a class="flag exm" href="#deadlines">📝 <span><b>${esc(e.label || "מבחן")}${e.time ? ` ב-${esc(e.time)}` : ""}:</b> ${esc(e.course)}${e.note ? ` · ${esc(e.note)}` : ""}</span><span class="go">ללוח המבחנים ›</span></a>`).join("")}${as.map((a) => `<a class="flag sub" href="#assignments">📌 <span><b>הגשה עד ${hm(new Date(a.due))}:</b> ${esc(a.name)}${a.course ? ` · ${esc(a.course)}` : ""}${a.done ? " ✓" : ""}</span><span class="go">לעבודות ›</span></a>`).join("")}</div>`;
       const ls = lessonsOn(sel);
       if (ls.length) {
         h += `<h2 class="wk-sub">${isToday ? "היום" : esc(label)}${hol && !hol.off ? ` · ${hol.name}` : ""}</h2>`;
@@ -135,11 +176,13 @@ export function initPlanner(ctx) {
         h += `</div>`;
       } else if (!empty) h += `<div class="card empty">${hol?.off ? `חג – אין לימודים: ${hol.name}` : "אין שיעורים ביום הזה"}</div>`;
       body.innerHTML = h;
+      $("#exAddBtn").onclick = () => addExam(key(sel), (d) => { const [y, m, dd] = d.split("-").map(Number); sel = new Date(y, m - 1, dd); openLesson = null; monthState = null; render(); });
       $("#mT").onclick = () => { monthState = !monthOpen; monthView = new Date(sel.getFullYear(), sel.getMonth(), 1); render(); };
       body.querySelectorAll("[data-k],[data-nx]").forEach((b) => (b.onclick = () => { const k = b.dataset.k || b.dataset.nx; const [y, m, d] = k.split("-").map(Number); sel = new Date(y, m - 1, d); openLesson = null; monthState = b.closest(".mg") ? true : null; monthView = new Date(y, m - 1, 1); render(); }));
       $("#mPrev")?.addEventListener("click", () => { monthView = new Date(monthView.getFullYear(), monthView.getMonth() - 1, 1); render(); });
       $("#mNext")?.addEventListener("click", () => { monthView = new Date(monthView.getFullYear(), monthView.getMonth() + 1, 1); render(); });
-      body.querySelectorAll("[data-l]").forEach((c) => { const t = () => { openLesson = openLesson === c.dataset.l ? null : c.dataset.l; render(); }; c.onclick = (e) => { if (e.target.closest("a,.nb-open")) return; t(); }; c.onkeydown = (e) => { if (e.target !== c) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t(); } }; });
+      // שיעור שנפתח זז לאמצע המסך (15.12.2026, כמו באפליקציה)
+      body.querySelectorAll("[data-l]").forEach((c) => { const t = () => { const was = openLesson === c.dataset.l; openLesson = was ? null : c.dataset.l; render(); const el = body.querySelector(`[data-l="${c.dataset.l}"]`); if (!was) centerOnOpen(el); el?.focus(); }; c.onclick = (e) => { if (e.target.closest("a,.nb-open")) return; t(); }; c.onkeydown = (e) => { if (e.target !== c) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t(); } }; });
       body.querySelectorAll(".nb-open").forEach((btn) => (btn.onclick = async (ev) => { ev.preventDefault(); ev.stopPropagation(); const l = await ctx.lessonForToday(btn.dataset.course, btn.dataset.date); location.hash = "lesson-" + l.id; }));
     };
     render();
@@ -205,7 +248,7 @@ export function initPlanner(ctx) {
     $("#matSearch").onclick = () => { try { sessionStorage.setItem("clearly-search-course", matchCourse(course, Object.keys(all)) || course); } catch { /* בלי סינון */ } };
   }
 
-  // ---------- 🧩 תוספים לשיעורים: דפי עבודה, תרגילים, פתרונות, סילבוס ודפי נוסחאות – לפי קורס ----------
+  // ---------- 🧩 תוספים מהמודל: דפי עבודה, תרגילים, פתרונות, סילבוס ודפי נוסחאות – לפי קורס ----------
   async function lessonExtras() {
     const map = (await store.getItem("course-materials"))?.map || {};
     const formulas = (await store.listItems()).filter((x) => x.type === "summary" && x.kind === "formulas" && !x.from);
@@ -225,7 +268,7 @@ export function initPlanner(ctx) {
       </details>`;
     }).filter(Boolean);
     view.innerHTML = `<div class="page" style="max-width:820px">
-      <h1 style="font-size:30px">🧩 תוספים לשיעורים</h1>
+      <h1 style="font-size:30px">🧩 תוספים מהמודל${fold ? " · " + esc(fold) : ""}</h1>
       <p class="muted" style="margin-top:-6px">דפי עבודה, תרגילים, פתרונות, סילבוס, ודפי נוסחאות- והכל מהמודל.</p>
       ${blocks.length ? blocks.join("") : '<section class="soft"><p class="muted" style="margin:0">החומרים יגיעו לכאן מהמודל בבדיקה הבאה של המחבר בכרום (צריך לחבר את המודל פעם אחת).</p></section>'}
       <p class="small muted">הקבצים נפתחים במודל. הסיכומים של השיעורים נמצאים ב<a href="#summaries">סיכומים</a>.</p>

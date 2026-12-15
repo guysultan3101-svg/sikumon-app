@@ -2,7 +2,7 @@
 // הכתובת והמפתח הציבורי (publishable) אינם סודות – ההרשאות נאכפות בשרת (RLS): כל משתמש רואה רק את מה שמותר לו.
 
 import { makeDemo } from "./demo.js";
-const SDK = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
+const SDK = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm";   // 14.12.2026: 2.105+ בשביל passkeys
 export const URL_ = "https://islplhnlvaukixaglxof.supabase.co";
 export const ANON = "sb_publishable_1fDG1GIaFERhcFPiRyx46g_38BIv8HZ";
 
@@ -18,7 +18,7 @@ export async function init() {
   { const q = new URLSearchParams((location.hash || "").replace(/^#/, "") + "&" + location.search.replace(/^\?/, ""));
     if (q.get("error_code") || q.get("error_description") || q.get("error")) { authErr = { code: q.get("error_code") || q.get("error") || "", desc: q.get("error_description") || "" }; try { history.replaceState(null, "", location.pathname + "?app=1"); } catch { /* */ } } }
   const { createClient } = await import(SDK);
-  sb = createClient(URL_, ANON, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "sikumon-auth" } });
+  sb = createClient(URL_, ANON, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "sikumon-auth", experimental: { passkey: true } } });
   session = (await sb.auth.getSession()).data.session;
   sb.auth.onAuthStateChange((e, s) => {
     session = s; if (!s) me = null; if (e === "PASSWORD_RECOVERY") recovering = true;
@@ -97,7 +97,7 @@ export async function checkPassword(password, confirm) {
 // מייל של מוסד הלימודים: נגמר ב-ac.il, או דומיין מוכר של מוסד שמשתמש בדומיין אחר (כמו בשרת: public.uni_email_ok)
 export const UNI_EXTRA_DOMAINS = ["ruppin365.net"];   // המרכז האקדמי רופין (9.12.2026)
 export const uniEmailOk = (e) => /^[^@\s]+@[^@\s]+\.ac\.il$/i.test(e) || (/^[^@\s]+@[^@\s]+$/.test(e) && UNI_EXTRA_DOMAINS.includes(e.split("@")[1].toLowerCase()));
-export const TERMS_VERSION = "2026-12-13";   // 13.12: ספקים במדיניות, אימות מילואים, דף ביטולים והחזרים
+export const TERMS_VERSION = "2026-12-15";   // 15.12: צילומי לוח ומחברת נשלחים ל-Gemini (13.12: ספקים, מילואים, ביטולים)
 // שנת הלימודים (בשביל "אנשים שאולי תכירו": קודם מי שבאותו קורס, מוסד ושנה). נשמרת בפרופיל כמספר 1-6
 export const STUDY_YEARS = ["שנה א'", "שנה ב'", "שנה ג'", "שנה ד'", "שנה ה' ומעלה", "תואר שני ומעלה"];
 export async function signUp({ email, password, username, full_name, uni, degree, birthday, uni_email, links = {} }) {
@@ -120,6 +120,49 @@ export async function signIn(email, password) {
   if (r.error) throw new Error(heb(r.error));
   session = r.data.session;
   return loadMe();
+}
+// 🔑 כניסה מהירה במחשב (גיא 14.12.2026, כמו Face ID באפליקציה): Windows Hello / Touch ID / מפתח גישה (passkey של Supabase Auth).
+// הסיסמה לא נשמרת אף פעם. במכשיר נשמר רק סימן "יש כאן מפתח" (נשאר גם אחרי יציאה), והמפתח עצמו אצל מערכת ההפעלה.
+const PK_FLAG = "clearly-passkey";
+export function passkeyLabel() {
+  const ua = navigator.userAgent || "", pf = navigator.userAgentData?.platform || navigator.platform || "";
+  if (/win/i.test(pf) || /Windows/.test(ua)) return "Windows Hello";
+  if ((/mac/i.test(pf) || /Macintosh/.test(ua)) && !/iPhone|iPad/.test(ua) && !(navigator.maxTouchPoints > 1)) return "Touch ID";
+  return "מפתח גישה";
+}
+export async function passkeyAvailable() {
+  try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; }
+}
+// יש מפתח בדפדפן הזה. עם uid – רק אם הוא של המשתמש הזה (מחשב משותף: למשתמש אחר המתג כבוי)
+export const passkeyHere = (uid) => { try { const v = localStorage.getItem(PK_FLAG); if (!v) return false; if (!uid) return true; let u = ""; try { u = JSON.parse(v).u || ""; } catch { /* סימן ישן */ } return !u || u === uid; } catch { return false; } };
+const pkErr = (e) => { const t = `${e?.code || ""} ${e?.error_code || ""} ${e?.name || ""} ${e?.message || ""}`;
+  return /disabled/.test(t) ? "הכניסה המהירה עוד לא פתוחה. נסה/י שוב בקרוב"
+    : /NotAllowed|cancel|abort/i.test(t) ? "הכניסה בוטלה"
+    : /credential_not_found|not found/i.test(t) ? "לא נמצא מפתח כניסה למחשב הזה. נכנסים עם סיסמה, ואפשר להפעיל שוב"
+    : /webauthn|passkey|challenge/i.test(t) ? "הכניסה המהירה לא הצליחה. נסה/י שוב או היכנס/י עם סיסמה" : heb(e); };
+export async function registerPasskey() {
+  const r = await sb.auth.registerPasskey();
+  if (r.error && !/credential_exists/.test(r.error.code || r.error.message || "")) throw new Error(pkErr(r.error));
+  // שומרים איזה מפתח שייך למחשב הזה, כדי שכיבוי כאן ימחק רק אותו (ולא את המפתחות במחשבים אחרים)
+  try { localStorage.setItem(PK_FLAG, JSON.stringify({ u: session?.user?.id || me?.id || "", id: r.data?.id || localStorage.getItem(PK_FLAG + "-id") || "" })); if (r.data?.id) localStorage.setItem(PK_FLAG + "-id", r.data.id); } catch { /* מצב פרטי */ }
+}
+export async function signInWithPasskey() {
+  const r = await sb.auth.signInWithPasskey();
+  if (r.error) {
+    if (/credential_not_found/.test(r.error.code || r.error.message || "")) { try { localStorage.removeItem(PK_FLAG); } catch { /* */ } }
+    throw new Error(pkErr(r.error));
+  }
+  session = r.data.session;
+  return loadMe();
+}
+// כיבוי: מוחקים את המפתחות מהשרת (ואת הסימן במכשיר). את המפתח במערכת ההפעלה המשתמש מוחק בעצמו אם רוצה
+export async function removePasskeys() {
+  let mine = ""; try { mine = JSON.parse(localStorage.getItem(PK_FLAG) || "{}").id || localStorage.getItem(PK_FLAG + "-id") || ""; } catch { /* */ }
+  const { data, error } = await sb.auth.passkey.list();
+  if (error) throw new Error(pkErr(error));
+  // רק המפתח של המחשב הזה. לא ידוע איזה – לא מוחקים מהשרת כלום (כדי לא לפגוע במחשבים אחרים), רק מכבים כאן
+  for (const p of (data || []).filter((x) => mine && x.id === mine)) { const d = await sb.auth.passkey.delete({ passkeyId: p.id }); if (d.error) throw new Error(pkErr(d.error)); }
+  try { localStorage.removeItem(PK_FLAG); localStorage.removeItem(PK_FLAG + "-id"); } catch { /* */ }
 }
 export async function signOut() {
   await sb.auth.signOut(); session = null; me = null;
@@ -575,6 +618,37 @@ export async function askStream(payload, signal) {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}`, apikey: ANON },
     body: JSON.stringify(payload),
   });
+}
+// 📸 צילום לוח / מחברת (15.12.2026): ask עם kind "board" / "notebook" – לא נספר ב-5 השאלות היומיות
+export async function askVision(payload) {
+  await ensureAiConsent();
+  let res;
+  try { res = await fetch(`${URL_}/functions/v1/ask`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}`, apikey: ANON }, body: JSON.stringify(payload) }); }
+  catch { throw Object.assign(new Error("אין חיבור לאינטרנט. נסה/י שוב כשיש קליטה."), { code: "net" }); }
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (j.error === "ai_consent_required") throw Object.assign(new Error("כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה ל-Google (Gemini)"), { code: "ai_consent_required" });
+    if (j.error === "vision_limit") throw Object.assign(new Error(`הגעת ל-${j.limit || 20} צילומים היום. אפשר לצלם שוב מחר`), { code: "limit" });
+    if (j.error === "limit" && j.limit === 0) throw Object.assign(new Error(NOT_CONNECTED), { code: "limit" });
+    if (j.error === "global_cap") throw Object.assign(new Error("ה-AI עמוס כרגע. נסה/י שוב בעוד כמה שעות"), { code: "server" });
+    throw Object.assign(new Error("ה-AI לא זמין כרגע. נסה/י שוב בעוד כמה דקות."), { code: "server" });
+  }
+  return j;
+}
+// התוספות של שיעור (צילומי לוח + סיכום המחברת): תת-תיקייה פרטית ב-notebooks – כמו באפליקציה (lessonExtras.ts)
+const LX = "lesson-extras";
+export async function extrasGet(file) {
+  const { data, error } = await sb.storage.from(NB).download(`${user().id}/${LX}/${file}`);
+  if (error || !data) {
+    const st = String(error?.statusCode ?? error?.status ?? "");
+    if (!error || st === "400" || st === "404" || /not.?found/i.test(error.message || "")) return null;   // עוד לא נשמר כלום – המצב הרגיל
+    throw error;
+  }
+  try { const j = JSON.parse(await data.text()); return j && Array.isArray(j.photos) ? j : null; } catch { return null; }
+}
+export async function extrasPut(file, x) {
+  const { error } = await sb.storage.from(NB).upload(`${user().id}/${LX}/${file}`, new Blob([JSON.stringify(x)], { type: "application/json" }), { upsert: true, contentType: "application/json", cacheControl: "0" });
+  if (error) throw error;
 }
 export async function quotaToday() {
   const { data } = await sb.rpc("my_quota");

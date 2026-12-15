@@ -147,7 +147,9 @@ export function initAssignments(ctx) {
 
   async function page() {
     const list = await all();
-    const open = list.filter(isOpen), rest = list.filter((a) => !isOpen(a));
+    const open = list.filter(isOpen);
+    // "הוגשו / עבר המועד": התאריך האחרון ראשון, בלי תאריך בסוף (15.12.2026, כמו באפליקציה)
+    const rest = list.filter((a) => !isOpen(a)).sort((x, y) => (y.due ? new Date(y.due).getTime() : 0) - (x.due ? new Date(x.due).getTime() : 0));
     const byCourse = new Map();
     for (const a of open) { if (!byCourse.has(a.course)) byCourse.set(a.course, []); byCourse.get(a.course).push(a); }
     view.innerHTML = `<div class="page" style="max-width:860px">

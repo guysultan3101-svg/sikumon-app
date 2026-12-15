@@ -9,6 +9,9 @@ import { InkEditor, COLORS, MARKER_COLORS, pdfToPages, makeThumb, fileToText } f
 import { initStudy } from "./study.js";
 import { initExtras } from "./extras.js";
 import { initPractice } from "./practice.js";
+import { openSheet } from "./sheet.js";
+import { initBoard } from "./board.js";
+import { mdToHtml } from "./md.js";
 import { initPlanner } from "./planner.js";
 import { fillFromUni } from "./uni-merge.js";
 import { INSTITUTIONS, ALIASES } from "./institutions.js";
@@ -71,14 +74,18 @@ const icon = {
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   upload: '<path d="M12 16V5M7 10l5-5 5 5"/><path d="M5 20h14"/>',
+  // הודעות בכותרת של הבית (15.12.2026, כמו באפליקציה)
+  send: '<path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
 };
 const svg = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon[name]}</svg>`;
 
-// 5 לשוניות (25.11.2026): בית · יומן · הקלטה (באמצע) · סיכומים · תרגול
+// 5 לשוניות (25.11.2026): בית · יומן · תפריט (באמצע) · סיכומים · תרגול
+// 15.12.2026 (כמו באפליקציה): הכפתור האמצעי הוא "תפריט" – לחיצה פותחת תפריט, לחיצה ארוכה = הקלטה מיד.
+// בזמן הקלטה הוא חוזר להיות מיקרופון "הקלטה" (לחיצה אחת חזרה להקלטה).
 const TABS = [
   { hash: "home", label: "בית", icon: "home" },
   { hash: "calendar", label: "יומן", icon: "cal" },
-  { hash: "record", label: "הקלטה", icon: "mic", cls: "rec-tab" },
+  { hash: "record", label: "תפריט", icon: "plus", cls: "rec-tab" },
   { hash: "summaries", label: "סיכומים", icon: "book" },
   { hash: "quizzes", label: "תרגול", icon: "check" },
 ];
@@ -93,12 +100,80 @@ function renderTabs(active) {
   $("#tabs").innerHTML = TABS.map((t) =>
     `<a href="#${t.hash}" class="${t.cls || ""}" ${active === t.hash ? 'aria-current="page"' : ""}>${t.cls === "rec-tab" ? `<span class="rec-dot">${svg(t.icon)}</span>` : svg(t.icon)}<span>${t.label}</span></a>`).join("");
   placeTabLens();
-  // 💬 הודעות – כפתור קטן קבוע בכל מסך
-  let fab = document.getElementById("dmFab");
-  if (active === null) { fab?.remove(); return; }
-  if (!fab) { document.body.insertAdjacentHTML("beforeend", `<a class="dm-fab" id="dmFab" href="#messages" aria-label="הודעות מחברים">${svg("chat")}<span class="dm-n" hidden aria-label="הודעות שלא נקראו"></span></a>`); fab = document.getElementById("dmFab"); }
-  fab.hidden = /^#(messages|dm-|groups|g-)/.test(location.hash);
+  wireMenuTab();
 }
+
+// העיגול בכותרת של הבית: התמונה מהפרופיל (אם יש), אחרת האות הראשונה של השם (15.12.2026, כמו באפליקציה)
+const AV_URL = /^https:\/\/islplhnlvaukixaglxof\.supabase\.co\/storage\/v1\/object\/public\/avatars\//;
+function meAvatar(p) {
+  const u = api.profile()?.avatar_url;
+  if (u && AV_URL.test(u)) return `<img src="${esc(u)}" alt="">`;
+  return `<span aria-hidden="true">${esc((String(p.name || api.profile()?.full_name || "").trim() || "?").slice(0, 1))}</span>`;
+}
+
+// ---------- "תפריט" – הכפתור האמצעי (כמו PlusMenu באפליקציה) ----------
+// 💬 הודעות עברו לכותרת של הבית (15.12.2026, כמו באפליקציה ובאינסטגרם) – אין יותר כפתור צף
+const MENU_ITEMS = [
+  ["צילום הלוח", "camera", "#board"],   // 15.12.2026: לא דף – פותח את המצלמה (board.js)
+  ["העלאת קובץ לסיכום", "upload", "#upload"],
+  ["חברים", "users", "#social-friends"],
+  ["תוספים מהמודל", "book", "#extras"],
+];
+function wireMenuTab() {
+  const a = document.querySelector("#tabs a.rec-tab"); if (!a) return;
+  let rec = false; try { rec = !!recorder?.running; } catch { /* עוד לא נטען */ }
+  a.querySelector(".rec-dot").innerHTML = svg(rec ? "mic" : "plus");
+  a.lastElementChild.textContent = rec ? "הקלטה" : "תפריט";
+  if (rec) { ["role", "aria-haspopup", "aria-expanded"].forEach((k) => a.removeAttribute(k)); a.onclick = a.onkeydown = a.onpointerdown = null; return; }
+  a.setAttribute("role", "button"); a.setAttribute("aria-haspopup", "dialog"); a.setAttribute("aria-expanded", "false");
+  // לחיצה ארוכה (350ms) = ישר להקלטה, כמו באפליקציה
+  let timer = null, longDone = false;
+  a.onpointerdown = () => { longDone = false; clearTimeout(timer); timer = setTimeout(() => { longDone = true; closeMenu(false); location.hash = "#record"; }, 350); };
+  a.onpointerup = a.onpointerleave = a.onpointercancel = () => clearTimeout(timer);
+  a.oncontextmenu = (e) => e.preventDefault();
+  a.onclick = (e) => { e.preventDefault(); if (longDone) { longDone = false; return; } openMenu(); };
+  a.onkeydown = (e) => { if (e.key === " ") { e.preventDefault(); openMenu(); } };
+}
+function openMenu() {
+  if (document.getElementById("plusMenu")) return;
+  const tab = document.querySelector("#tabs a.rec-tab");
+  tab?.setAttribute("aria-expanded", "true");
+  document.body.insertAdjacentHTML("beforeend", `<div class="plus-menu" id="plusMenu" role="dialog" aria-modal="true" aria-label="תפריט">
+    <div class="pm-col">
+      <a class="pm-pill pm-rec" href="#record">${svg("mic")}<span>הקלטה</span></a>
+      ${MENU_ITEMS.map(([l, ic, h]) => `<a class="pm-pill" href="${h}">${svg(ic)}<span>${l}</span></a>`).join("")}
+    </div>
+    <button type="button" class="pm-x" aria-label="סגירת התפריט">${svg("plus")}</button>
+  </div>`);
+  const m = document.getElementById("plusMenu");
+  // ה-× יושב בדיוק במקום הכפתור האמצעי (באפליקציה: הכפתור עצמו הופך ל-×)
+  const dot = tab?.querySelector(".rec-dot"), x = m.querySelector(".pm-x");
+  if (dot && dot.offsetParent) {
+    const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1, r = dot.getBoundingClientRect();
+    x.style.left = (r.left + r.width / 2) / z - 30 + "px"; x.style.top = (r.top + r.height / 2) / z - 30 + "px"; x.style.bottom = "auto";
+  }
+  m.onclick = (e) => {
+    if (e.target === m || e.target.closest(".pm-x")) { closeMenu(); return; }
+    const a = e.target.closest("a"); if (!a) return;
+    if (a.getAttribute("href") === "#board") { e.preventDefault(); closeMenu(false); board.open(); return; }
+    closeMenu(false);
+  };
+  m.onkeydown = (e) => {
+    if (e.key === "Escape") { e.preventDefault(); closeMenu(); return; }
+    if (e.key !== "Tab") return;
+    const f = [...m.querySelectorAll("a,button")], i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+  };
+  m.querySelector(".pm-pill").focus();
+}
+function closeMenu(refocus = true) {
+  const m = document.getElementById("plusMenu"); if (!m) return;
+  m.remove();
+  const tab = document.querySelector("#tabs a.rec-tab");
+  tab?.setAttribute("aria-expanded", "false");
+  if (refocus) tab?.focus();
+}
+addEventListener("hashchange", () => closeMenu(false));
 
 // Liquid Glass (29.11.2026): "עדשה" בהירה מאחורי הלשונית הנבחרת. הסרגל נבנה מחדש בכל מעבר מסך,
 // אז העדשה החדשה מתחילה במקום של הקודמת ומחליקה ללשונית החדשה. מאחורי כפתור ההקלטה אין עדשה.
@@ -186,10 +261,10 @@ function consentStep(answers) {
   view.innerHTML = `<div class="page">
     <p class="eyebrow">כמעט סיימנו</p>
     <h2 style="font-size:28px">✨ סיכומים אוטומטיים</h2>
-    <div class="ac-box"><p>כדי לסכם לך שיעורים לבד, לתמלל ולענות על שאלות, Clearly שולחת את <b>הקבצים, ההקלטות והשאלות שלך</b> ל-<b>Google (Gemini)</b> – לעיבוד בלבד.</p>
+    <div class="ac-box"><p>כדי לסכם לך שיעורים לבד, לתמלל ולענות על שאלות, Clearly שולחת את <b>הקבצים, ההקלטות, הצילומים (לוח ומחברת) והשאלות שלך</b> ל-<b>Google (Gemini)</b> – לעיבוד בלבד.</p>
     <ul>
       <li>המידע לא משמש לפרסום ולא נמכר</li>
-      <li>לא נשמר אצל Google אחרי העיבוד (לכל המאוחר 48 שעות), אצלנו רק הסיכום</li>
+      <li>לא נשמר אצל Google אחרי העיבוד (לכל המאוחר 48 שעות), אצלנו רק הסיכום (וצילום לוח שבחרת לשמור)</li>
       <li><a href="/privacy/" target="_blank" rel="noopener">מדיניות הפרטיות</a></li>
     </ul></div>
     <p class="small muted">אפשר לבטל בכל רגע בהגדרות ← AI</p>
@@ -278,7 +353,7 @@ async function home() {
   view.innerHTML = `<div class="page home-page home2">
     <div class="h-top">
       <p class="h-date-line">${now.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })}</p>
-      <div class="h-hello"><span class="h-name">שלום${p.name ? ", " + esc(String(p.name).split(" ")[0]) : ""}</span><span class="row home-tools"><a href="#inbox" class="tool bell" aria-label="הודעות">${svg("bell")}<span class="bell-n" hidden></span></a><a href="#profile" class="tool bell" aria-label="הפרופיל והחברים">${svg("user")}<span class="prof-n bell-x" hidden></span></a></span></div>
+      <div class="h-hello"><span class="h-name">שלום${p.name ? ", " + esc(String(p.name).split(" ")[0]) : ""}</span><span class="row home-tools"><a href="#messages" class="tool bell" aria-label="הודעות מחברים">${svg("send")}<span class="dm-n bell-x" hidden></span></a><a href="#inbox" class="tool bell" aria-label="התראות">${svg("bell")}<span class="bell-n" hidden></span></a><a href="#profile" class="h-me" aria-label="הפרופיל והחברים">${meAvatar(p)}<span class="prof-n bell-x" hidden></span></a></span></div>
       <h1 class="h-q">מה בא לך ללמוד היום?</h1>
     </div>
     ${rsvRow(rsv)}
@@ -495,7 +570,7 @@ async function podcastsPage() {
   const list = (await podcastsList()).filter((p) => inFolder(p.course, fold, prefs.get()?.courses));
   const by = list.reduce((m, p) => ((m[p.course] = m[p.course] || []).push(p), m), {});
   view.innerHTML = `<div class="page">
-    <h1 style="font-size:30px">🎧 פודקאסטים על השיעורים</h1>
+    <h1 style="font-size:30px">${fold ? "🎧 פודקאסטים · " + esc(fold) : "🎧 פודקאסטים על השיעורים"}</h1>
     <p class="muted">פרק קצר על כל שיעור (5–7 דקות): נועה ואיתי מסבירים אחד לשני את החומר, עם דוגמאות. מושלם לאוטובוס לאוניברסיטה.</p>
     ${Object.entries(by).sort((a, b) => byCourseOrder(a[0], b[0])).map(([c, l]) => `<section class="soft"><h2 style="font-size:20px">${esc(c)}</h2><div class="list" style="margin-top:8px">${l.map((p) => podCard(p, false)).join("")}</div></section>`).join("") || '<p class="muted">עוד אין פודקאסטים. פרק חדש נוצר לבד לכל סיכום חדש.</p>'}
     ${list.length ? `<details class="soft"><summary><b>התסריט של הפרק האחרון</b></summary><div class="pod-script">${list[list.length - 1].lines.map((ln) => `<p><b>${esc((list[list.length - 1].hosts || {})[ln.s] || ln.s)}:</b> ${esc(ln.t)}</p>`).join("")}</div></details>` : ""}
@@ -646,7 +721,7 @@ async function startRecording(course, lessonId = null, source = "mic") {
   const r = new LessonRecorder();
   bindRecorder(r);
   await r.start(course, lesson.id, { source });
-  recorder = r; // רק אחרי שהמיקרופון באמת נפתח
+  recorder = r; wireMenuTab(); // רק אחרי שהמיקרופון באמת נפתח
   // אם השיעור במערכת השעות – זוכרים מתי הוא נגמר, כדי להציע לעצור לבד
   const slot = currentSlot();
   if (slot && slot.course === course) {
@@ -695,7 +770,7 @@ async function finish(navigate = true) {
   toast("שומר…");
   const rec = await recorder.stop();
   busy = false;
-  recorder = null;
+  recorder = null; wireMenuTab();
   toast("ההקלטה נשמרה ✓ מתמללים ומסכמים אותה עכשיו, לבד");
   if (navigate) location.hash = rec.lessonId ? "lesson-" + rec.lessonId : "rec-" + rec.id;
   setTimeout(autoTranscribe, 800);
@@ -1666,10 +1741,10 @@ api.setConsentPrompt(() => new Promise((resolve) => {
   // אותו חלון כמו באפליקציה (14.12.2026): "✨ סיכומים אוטומטיים", הטקסט בכרטיס, ושני כפתורים לכל הרוחב
   document.body.insertAdjacentHTML("beforeend", `<div class="modal" id="aiConsent" role="dialog" aria-modal="true" aria-labelledby="acT"><div class="card ac-card">
     <h2 id="acT">✨ סיכומים אוטומטיים</h2>
-    <div class="ac-box"><p>כדי לסכם לך שיעורים לבד, לתמלל ולענות על שאלות, Clearly שולחת את <b>הקבצים, ההקלטות והשאלות שלך</b> ל-<b>Google (Gemini)</b> – לעיבוד בלבד.</p>
+    <div class="ac-box"><p>כדי לסכם לך שיעורים לבד, לתמלל ולענות על שאלות, Clearly שולחת את <b>הקבצים, ההקלטות, הצילומים (לוח ומחברת) והשאלות שלך</b> ל-<b>Google (Gemini)</b> – לעיבוד בלבד.</p>
     <ul>
       <li>המידע לא משמש לפרסום ולא נמכר</li>
-      <li>לא נשמר אצל Google אחרי העיבוד (לכל המאוחר 48 שעות), אצלנו רק הסיכום</li>
+      <li>לא נשמר אצל Google אחרי העיבוד (לכל המאוחר 48 שעות), אצלנו רק הסיכום (וצילום לוח שבחרת לשמור)</li>
       <li><a href="#legal-privacy">מדיניות הפרטיות</a></li>
     </ul></div>
     <p class="small muted">אפשר לבטל בכל רגע בהגדרות ← AI</p>
@@ -1778,7 +1853,7 @@ function termsNotice() {
   let seen = ""; try { seen = localStorage.getItem("clearly-terms-seen") || ""; } catch { /* */ }
   if (seen >= api.TERMS_VERSION || view.querySelector("#termsNotice")) return;
   view.insertAdjacentHTML("afterbegin", `<div class="notice" id="termsNotice" role="status" style="margin:12px auto;max-width:900px">
-    <b>עדכנו את מדיניות הפרטיות (13.12.2026).</b> פירטנו את החברות שמעבדות מידע בשבילנו (שרת, כלי ה-AI – לעיבוד בלבד, מיילים, ובעתיד מנויים), איך עובד אימות המילואים (הטופס נמחק אחרי הבדיקה), והוספנו דף <a href="/cancel/">ביטולים והחזרים</a>.
+    <b>עדכנו את מדיניות הפרטיות (15.12.2026).</b> צילומי לוח נשלחים לכלי ה-AI להסבר בלבד, ונשמרים רק אם בחרתם. פירטנו גם את הספקים, אימות המילואים ודף <a href="/cancel/">ביטולים והחזרים</a>.
     <div class="row" style="margin-top:8px"><a class="btn ghost" href="#legal-terms">לתנאי השימוש</a><a class="btn ghost" href="#legal-privacy">למדיניות הפרטיות</a><button class="btn" id="termsOk">הבנתי</button></div></div>`);
   $("#termsOk").onclick = () => { try { localStorage.setItem("clearly-terms-seen", api.TERMS_VERSION); } catch { /* */ } $("#termsNotice")?.remove(); };
 }
@@ -1931,6 +2006,10 @@ async function routeInner() {
     const bb = view.querySelector(".page > .back-btn"), row = view.querySelector(".prac .top3");
     if (bb && row) row.prepend(bb);
   }
+  {   // כרטיסיות / פספסתי שיעור (15.12.2026): כפתור החזרה באותה שורה עם הכותרת, כמו באפליקציה
+    const bb = view.querySelector(".page > .back-btn"), row = view.querySelector(".page > .cd-top");
+    if (bb && row) row.prepend(bb);
+  }
   if (hash.startsWith("calendar")) {
     const bb = view.querySelector(".page > .back-btn");
     if (bb) { bb.insertAdjacentHTML("beforebegin", '<div class="row page-top"></div>'); const row = bb.previousElementSibling; row.append(bb); row.insertAdjacentHTML("beforeend", '<a class="pill-link" href="#notebooks">📓 מחברת</a><a class="pill-link" href="#timetable">✏️ עריכת שעות מערכת</a>'); }
@@ -1942,6 +2021,24 @@ async function routeInner() {
 }
 const studyCtx = { view, $, esc, svg, toast, prefs, store, demoQuiz, lessonLabel };
 const study = initStudy(studyCtx);
+// דף קורס: 4 הריבועים נפתחים בחלון מלמטה (15.12.2026, כמו CourseSheet באפליקציה). אותם מסכים בדיוק, מסוננים לקורס:
+// הדף של הקורס נשמר בצד, ו-#view עצמו עובר לתוך החלון – כך כל מסך עובד בדיוק כרגיל. בסגירה הכול חוזר למקום.
+const SHEET_SCREENS = { "#upload": () => uploadPage(), "#exam-focus": () => extras.examFocus(), "#podcasts": () => podcastsPage(), "#extras": () => planner.lessonExtras() };
+studyCtx.courseSheet = async (to, title, course) => {
+  const fn = SHEET_SCREENS[to]; if (!fn) { location.hash = to; return; }
+  const opener = document.activeElement;   // הריבוע שנלחץ – הפוקוס חוזר אליו בסגירה (לפני ש-#view זז)
+  const hold = document.createElement("div"); hold.className = "view-hold";
+  while (view.firstChild) hold.append(view.firstChild);
+  view.before(hold);
+  const keepY = scrollY;
+  const { body } = openSheet({ title: `${title} · ${course}`, height: "74%", cls: "course-sheet wide", opener, onClose: () => {
+    view.innerHTML = ""; view.classList.remove("in-sheet"); hold.after(view);
+    while (hold.firstChild) view.append(hold.firstChild); hold.remove(); scrollTo(0, keepY);
+  } });
+  view.classList.add("in-sheet"); body.append(view);
+  try { sessionStorage.setItem("clearly-folder", course); } catch { /* בלי סינון */ }
+  try { await fn(); } catch (e) { logError("courseSheet", e); }
+};
 const practice = initPractice({ view, $, esc, svg, toast, prefs, store });
 studyCtx.onQuizDone = () => practice.bumpStreak();
 studyCtx.api = api;
@@ -2615,6 +2712,9 @@ function goBack() {
   location.hash = h === curTab ? "#" + (MERGED[curTab] || "home") : curTab === "home" || !curTab ? "#home" : "#" + curTab;
 }
 const planner = initPlanner({ view, $, esc, toast, prefs, store, extras, study, lessonForToday, rerender: () => route() });
+// 📸 צילום הלוח ← סיכום (15.12.2026)
+const board = initBoard({ api, esc, toast, prefs, planner, mdToHtml });
+studyCtx.boardExtras = (page, s) => board.summaryExtras(page, s);
 // הודעות: בודקים בפתיחה, אחרי סנכרון, וכל 10 דקות
 async function refreshInbox() { try { const f = await planner.refresh(); if (f.length && location.hash !== "#inbox" && api.profile()?.access !== "waitlist") toast(`🔔 ${f[0].title}${f.length > 1 ? ` (+${f.length - 1})` : ""}`); } catch (e) { logError("inbox", e); } }
 setTimeout(async () => { await refreshInbox(); morningPopup(); }, 2500);
