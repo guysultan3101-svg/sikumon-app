@@ -81,7 +81,15 @@
     "name": "באיזה אוניברסיטאות זה עובד?",
     "acceptedAnswer": {
      "@type": "Answer",
-     "text": "בכל מוסד שעובד עם Moodle. כרגע בדקנו באוניברסיטת אריאל ובאוניברסיטת בן־גוריון."
+     "text": "בכל מוסד שעובד עם Moodle. בדקנו עם סטודנטים באוניברסיטת אריאל, באוניברסיטת בן־גוריון, באוניברסיטת תל אביב ובאוניברסיטה הפתוחה."
+    }
+   },
+   {
+    "@type": "Question",
+    "name": "איך מחברים את המודל?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "מתקינים תוסף קטן בכרום במחשב, פעם אחת. יש סרטון של פחות מ-2 דקות ומדריך בכתב: clearlyapp.io/guide."
     }
    },
    {
@@ -97,7 +105,7 @@
     "name": "מי רואה את הסיכומים שלי?",
     "acceptedAnswer": {
      "@type": "Answer",
-     "text": "רק אתם. סיכום מופיע אצל חבר רק אם שניכם סימנתם \"אותה כיתה\" באותו קורס, ואפשר לבטל בכל רגע."
+     "text": "סיכום ש-Clearly כתב מקובץ במודל יכול להגיע גם לסטודנטים אחרים באותו קורס, בלי השם שלכם, ולפעמים כתוב מחדש בסגנון שלהם. ככה גם אתם מקבלים מיד את מה שהכיתה כבר סיכמה. קבצים שהעליתם, הקלטות, מחברות, צילומי לוח והערות נשארים רק אצלכם. ועם חברים שבחרתם אפשר לשתף עוד, דרך \"אותה כיתה\"."
     }
    },
    {
@@ -105,7 +113,15 @@
     "name": "מה עם החומרים של המרצים?",
     "acceptedAnswer": {
      "@type": "Answer",
-     "text": "הם משמשים רק כדי לכתוב לכם סיכום אישי, ולא נשמרים אצלנו. משתפים רק סיכומים ותוכן שלכם, אף פעם לא מצגות או מבחנים של מרצים."
+     "text": "הם משמשים רק כדי לכתוב לכם סיכום אישי. הקבצים עצמם לא נשמרים אצלנו: נשמר הסיכום, והטקסט של הקבצים בתיקייה פרטית שלכם בשביל החיפוש בתוך החומר. משתפים רק סיכומים, אף פעם לא מצגות או מבחנים של מרצים."
+    }
+   },
+   {
+    "@type": "Question",
+    "name": "מה קורה לצילום של הלוח?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "הוא נשלח לכלי ה-AI רק כדי להסביר מה כתוב בו. אם בחרתם \"להכניס לסיכום\", הצילום וההסבר נשמרים בתיקייה פרטית שלכם ומופיעים רק בסיכום של אותו שיעור, ואפשר למחוק אותם מתי שרוצים. אם בחרתם \"סגור\", לא נשמר כלום."
     }
    },
    {
@@ -113,7 +129,7 @@
     "name": "כמה זה עולה?",
     "acceptedAnswer": {
      "@type": "Answer",
-     "text": "בתקופת הבדיקות הכול בחינם, עם מגבלה יומית על סיכומים ושאלות לעוזר. המחיר אחרי ההשקה יפורסם כאן."
+     "text": "בתקופת הבדיקות הכול בחינם, עם מגבלה יומית על סיכומים, שאלות לעוזר וצילומי לוח. המחיר אחרי ההשקה יפורסם כאן."
     }
    }
   ]
@@ -223,13 +239,13 @@ img { display: block; }
 /* כל שכבה: עטיפה חיצונית לגלילה (transform), פנימית לעכבר (translate) */
 .layer { position: absolute; will-change: transform; }
 .layer > * { translate: calc(var(--mx, 0) * var(--k, 0) * 1px) calc(var(--my, 0) * var(--k, 0) * 1px); }
-.l-ipad   { width: min(56vw, 760px); inset-inline-end: 2%; top: 50%; margin-top: calc(min(56vw, 760px) * -0.357 - 10px); }
+.l-ipad   { width: min(50vw, 760px); inset-inline-end: 2%; top: 50%; margin-top: calc(min(50vw, 760px) * -0.357 - 10px); }
 .l-ipad > * { --k: 6; }
-.l-phone  { width: min(16.5vw, 232px); inset-inline-end: calc(2% + min(56vw, 760px) * .62); top: 50%; margin-top: calc(min(16.5vw, 232px) * -1); }
+.l-phone  { width: min(16.5vw, 232px); inset-inline-end: calc(2% + min(50vw, 760px) * .62); top: 50%; margin-top: calc(min(16.5vw, 232px) * -0.5); }   /* 15.12.2026 (גיא): הטלפון נמוך יותר, כדי שמסך הבית בטאבלט ייראה */
 .l-phone > * { --k: 14; }
 /* הטלפון מוטה קצת בתלת־ממד, כמו הטלפונים הצדדיים ב-solution.community */
 .l-phone .dev { transform: perspective(1400px) rotateY(16deg) rotateZ(-2deg); }
-.l-now    { width: min(28vw, 380px); inset-inline-end: calc(2% - min(56vw, 760px) * .05); top: calc(50% - min(56vw, 760px) * .30); container-type: inline-size; }
+.l-now    { width: min(28vw, 380px); inset-inline-end: calc(2% - min(50vw, 760px) * .05); top: calc(50% - min(50vw, 760px) * .30); container-type: inline-size; }
 .l-now > * { --k: 22; }
 
 /* ===== מסגרות מכשירים: מסגרת דקה, שפה מתכתית, צל רך וגדול. המידות ביחס לרוחב המכשיר (cqw) ===== */
@@ -367,6 +383,19 @@ img { display: block; }
 .wipe__cap b { color: var(--sc-ink); font-weight: 500; }
 
 /* ===== 5 · כל התואר באפליקציה אחת: קרוסלה כמו באתר המקורי, במסגרת אייפד אמיתית ===== */
+/* חדש ב-Clearly (15.12.2026) */
+.new { padding-block: var(--sc-section); }
+.new .sc-wrap { display: grid; gap: var(--sc-7); }
+.new__head { max-width: 40rem; }
+.new h2 { font-size: var(--sc-t-2xl); font-weight: 900; letter-spacing: -.02em; line-height: 1.08; margin-top: var(--sc-3); }
+.new__sub { color: var(--sc-ink-soft); margin-top: var(--sc-4); font-size: var(--sc-t-lg); }
+.new__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sc-6); }
+.new__item { margin: 0; display: grid; gap: var(--sc-4); align-content: start; }
+.new__item .dev { width: min(100%, 230px); margin-inline: auto; }
+.new__item h3 { font-size: var(--sc-t-lg); font-weight: 700; line-height: 1.25; margin: 0; }
+.new__item p { color: var(--sc-ink-soft); margin: var(--sc-2) 0 0; line-height: 1.55; }
+@media (max-width: 980px) { .new__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .new__grid { grid-template-columns: 1fr; gap: var(--sc-7); } .new__item .dev { width: min(52vw, 220px); } }
 .all { padding-block: var(--sc-section); }
 .all__wrap { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: var(--sc-8); align-items: center; }
 .all h2 { font-size: var(--sc-t-3xl); font-weight: 900; letter-spacing: -.02em; line-height: 1.06; margin-top: var(--sc-3); }
@@ -427,6 +456,7 @@ img { display: block; }
 
 /* ===== 8 · סגירה ===== */
 .close .sc-stage { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; padding-inline: var(--sc-gutter); }
+/* 15.12.2026: הטלפון בסגירה באמצע גם בעברית (left במקום inset-inline-start), והפוטר עם רקע מלא */
 .close__copy { position: relative; z-index: 3; }
 .close h2 { font-size: var(--sc-t-3xl); font-weight: 900; letter-spacing: -.025em; line-height: 1.04; max-width: 14ch; }
 .close__lead { margin-top: var(--sc-5); font-size: var(--sc-t-lg); color: var(--sc-ink-soft); max-width: 28em; }
@@ -435,7 +465,7 @@ img { display: block; }
 .mail { font-family: var(--sc-font-text); direction: ltr; unicode-bidi: isolate; user-select: all; color: var(--sc-ink); }
 .close__phone { align-self: end; justify-self: center; width: min(22vw, 300px); margin-bottom: -18svh; }
 .close__phone img { width: 100%; height: auto; }
-.foot { position: absolute; inset: auto 0 0 0; z-index: 4; display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sc-3) var(--sc-5); padding: var(--sc-4) var(--sc-gutter); font-size: var(--sc-t-xs); color: var(--sc-ink-soft); background: linear-gradient(to top, var(--sc-canvas) 40%, transparent); }
+.foot { position: absolute; inset: auto 0 0 0; z-index: 4; display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sc-3) var(--sc-5); padding: var(--sc-4) var(--sc-gutter); font-size: var(--sc-t-xs); color: var(--sc-ink-soft); background: var(--sc-canvas); box-shadow: 0 -18px 24px -6px var(--sc-canvas); }
 .foot nav { display: flex; gap: var(--sc-4); }
 .foot a { color: var(--sc-ink-soft); }
 .foot a:hover { color: var(--sc-ink); }
@@ -448,7 +478,7 @@ img { display: block; }
   .hero__ctas { margin-top: var(--sc-5); }
   .hero__scene { min-height: 0; }
   .l-ipad  { width: 92vw; inset-inline-end: -10vw; top: 6%; margin-top: 0; }
-  .l-phone { width: 30vw; inset-inline-end: 62vw; top: 14%; margin-top: 0; }
+  .l-phone { width: 30vw; inset-inline-end: 62vw; top: calc(14% + 14vw); margin-top: 0; }
   .l-now   { width: 58vw; inset-inline-end: 4vw; top: calc(6% + 46vw); }
   .hero__glow { width: 90vw; height: 40vh; top: 50%; }
 
@@ -467,7 +497,7 @@ img { display: block; }
   .shots-cap { font-size: var(--sc-t-sm); }
 
   .close .sc-stage { grid-template-columns: 1fr; align-content: start; padding-top: 96px; }
-  .close__phone { position: absolute; inset-inline-start: 50%; translate: -50% 0; bottom: 0; width: 48vw; margin-bottom: -24svh; opacity: .55; }
+  .close__phone { position: absolute; left: 50%; right: auto; translate: -50% 0; bottom: 0; width: 48vw; margin-bottom: -24svh; opacity: .55; }
   .close__copy { z-index: 3; }
 }
 @media (max-width: 600px) and (max-height: 700px) { .hero__lead { display: none; } }
@@ -477,7 +507,7 @@ img { display: block; }
   .hero .sc-stage { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-items: start; padding-top: 130px; }
   .hero__copy { max-width: 40rem; }
   .l-ipad  { width: 80vw; inset-inline-end: 3vw; top: 10%; margin-top: 0; }
-  .l-phone { width: 19vw; inset-inline-end: 67vw; top: 24%; margin-top: 0; }
+  .l-phone { width: 19vw; inset-inline-end: 67vw; top: calc(24% + 10vw); margin-top: 0; }
   .l-now   { width: 40vw; inset-inline-end: -1vw; top: calc(10% + 80vw * .5); }
   .hero__glow { width: 90vw; height: 50vh; top: 45%; }
 
@@ -488,7 +518,7 @@ img { display: block; }
   .shots .dev { width: min(88vw, calc((100svh - 420px) * 1.4)); }
 
   .close .sc-stage { grid-template-columns: 1fr; align-content: start; padding-top: 22svh; }
-  .close__phone { position: absolute; inset-inline-start: 50%; translate: -50% 0; bottom: 0; width: 34vw; margin-bottom: -22svh; }
+  .close__phone { position: absolute; left: 50%; right: auto; translate: -50% 0; bottom: 0; width: 34vw; margin-bottom: -22svh; }
 }
 /* ===== 29.11.2026: הסרגל העליון ב-Liquid Glass (הגרסה השקופה שגיא בחר) =====
    הסרגל נהיה "כמוסה" צפה מזכוכית; הקישור של החלק שבו נמצאים מסומן בעדשה בהירה שזזה איתך. */
@@ -525,6 +555,7 @@ img { display: block; }
   <nav aria-label="ניווט">
     <a href="#community">הכיתה</a>
     <a href="#features">הסיכום</a>
+    <a href="#new">חדש</a>
     <a href="#more">הכול באפליקציה</a>
     <a href="#how">איך זה עובד</a>
     <a href="#faq">שאלות</a>
@@ -550,7 +581,7 @@ img { display: block; }
         <div class="layer l-phone"><div class="dev dev--phone dev--real"><div class="dev__body"><div class="dev__screen"><span class="dev__island"></span><img src="assets/screen/phone-real.jpg" alt="" width="630" height="1365"></div></div></div></div>
         <div class="layer l-now"><div class="glass">
           <div class="g-top"><span class="g-title">מטלה 1 – כלים מתמטיים</span><span class="g-left">נשארו 5 ימים</span></div>
-          <p class="g-due">עד יום ה׳, 12.11, 23:00</p>
+          <p class="g-due">עד יום ה׳ ב-23:00</p>
           <div class="g-chips"><span class="on">עוד לא התחלתי</span><span>בעבודה</span><span>הקובץ מוכן</span><span>הגשתי</span></div>
           <div class="g-acts"><span class="g-btn">הקובץ שלי</span><span>להעלות למודל</span></div>
         </div></div>
@@ -596,10 +627,10 @@ img { display: block; }
         <h2>אותה מצגת.<br>סיכום אחר לכל אחד.</h2>
         <p class="sum__sub">עונים פעם אחת על 9 שאלות קצרות, וכל סיכום נכתב לפי איך שאתם לומדים.</p>
         <ul class="sum__pts">
-          <li><b>מחברים את המודל, וזהו</b><span>כל מצגת חדשה שהמרצה מעלה מסוכמת לבד. אפשר גם להעלות קובץ או צילום של הלוח.</span></li>
+          <li><b>מחברים את המודל, וזהו</b><span>כל מצגת חדשה שהמרצה מעלה מסוכמת לבד. אפשר גם להעלות קובץ, או לצלם את הלוח בשיעור, ו-Clearly מסביר מה כתוב ומכניס לסיכום.</span></li>
           <li><b>כתוב בדיוק בשבילכם</b><span>עם דוגמאות, טבלאות או רק העיקר. כל נוסחה עם הסבר במילים.</span></li>
           <li><b>מה יהיה במבחן</b><span>כל מה שהמרצים אמרו שחשוב, מכל השיעורים, במקום אחד.</span></li>
-          <li><b>לא הבנתם? שואלים</b><span>העוזר עונה לפי החומר שלכם, ויש "הסבר נוסף" ליד כל חלק בסיכום.</span></li>
+          <li><b>לא הבנתם? שואלים</b><span>העוזר יודע באיזה מסך אתם ועונה לפי החומר שלכם, ויש "הסבר נוסף" ליד כל חלק בסיכום.</span></li>
         </ul>
       </div>
       <figure class="wipe" style="margin:0">
@@ -613,13 +644,30 @@ img { display: block; }
     </div>
   </section>
 
+  <!-- 4½ · חדש ב-Clearly (15.12.2026): ארבעה דברים חדשים, כל אחד עם צילום מסך אמיתי -->
+  <section class="new" id="new" data-sc-act="flow">
+    <div class="sc-wrap">
+      <div class="new__head" data-sc-in data-sc-stagger="70">
+        <p class="eyebrow">חדש</p>
+        <h2>חדש ב-Clearly</h2>
+        <p class="new__sub">ארבעה דברים שהוספנו עכשיו, בדיוק כמו שהם נראים באפליקציה.</p>
+      </div>
+      <div class="new__grid" data-sc-in data-sc-stagger="90">
+        <figure class="new__item"><div class="dev dev--phone dev--real"><div class="dev__body"><div class="dev__screen"><span class="dev__island"></span><img src="assets/screen/new-board.png" alt="צילום של הלוח בשיעור, ומתחתיו ההסבר של Clearly: מה כתוב על הלוח, ובאיזה שיעור זה נכנס לסיכום" width="390" height="844" loading="lazy"></div></div></div><figcaption><h3>📸 מצלמים את הלוח, ו-Clearly מסביר</h3><p>צילום אחד של הלוח בשיעור, וקיבלתם הסבר פשוט של מה שכתוב. בלחיצה זה נכנס לסיכום של אותו שיעור, לפי השעה ומערכת השעות.</p></figcaption></figure>
+        <figure class="new__item"><div class="dev dev--phone dev--real"><div class="dev__body"><div class="dev__screen"><span class="dev__island"></span><img src="assets/screen/new-menu.png" alt="התפריט שנפתח מהכפתור האדום באמצע: הקלטה, צילום הלוח, העלאת קובץ לסיכום, חברים ותוספים מהמודל" width="390" height="844" loading="lazy"></div></div></div><figcaption><h3>➕ תפריט אחד לכל מה שיוצרים</h3><p>הכפתור האדום באמצע פותח הכול: הקלטה, צילום הלוח, העלאת קובץ, חברים ותוספים מהמודל. לחיצה ארוכה פותחת ישר את ההקלטה.</p></figcaption></figure>
+        <figure class="new__item"><div class="dev dev--phone dev--real"><div class="dev__body"><div class="dev__screen"><span class="dev__island"></span><img src="assets/screen/new-exam.png" alt="הטופס להוספת מבחן, בוחן או הגשה ליומן: קורס, תאריך, שעה והערה" width="390" height="844" loading="lazy"></div></div></div><figcaption><h3>🗓️ בוחן או הגשה? שנייה ביומן</h3><p>מבחן, בוחן או הגשה שהמרצה אמר בכיתה: קורס, תאריך, שעה והערה, וזה מופיע ביומן, בלוח המבחנים ובבית.</p></figcaption></figure>
+        <figure class="new__item"><div class="dev dev--phone dev--real"><div class="dev__body"><div class="dev__screen"><span class="dev__island"></span><img src="assets/screen/new-friends.png" alt="דף החברים: חיפוש לפי שם משתמש, חברים כעיגולים, בקשות ועדכונים מחברים" width="390" height="844" loading="lazy"></div></div></div><figcaption><h3>👥 החברים שלכם, במבט אחד</h3><p>מחפשים לפי שם משתמש, רואים בעיגול צבעוני מי משתף איתכם סיכומים, ושולחים הודעה או משתפים קורס בלחיצה.</p></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
   <!-- 5 · כל התואר באפליקציה אחת: קרוסלה של מסכי האפליקציה, כמו באתר המקורי -->
   <section class="all white" id="more" data-sc-act="flow">
     <div class="sc-wrap all__wrap">
       <div class="all__copy" data-sc-in data-sc-stagger="70">
         <p class="eyebrow">וכל השאר</p>
         <h2>כל התואר באפליקציה אחת</h2>
-        <p class="all__more">מחברת, הקלטה, יומן, מבחנים והגשות. <b>ועוד:</b> מחשבון ציונים לפי המשקלות, הקראה בקול, הדפסה ל-PDF, מצב כהה, וחיפוש אחד בכל החומר.</p>
+        <p class="all__more">מחברת, הקלטה, יומן, מבחנים והגשות. <b>ועוד:</b> כרטיסיות לחזרה, מחשבון ציונים לפי המשקלות, הקראה בקול, הדפסה ל-PDF, מצב כהה, כניסה מהירה עם Face ID או טביעת אצבע, וחיפוש אחד בכל החומר.</p>
         <a class="cta" href="https://clearlyapp.io/?app=1">הרשמה ל-Early Access</a>
       </div>
       <div class="shots" role="region" aria-roledescription="קרוסלה" aria-label="איך Clearly נראה">
@@ -695,9 +743,10 @@ img { display: block; }
         <details><summary>באיזה אוניברסיטאות זה עובד?</summary><p>בכל מוסד שעובד עם Moodle. בדקנו עם סטודנטים באוניברסיטת אריאל, באוניברסיטת בן־גוריון, באוניברסיטת תל אביב ובאוניברסיטה הפתוחה.</p></details>
         <details><summary>איך מחברים את המודל?</summary><p>מתקינים תוסף קטן בכרום במחשב, פעם אחת. יש סרטון של פחות מ-2 דקות ומדריך בכתב: <a href="https://clearlyapp.io/guide/">clearlyapp.io/guide</a>.</p></details>
         <details><summary>הסיסמה שלי למודל נשמרת אצלכם?</summary><p>לא. החיבור משתמש בהתחברות שלכם בדפדפן, ואנחנו לא רואים ולא שומרים את הסיסמה.</p></details>
-        <details><summary>מי רואה את הסיכומים שלי?</summary><p>סיכום ש-Clearly כתב מקובץ במודל יכול להגיע גם לסטודנטים אחרים באותו קורס, בלי השם שלכם, ולפעמים כתוב מחדש בסגנון שלהם. ככה גם אתם מקבלים מיד את מה שהכיתה כבר סיכמה. קבצים שהעליתם, הקלטות, מחברות והערות נשארים רק אצלכם. ועם חברים שבחרתם אפשר לשתף עוד, דרך "אותה כיתה".</p></details>
+        <details><summary>מי רואה את הסיכומים שלי?</summary><p>סיכום ש-Clearly כתב מקובץ במודל יכול להגיע גם לסטודנטים אחרים באותו קורס, בלי השם שלכם, ולפעמים כתוב מחדש בסגנון שלהם. ככה גם אתם מקבלים מיד את מה שהכיתה כבר סיכמה. קבצים שהעליתם, הקלטות, מחברות, צילומי לוח והערות נשארים רק אצלכם. ועם חברים שבחרתם אפשר לשתף עוד, דרך "אותה כיתה".</p></details>
         <details><summary>מה עם החומרים של המרצים?</summary><p>הם משמשים רק כדי לכתוב לכם סיכום אישי. הקבצים עצמם לא נשמרים אצלנו: נשמר הסיכום, והטקסט של הקבצים בתיקייה פרטית שלכם בשביל החיפוש בתוך החומר. משתפים רק סיכומים, אף פעם לא מצגות או מבחנים של מרצים.</p></details>
-        <details><summary>כמה זה עולה?</summary><p>בתקופת הבדיקות הכול בחינם, עם מגבלה יומית על סיכומים ושאלות לעוזר. המחיר אחרי ההשקה יפורסם כאן.</p></details>
+        <details><summary>מה קורה לצילום של הלוח?</summary><p>הוא נשלח לכלי ה-AI רק כדי להסביר מה כתוב בו. אם בחרתם "להכניס לסיכום", הצילום וההסבר נשמרים בתיקייה פרטית שלכם ומופיעים רק בסיכום של אותו שיעור, ואפשר למחוק אותם מתי שרוצים. אם בחרתם "סגור", לא נשמר כלום.</p></details>
+        <details><summary>כמה זה עולה?</summary><p>בתקופת הבדיקות הכול בחינם, עם מגבלה יומית על סיכומים, שאלות לעוזר וצילומי לוח. המחיר אחרי ההשקה יפורסם כאן.</p></details>
       </div>
     </div>
   </section>
