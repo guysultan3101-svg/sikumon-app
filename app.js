@@ -2355,7 +2355,7 @@ function uploadPage() {
     <section class="card" style="display:grid;gap:12px">
       <label>קורס<select id="upC"><option value="">אבחר אחרי הסיכום</option>${courses.map((c) => `<option${fold && c === fold ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
       <label>הקובץ<input type="file" id="upF" accept=".pdf,.pptx,.docx,.txt,.md,image/*,application/pdf"></label>
-      <p class="small muted">PDF, מצגת (pptx), וורד (docx), תמונה או טקסט · עד 15MB · עד 10 סיכומים ביום</p>
+      <p class="small muted">PDF, מצגת (pptx), וורד (docx), תמונה או טקסט · עד 15MB · עד 5 סיכומים ביום</p>
       <button class="btn" type="button" id="upGo">✨ סכם לי</button>
       <p class="small" id="upState" aria-live="polite"></p>
     </section>
