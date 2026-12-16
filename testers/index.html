@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>בודקי האפליקציה של Clearly · הרשמה</title>
-<meta name="description" content="רוצה לנסות את האפליקציה של Clearly לפני כולם? נרשמים כאן לבדיקה הסגורה באנדרואיד.">
+<meta name="description" content="רוצה לנסות את האפליקציה של Clearly לפני כולם? נרשמים כאן לבדיקה הסגורה באנדרואיד ובאייפון.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Clearly: העוזר החכם ללימודים">
 <meta property="og:locale" content="he_IL">
@@ -21,6 +21,7 @@
   :root { --bg: #F7F9FE; --card: #fff; --ink: #0F172A; --soft: #475569; --blue: #0017A0; --line: #D5DEF2; --accent: #F97316; --ok: #15803D; --bad: #B91C1C; }
   @media (prefers-color-scheme: dark) { :root { --bg: #0B1020; --card: #131A30; --ink: #EAF0FF; --soft: #A9B6D6; --blue: #6EA0FF; --line: #2A3558; --ok: #4ADE80; --bad: #F87171; } }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }   /* 16.12.2026: ××× ×× label { display: grid } ×××¨ ×¢× hidden, ××©×××ª ×××¡×ª×¨×× ×××¦×× */
   body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.7 Heebo, "Segoe UI", Arial, sans-serif; }
   .skip { position: absolute; inset-inline-start: 8px; top: -60px; background: var(--blue); color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 5; }
   .skip:focus { top: 8px; }
@@ -33,7 +34,7 @@
   ul.what { margin: 0; padding-inline-start: 22px; color: var(--soft); }
   ul.what b { color: var(--ink); }
   label { display: grid; gap: 6px; font-weight: 700; }
-  input[type=text], input[type=email] { font: inherit; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); width: 100%; }
+  input[type=text], input[type=email], input[type=tel] { font: inherit; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); width: 100%; }
   fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
   legend { font-weight: 700; margin-bottom: 6px; }
   .opts { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -50,6 +51,9 @@
   a { color: var(--blue); }
   a:focus-visible, .btn:focus-visible, input:focus-visible { outline: 4px solid var(--accent); outline-offset: 2px; }
   .foot { font-size: 15px; }
+  ol.steps { margin: 0; padding-inline-start: 24px; color: var(--soft); display: grid; gap: 6px; }
+  ol.steps b { color: var(--ink); }
+  .opt { font-weight: 400; color: var(--soft); font-size: 15px; }
 </style>
 </head>
 <body>
@@ -64,26 +68,44 @@
   <section class="card" aria-labelledby="wh">
     <h2 id="wh" style="margin:0;font-size:20px">מה זה אומר</h2>
     <ul class="what">
-      <li><b>אנדרואיד:</b> נשלח לך הזמנה לגרסת הבדיקה ב-Google Play, למייל שתכתוב/י כאן. לכן צריך את כתובת ה-Gmail שאיתה נכנסים לחנות.</li>
-      <li><b>אייפון:</b> הבדיקה באייפון תיפתח מאוחר יותר. נרשמים כבר עכשיו ונעדכן.</li>
-      <li><b>מה מבקשים ממך:</b> להשתמש באפליקציה כרגיל, ולספר לנו מה לא עבד.</li>
+      <li><b>אנדרואיד:</b> גרסת הבדיקה מגיעה דרך Google Play, לחשבון ה-Gmail שתכתוב/י כאן.</li>
+      <li><b>אייפון:</b> גרסת הבדיקה מגיעה דרך TestFlight של אפל, לפי המייל של ה-Apple ID. הבדיקה באייפון תיפתח בהמשך, ונרשמים כבר עכשיו.</li>
+      <li><b>מה מבקשים ממך:</b> להשתמש באפליקציה כרגיל, להישאר בבדיקה 14 יום, ולספר לנו מה לא עבד.</li>
     </ul>
+  </section>
+
+  <section class="card" aria-labelledby="nx">
+    <h2 id="nx" style="margin:0;font-size:20px">מה קורה אחרי ההרשמה</h2>
+    <ol class="steps">
+      <li><b>מוסיפים אותך לבדיקה.</b> בדרך כלל תוך יום-יומיים.</li>
+      <li><b>מקבלים קישור להצטרפות</b> בוואטסאפ או במייל.</li>
+      <li><b>נכנסים לקישור מהטלפון,</b> לוחצים "הצטרפות לבדיקה" ומורידים את Clearly מהחנות.</li>
+      <li><b>נכנסים עם החשבון שלך ב-Clearly.</b> אין עדיין? נרשמים בחינם ב-<a href="https://clearlyapp.io/welcome/">clearlyapp.io</a>.</li>
+      <li><b>משתמשים כרגיל 14 יום</b>, ולא יוצאים מהבדיקה. משהו לא עבד? כותבים לנו.</li>
+    </ol>
   </section>
 
   <form class="card" id="f" novalidate>
     <label>שם<input type="text" id="name" name="name" autocomplete="name" required minlength="2" maxlength="80"></label>
-    <label>כתובת Gmail <span class="hint">המייל של החשבון ב-Google Play</span><input type="email" id="email" name="email" autocomplete="email" dir="ltr" required placeholder="name@gmail.com"></label>
     <fieldset>
-      <legend>איזה טלפון יש לך?</legend>
+      <legend>איזה מכשיר יש לך?</legend>
       <div class="opts">
         <label><input type="radio" name="phone" value="android" required> אנדרואיד</label>
         <label><input type="radio" name="phone" value="iphone"> אייפון</label>
+        <label><input type="radio" name="phone" value="both"> גם וגם</label>
         <label><input type="radio" name="phone" value="other"> אחר</label>
       </div>
       <label id="otherBox" hidden>מה יש לך? <span class="hint">למשל: טאבלט אנדרואיד, אייפד</span><input type="text" id="other" maxlength="80" autocomplete="off"></label>
     </fieldset>
+    <label id="gBox" hidden>כתובת Gmail <span class="hint">המייל של החשבון ב-Google Play</span><input type="email" id="email" name="email" autocomplete="email" dir="ltr" placeholder="name@gmail.com"></label>
+    <label id="aBox" hidden>המייל של ה-Apple ID <span class="hint" id="aHint">המייל שאיתו נכנסים ל-App Store</span><input type="email" id="apple" autocomplete="off" dir="ltr" placeholder="name@icloud.com"></label>
+    <label>דגם המכשיר <span class="opt">(לא חובה)</span><input type="text" id="device" maxlength="80" autocomplete="off" placeholder="למשל: Galaxy A54, iPhone 13"></label>
+    <label>מוסד לימודים <span class="opt">(לא חובה)</span><input type="text" id="uni" maxlength="80" list="unis" autocomplete="off" placeholder="למשל: אוניברסיטת אריאל"></label>
+    <datalist id="unis"><option value="אוניברסיטת אריאל"><option value="אוניברסיטת בן-גוריון"><option value="אוניברסיטת תל אביב"><option value="האוניברסיטה הפתוחה"><option value="האוניברסיטה העברית"><option value="אוניברסיטת בר-אילן"><option value="אוניברסיטת חיפה"><option value="הטכניון"><option value="אוניברסיטת רייכמן"></datalist>
+    <label>המייל שאיתו נרשמת ל-Clearly <span class="opt">(לא חובה, רק אם הוא שונה)</span><input type="email" id="clearly" autocomplete="off" dir="ltr" placeholder="name@example.com"></label>
+    <label>וואטסאפ <span class="opt">(לא חובה)</span> <span class="hint">כדי לשלוח לך את הקישור להצטרפות</span><input type="tel" id="wa" inputmode="tel" autocomplete="tel" dir="ltr" maxlength="20" placeholder="050-1234567"></label>
     <div class="hp" aria-hidden="true"><label>אל תמלאו<input type="text" id="site" tabindex="-1" autocomplete="off"></label></div>
-    <label class="consent"><input type="checkbox" id="ok" required> <span>אני מסכים/ה ש-Clearly תשמור את השם, המייל וסוג הטלפון כדי להזמין אותי לבדיקת האפליקציה, לפי <a href="https://clearlyapp.io/?app=1#legal-privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a>. הכתובת נמסרת לגוגל רק כדי לשלוח את ההזמנה. אפשר לבקש הסרה בכל רגע.</span></label>
+    <label class="consent"><input type="checkbox" id="ok" required> <span>אני מסכים/ה ש-Clearly תשמור את הפרטים שכתבתי כאן (שם, מיילים, סוג ודגם המכשיר, מוסד, ווואטסאפ אם כתבתי) כדי להזמין אותי לבדיקת האפליקציה, לפי <a href="https://clearlyapp.io/privacy/" target="_blank" rel="noopener">מדיניות הפרטיות</a>. המייל נמסר לגוגל או לאפל רק כדי לשלוח את ההזמנה. הפרטים נמחקים כשהבדיקה נגמרת, ואפשר לבקש הסרה בכל רגע.</span></label>
     <button class="btn" type="submit" id="go">אני רוצה לבדוק</button>
     <p class="msg" id="msg" role="status" aria-live="polite"></p>
   </form>
@@ -93,35 +115,57 @@
 <script>
 // הרשמה לבודקים: קריאה אחת לשרת (tester_signup). הפונקציה יכולה רק להוסיף את הפרטים שלך – לא לקרוא אחרים.
 // רק גיא רואה את הרשימה, בדאשבורד. המפתח כאן ציבורי (publishable), ההרשאות נאכפות בשרת.
+// 16.12.2026 (גרסה 2): גם וגם, Apple ID ל-TestFlight, דגם, מוסד, המייל ב-Clearly, וואטסאפ. השדות מוצגים לפי סוג המכשיר.
 const URL_ = "https://islplhnlvaukixaglxof.supabase.co", ANON = "sb_publishable_1fDG1GIaFERhcFPiRyx46g_38BIv8HZ";
 const $ = (s) => document.querySelector(s);
-document.querySelectorAll('input[name=phone]').forEach((r) => (r.onchange = () => { $("#otherBox").hidden = r.value !== "other" || !r.checked; if (!$("#otherBox").hidden) $("#other").focus(); }));
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const kind = () => (document.querySelector("input[name=phone]:checked") || {}).value;
+function showFields() {
+  const k = kind();
+  $("#otherBox").hidden = k !== "other";
+  $("#gBox").hidden = !k || k === "iphone";            // Gmail: אנדרואיד, גם וגם, אחר
+  $("#aBox").hidden = k !== "iphone" && k !== "both";   // Apple ID: אייפון, גם וגם
+  $("#aHint").textContent = k === "both" ? "רק אם הוא שונה מה-Gmail" : "המייל שאיתו נכנסים ל-App Store";
+}
+document.querySelectorAll("input[name=phone]").forEach((r) => (r.onchange = () => { showFields(); if (r.value === "other") $("#other").focus(); }));
 const say = (t, ok) => { const m = $("#msg"); m.textContent = t; m.className = "msg " + (ok ? "ok" : "bad"); };
 $("#f").onsubmit = async (e) => {
   e.preventDefault();
   if ($("#site").value) return say("✓ נרשמת. תודה!", true);   // מלכודת לבוטים
-  const name = $("#name").value.trim(), email = $("#email").value.trim(), phone = (document.querySelector('input[name=phone]:checked') || {}).value;
+  const name = $("#name").value.trim(), k = kind();
+  const gmail = $("#email").value.trim(), apple = $("#apple").value.trim(), clearly = $("#clearly").value.trim();
+  const wa = $("#wa").value.replace(/[\s\-()]/g, "");
   if (name.length < 2) { $("#name").focus(); return say("צריך לכתוב שם"); }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $("#email").focus(); return say("כתובת המייל לא תקינה"); }
-  if (!phone) return say("צריך לבחור סוג טלפון");
+  if (!k) return say("צריך לבחור איזה מכשיר יש לך");
   const other = $("#other").value.trim();
-  if (phone === "other" && other.length < 2) { $("#other").focus(); return say("כתוב/י מה יש לך"); }
+  if (k === "other" && other.length < 2) { $("#other").focus(); return say("כתוב/י מה יש לך"); }
+  if (k !== "iphone" && !EMAIL.test(gmail)) { $("#email").focus(); return say("צריך כתובת Gmail תקינה (של החשבון ב-Google Play)"); }
+  if (k === "iphone" && !EMAIL.test(apple)) { $("#apple").focus(); return say("צריך את המייל של ה-Apple ID"); }
+  if (k === "both" && apple && !EMAIL.test(apple)) { $("#apple").focus(); return say("המייל של ה-Apple ID לא תקין"); }
+  if (clearly && !EMAIL.test(clearly)) { $("#clearly").focus(); return say("המייל של Clearly לא תקין"); }
+  if (wa && !/^\+?[0-9]{9,15}$/.test(wa)) { $("#wa").focus(); return say("מספר הוואטסאפ לא תקין"); }
   if (!$("#ok").checked) { $("#ok").focus(); return say("צריך לסמן את ההסכמה כדי להירשם"); }
   const b = $("#go"); b.disabled = true; b.textContent = "שולח…";
   try {
     // מחובר/ת ל-Clearly באותו דפדפן? שולחים את ההתחברות, כדי שבדאשבורד יופיע שיש לך חשבון
     let tok = ANON; try { const a = JSON.parse(localStorage.getItem("sikumon-auth") || "null"); if (a?.access_token && (a.expires_at || 0) * 1000 > Date.now()) tok = a.access_token; } catch { /* */ }
-    const r = await fetch(URL_ + "/rest/v1/rpc/tester_signup", { method: "POST", headers: { "Content-Type": "application/json", apikey: ANON, Authorization: "Bearer " + tok },
-      body: JSON.stringify({ p_name: name, p_email: email, p_phone: phone, p_consent: true, ...(phone === "other" ? { p_other: other } : {}) }) });
-    if (!r.ok) { const t = await r.text(); throw new Error(/busy/.test(t) ? "busy" : /check|email/.test(t) ? "email" : "x"); }
+    const body = { p_name: name, p_email: k === "iphone" ? apple : gmail, p_phone: k, p_consent: true, ...(k === "other" ? { p_other: other } : {}) };
+    if (k === "both" && apple) body.p_apple = apple;
+    if (clearly) body.p_clearly = clearly;
+    if ($("#uni").value.trim()) body.p_uni = $("#uni").value.trim();
+    if ($("#device").value.trim()) body.p_device = $("#device").value.trim();
+    if (wa) body.p_whatsapp = wa;
+    const r = await fetch(URL_ + "/rest/v1/rpc/tester_signup", { method: "POST", headers: { "Content-Type": "application/json", apikey: ANON, Authorization: "Bearer " + tok }, body: JSON.stringify(body) });
+    if (!r.ok) { const t = await r.text(); throw new Error(/busy/.test(t) ? "busy" : /whatsapp/.test(t) ? "wa" : /check|email/.test(t) ? "email" : "x"); }
     $("#f").querySelectorAll("input,button").forEach((x) => (x.disabled = true));
     b.textContent = "נרשמת ✓";
-    say(phone === "android" ? "✓ נרשמת. כשהבדיקה תיפתח, תגיע אליך הזמנה מ-Google Play למייל הזה." : phone === "iphone" ? "✓ נרשמת. כשהבדיקה באייפון תיפתח, נשלח לך מייל." : "✓ נרשמת. נבדוק מה מתאים למכשיר שלך ונעדכן במייל.", true);
+    say(k === "iphone" ? "✓ נרשמת. כשהבדיקה באייפון תיפתח, נשלח לך קישור ל-TestFlight." : k === "other" ? "✓ נרשמת. נבדוק מה מתאים למכשיר שלך ונעדכן." : "✓ נרשמת. בקרוב יגיע אליך קישור להצטרפות לבדיקה ב-Google Play.", true);
   } catch (err) {
     b.disabled = false; b.textContent = "אני רוצה לבדוק";
-    say(err.message === "busy" ? "יש עכשיו הרבה הרשמות. נסה/י שוב מחר." : err.message === "email" ? "כתובת המייל לא תקינה" : "ההרשמה לא נשלחה. בדוק/י את החיבור ונסה/י שוב.");
+    say(err.message === "busy" ? "יש עכשיו הרבה הרשמות. נסה/י שוב מחר." : err.message === "email" ? "אחת מכתובות המייל לא תקינה" : err.message === "wa" ? "מספר הוואטסאפ לא תקין" : "ההרשמה לא נשלחה. בדוק/י את החיבור ונסה/י שוב.");
   }
 };
+showFields();
 </script>
 </body>
 </html>

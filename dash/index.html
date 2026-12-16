@@ -115,18 +115,23 @@ code { background:rgba(255,255,255,.1); padding:1px 5px; border-radius:6px; }
 .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; max-width:1300px; margin:0 auto; padding:18px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
 .side[hidden] ~ .col .topbar { display:none; }
 .tb-side { display:flex; align-items:center; gap:10px; min-width:150px; } .tb-side.end { justify-content:flex-end; }
+.tb-side .chip-ok, .tb-side #logout { white-space:nowrap; flex-shrink:0; }
 .avatar { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; font:900 16px var(--fd); background:linear-gradient(135deg, #FFB547, #FF7A59); color:#2A1305; position:relative; }
 .avatar::after { content:""; position:absolute; bottom:1px; inset-inline-end:1px; width:10px; height:10px; border-radius:50%; background:var(--good); border:2px solid #2A2D5A; }
 .round { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; color:var(--ink); }
 .round .ic { width:19px; height:19px; position:relative; z-index:1; }
 .bdot { position:absolute; z-index:2; top:6px; inset-inline-end:6px; min-width:16px; height:16px; padding:0 4px; border-radius:999px; background:#FF5D5D; color:#fff; font:800 10px/16px var(--fb); font-style:normal; text-align:center; }
-.topnav { display:flex; gap:2px; padding:4px; }
-.topnav a { position:relative; z-index:1; display:inline-flex; align-items:center; gap:7px; height:38px; padding:0 16px; border-radius:999px; color:var(--ink); text-decoration:none; font:500 14px var(--fb); white-space:nowrap; transition:background .25s; }
+.topnav { display:flex; gap:2px; padding:4px; min-width:0; flex:0 1 auto; overflow-x:auto; scrollbar-width:none; }   /* 16.12.2026: כשאין מקום (אייפד) הסרגל נגלל בתוכו, ולא כל הדף */
+.topnav::-webkit-scrollbar { display:none; }
+.tsteps { margin:10px 0 0; padding-inline-start:22px; display:grid; gap:8px; } .tsteps label { font-weight:400; display:block; cursor:pointer; } .tsteps input { margin-inline-end:6px; } details > summary { cursor:pointer; list-style-position:inside; }
+.topnav a { position:relative; z-index:1; display:inline-flex; align-items:center; gap:7px; height:38px; padding:0 12px; border-radius:999px; color:var(--ink); text-decoration:none; font:500 14px var(--fb); white-space:nowrap; transition:background .25s; }
 .topnav a .ic { width:16px; height:16px; }
 .topnav a:not([aria-current=page]):hover { background:rgba(255,255,255,.12); }
 .topnav a[aria-current=page] { font-weight:700; }
 .chip-ok { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 14px; border-radius:999px; background:var(--card); border:1px solid rgba(255,255,255,.22); font:700 13px var(--fb); -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur); }
-@media (max-width:1100px) { .topnav a .ic { display:none; } .tb-side { min-width:0; } }
+@media (max-width:1400px) { .topnav a .ic { display:none; } .tb-side { min-width:0; } }
+@media (max-width:1000px) { .topnav a { padding:0 8px; font-size:13px; } .topnav { gap:0; } }   /* אייפד: 9 הדפים נכנסים בלי לחתוך */
+@media (max-width:880px) { .topnav { flex-wrap:wrap; justify-content:center; overflow:visible; } .topnav a { height:32px; } }   /* 761–880: שתי שורות במקום לחתוך */
 @media (max-width:760px) { .topbar { display:none; } }
 /* דורש תשומת לב */
 .g21 { display:grid; grid-template-columns:minmax(0, 1.7fr) minmax(0, 1fr); gap:16px; }
@@ -199,11 +204,12 @@ code { background:rgba(255,255,255,.1); padding:1px 5px; border-radius:6px; }
   </svg><div class="mull"></div><div class="vig"></div>
 </div>
 <div class="shell"><nav class="side lg" id="side" aria-label="דפי הדאשבורד" hidden><b>Clearly</b>
-  <a href="#main" data-page="main"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lb">ראשי</span></a><a href="#users" data-page="users"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 100-6M22 21c0-3-2-5-4.5-5.6"/></svg><span class="lb">טבלת משתמשים</span></a><a href="#gifts" data-page="gifts"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8h16v-8M2 7h20v5H2zM12 7v13M12 7c-1.5-3-5-3-5-1s3 1 5 1c2 0 5 1 5-1s-3.5-2-5 1"/></svg><span class="lb">מתנות</span></a><a href="#ext" data-page="ext"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4a2 2 0 114 0v2h3v5h-2a2 2 0 100 4h2v5h-5v-2a2 2 0 10-4 0v2H5v-5h2a2 2 0 100-4H5V6h5V4z"/></svg><span class="lb">התוסף</span></a><a href="#testers" data-page="testers"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg><span class="lb">בודקים</span></a><a href="#reports" data-page="reports"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4h12l-1.5 4L16 12H4"/></svg><span class="lb">דיווחים</span></a><a href="#reservist" data-page="reservist"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6 6 .9-4.5 4.4 1 6.2L12 16.6 6.5 19.5l1-6.2L3 8.9 9 8z"/></svg><span class="lb">מילואים</span></a><a href="#words" data-page="words"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span class="lb">מילים חסומות</span></a></nav>
+  <a href="#main" data-page="main"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lb">ראשי</span></a><a href="#users" data-page="users"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 100-6M22 21c0-3-2-5-4.5-5.6"/></svg><span class="lb">טבלת משתמשים</span></a><a href="#gifts" data-page="gifts"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8h16v-8M2 7h20v5H2zM12 7v13M12 7c-1.5-3-5-3-5-1s3 1 5 1c2 0 5 1 5-1s-3.5-2-5 1"/></svg><span class="lb">מתנות</span></a>
+  <a href="#limits" data-page="limits"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span class="lb">מכסות אישיות</span></a><a href="#ext" data-page="ext"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4a2 2 0 114 0v2h3v5h-2a2 2 0 100 4h2v5h-5v-2a2 2 0 10-4 0v2H5v-5h2a2 2 0 100-4H5V6h5V4z"/></svg><span class="lb">התוסף</span></a><a href="#testers" data-page="testers"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg><span class="lb">בודקים</span></a><a href="#reports" data-page="reports"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4h12l-1.5 4L16 12H4"/></svg><span class="lb">דיווחים</span></a><a href="#reservist" data-page="reservist"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6 6 .9-4.5 4.4 1 6.2L12 16.6 6.5 19.5l1-6.2L3 8.9 9 8z"/></svg><span class="lb">מילואים</span></a><a href="#words" data-page="words"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span class="lb">מילים חסומות</span></a></nav>
 <div class="col">
   <header class="topbar" id="topbar">
     <div class="tb-side"><span class="avatar" id="meAv" aria-hidden="true">ג</span><a class="lg round" href="#main" id="bell" aria-label="דורש תשומת לב"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg><i class="bdot" id="bellN" hidden></i></a></div>
-    <nav class="lg topnav" id="topnav" aria-label="דפי הדאשבורד"><a href="#main" data-page="main"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>ראשי</a><a href="#users" data-page="users"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 100-6M22 21c0-3-2-5-4.5-5.6"/></svg>טבלת משתמשים</a><a href="#gifts" data-page="gifts"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8h16v-8M2 7h20v5H2zM12 7v13M12 7c-1.5-3-5-3-5-1s3 1 5 1c2 0 5 1 5-1s-3.5-2-5 1"/></svg>מתנות</a><a href="#ext" data-page="ext"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4a2 2 0 114 0v2h3v5h-2a2 2 0 100 4h2v5h-5v-2a2 2 0 10-4 0v2H5v-5h2a2 2 0 100-4H5V6h5V4z"/></svg>התוסף</a><a href="#testers" data-page="testers"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>בודקים</a><a href="#reports" data-page="reports"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4h12l-1.5 4L16 12H4"/></svg>דיווחים</a><a href="#reservist" data-page="reservist"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6 6 .9-4.5 4.4 1 6.2L12 16.6 6.5 19.5l1-6.2L3 8.9 9 8z"/></svg>מילואים</a><a href="#words" data-page="words"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>מילים</a></nav>
+    <nav class="lg topnav" id="topnav" aria-label="דפי הדאשבורד"><a href="#main" data-page="main"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>ראשי</a><a href="#users" data-page="users"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 100-6M22 21c0-3-2-5-4.5-5.6"/></svg>משתמשים</a><a href="#gifts" data-page="gifts"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8h16v-8M2 7h20v5H2zM12 7v13M12 7c-1.5-3-5-3-5-1s3 1 5 1c2 0 5 1 5-1s-3.5-2-5 1"/></svg>מתנות</a><a href="#limits" data-page="limits"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>מכסות</a><a href="#ext" data-page="ext"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4a2 2 0 114 0v2h3v5h-2a2 2 0 100 4h2v5h-5v-2a2 2 0 10-4 0v2H5v-5h2a2 2 0 100-4H5V6h5V4z"/></svg>התוסף</a><a href="#testers" data-page="testers"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>בודקים</a><a href="#reports" data-page="reports"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4h12l-1.5 4L16 12H4"/></svg>דיווחים</a><a href="#reservist" data-page="reservist"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6 6 .9-4.5 4.4 1 6.2L12 16.6 6.5 19.5l1-6.2L3 8.9 9 8z"/></svg>מילואים</a><a href="#words" data-page="words"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>מילים</a></nav>
     <div class="tb-side end"><span class="chip-ok" title="נכנסת עם קוד מהטלפון">🔐 מאומת</span><button class="link small" type="button" id="logout">יציאה</button></div>
   </header>
   <div class="wrap" id="app"><p class="muted">טוען…</p></div>
@@ -579,12 +585,78 @@ function editCell(btn) {
 }
 
 // ---------- ניווט בין הדפים (תפריט הצד) ----------
-const TITLES = { main: "דאשבורד", users: "טבלת משתמשים", gifts: "מתנות", ext: "התוסף", testers: "בודקי האפליקציה", reports: "דיווחים", reservist: "מילואים", words: "מילים חסומות" };
+const TITLES = { main: "דאשבורד", users: "טבלת משתמשים", gifts: "מתנות", limits: "מכסות אישיות", ext: "התוסף", testers: "בודקי האפליקציה", reports: "דיווחים", reservist: "מילואים", words: "מילים חסומות" };
 function route() {
   const h = location.hash.slice(1), page = TITLES[h] ? h : "main";
   document.querySelectorAll("#side a, #topnav a").forEach((a) => (a.dataset.page === page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  const cur = document.querySelector("#topnav a[aria-current]"), tn = document.getElementById("topnav");   // הדף הנוכחי תמיד גלוי בסרגל (כשהוא נגלל)
+  if (cur && tn && tn.scrollWidth > tn.clientWidth) { const a = cur.getBoundingClientRect(), b = tn.getBoundingClientRect(); if (a.left < b.left || a.right > b.right) tn.scrollLeft += a.left < b.left ? a.left - b.left - 8 : a.right - b.right + 8; }
   document.title = "Clearly · " + TITLES[page];
-  if (page === "users") loadUsers(); else if (page === "gifts") loadGifts(); else if (page === "ext") loadExt(); else if (page === "testers") loadTesters(); else if (page === "reports") loadReports(); else if (page === "reservist") loadReservist(); else if (page === "words") loadWords(); else load();
+  if (page === "users") loadUsers(); else if (page === "gifts") loadGifts(); else if (page === "limits") loadLimits(); else if (page === "ext") loadExt(); else if (page === "testers") loadTesters(); else if (page === "reports") loadReports(); else if (page === "reservist") loadReservist(); else if (page === "words") loadWords(); else load();
+}
+// ---------- 🎚️ מכסות אישיות (16.12.2026): להגדיל (או להקטין) למשתמש מסוים, מראש ----------
+// סיכומים (כולל העלאת קובץ לסיכום), צילומי לוח, שאלות לעוזר ומבחנים – ביום. ריק = ברירת המחדל. השרת: admin_limits / admin_limits_set / admin_limits_delete.
+const LIM = [
+  { k: "summary", t: "סיכומים", def: "5 (Plus 30)" },
+  { k: "vision", t: "צילומי לוח", def: "3 (פרמיום 10)" },
+  { k: "ask", t: "שאלות לעוזר", def: "5 (Plus 50)" },
+  { k: "quiz", t: "מבחנים", def: "3 + שיתופים" },
+];
+async function loadLimits() {
+  app.innerHTML = '<p class="muted">טוען…</p>';
+  const [{ data: raw, error }, us] = await Promise.all([rpc("admin_limits"), USERS ? { data: USERS } : rpc("admin_users")]);
+  if (error && /mfa_required/.test(error.message)) return mfaRequired();
+  if (!USERS && Array.isArray(us?.data)) USERS = us.data;
+  const data = Array.isArray(raw) ? raw : [], users = USERS || [];
+  const label = (u) => [u.full_name || u.first || (u.username ? "@" + u.username : ""), u.email || ""].filter(Boolean).join(" – ");   // שם – מייל (בלי @ באמצע: מבלבל את כיוון הטקסט)
+  const fmt = (v) => (v ? new Date(v + "T12:00:00").toLocaleDateString("he-IL") : "");
+  app.innerHTML = `<div class="head"><div><h1><span class="over">Clearly · דאשבורד</span>🎚️ מכסות אישיות</h1><p class="muted small" style="margin:2px 0 0">להגדיל (או להקטין) למשתמש מסוים, מראש: סיכומים (כולל העלאת קובץ), צילומי לוח, שאלות לעוזר ומבחנים – ביום. שדה ריק = ברירת המחדל.</p></div></div>
+    ${error ? `<section class="card"><p class="err">${sqlMissing(error.message) ? "צריך קודם להריץ ב-Supabase את קובץ ה-SQL של 16.12 (server/supabase/להריץ-עכשיו-16.12-מכסות.sql)." : esc(hebErr(error.message))}</p></section>` : `
+    <section class="card"><h2 id="limH">מכסה אישית</h2>
+      <form class="form-row" id="lf" style="margin-top:10px">
+        <label>משתמש<input id="lUser" list="lUsers" required autocomplete="off" dir="auto" placeholder="שם, @שם משתמש או מייל"></label>
+        <datalist id="lUsers">${users.map((u) => `<option value="${esc(label(u))}"></option>`).join("")}</datalist>
+        ${LIM.map((l) => `<label>${l.t} ביום<input type="number" id="l_${l.k}" min="0" max="500" step="1" inputmode="numeric" placeholder="${esc(l.def)}"></label>`).join("")}
+        <label>עד תאריך (לא חובה)<input type="date" id="lUntil"></label>
+        <label>הערה (לא חובה)<input id="lNote" maxlength="200" placeholder="למשל: בודק אנדרואיד"></label>
+        <button class="btn pri" type="submit">💾 שמירה</button>
+      </form>
+      <p class="note">המכסה האישית גוברת על הכללים הרגילים (גם על השלמת החומר מהעבר). 0 = חסום. כל השדות ריקים ושמירה = חזרה לברירת המחדל. התקרה של כל האתר עדיין חלה על כולם.</p></section>
+    <section class="card"><h2>מי שיש לו מכסה אישית (${data.length})</h2>
+      ${data.length ? `<div class="scroll"><table><thead><tr><th>משתמש</th>${LIM.map((l) => `<th>${l.t}<br><span class="muted small">היום / מכסה</span></th>`).join("")}<th>עד</th><th>הערה</th><th></th></tr></thead><tbody>
+      ${data.map((r) => `<tr${r.active ? "" : ' class="muted"'}><td>${esc(r.name || "")}${r.username ? ` <span class="muted" dir="ltr">@${esc(r.username)}</span>` : ""}<br><span class="muted small" dir="ltr">${esc(r.email || "")}</span></td>
+        ${LIM.map((l) => `<td>${r[l.k] == null ? '<span class="muted">רגיל</span>' : `${r.used?.[l.k] ?? 0} / <b>${r[l.k]}</b>`}</td>`).join("")}
+        <td>${r.until ? fmt(r.until) + (r.active ? "" : " (נגמר)") : "∞"}</td><td>${esc(r.note || "")}</td>
+        <td style="white-space:nowrap"><button class="btn" type="button" data-ledit="${esc(r.user_id)}">עריכה</button> <button class="btn" type="button" data-ldel="${esc(r.user_id)}">מחיקה</button></td></tr>`).join("")}
+      </tbody></table></div>` : '<p class="muted">עוד אין. כל המשתמשים עם ברירת המחדל.</p>'}</section>`}`;
+  const f = $("#lf"); if (!f) return;
+  if (LIM_PREFILL) {   // הגיע מ"🎚️ מכסה" בדף הבודקים: הבודק + 10 סיכומים (נשמר רק בלחיצה על שמירה)
+    const u = users.find((x) => x.id === LIM_PREFILL), r = data.find((x) => x.user_id === LIM_PREFILL); LIM_PREFILL = null;
+    if (u) { $("#lUser").value = label(u); LIM.forEach((l) => ($("#l_" + l.k).value = r?.[l.k] ?? (l.k === "summary" ? 10 : ""))); $("#lNote").value = r?.note || "בודק/ת אפליקציה"; $("#limH").textContent = "מכסה לבודק/ת: " + (u.full_name || u.email || ""); $("#l_summary").focus(); }
+  }
+  const byLabel = new Map(users.map((u) => [label(u), u]));
+  const find = (v) => { v = v.trim(); if (byLabel.has(v)) return byLabel.get(v); const lo = v.toLowerCase().replace(/^@/, "");
+    const m = users.filter((u) => [u.email, u.username, u.full_name].some((x) => x && String(x).toLowerCase() === lo)); return m.length === 1 ? m[0] : null; };
+  const num = (id) => { const v = $("#" + id).value.trim(); return v === "" ? null : Math.max(0, Math.min(500, Math.round(+v))); };
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const u = find($("#lUser").value); if (!u) return toast("לא מצאתי את המשתמש – בחרו מהרשימה", true);
+    const b = f.querySelector("button[type=submit]"); b.disabled = true;
+    const { error: se } = await rpc("admin_limits_set", { p_user: u.id, p_summary: num("l_summary"), p_vision: num("l_vision"), p_ask: num("l_ask"), p_quiz: num("l_quiz"), p_until: $("#lUntil").value || null, p_note: $("#lNote").value.trim() || null });
+    b.disabled = false;
+    if (se) return toast(hebErr(se.message), true);
+    toast(LIM.every((l) => num("l_" + l.k) === null) ? "חזר לברירת המחדל" : "נשמר ✓"); loadLimits();
+  };
+  app.querySelectorAll("[data-ledit]").forEach((b) => (b.onclick = () => {
+    const r = data.find((x) => x.user_id === b.dataset.ledit), u = users.find((x) => x.id === r.user_id);
+    $("#lUser").value = u ? label(u) : r.email || ""; LIM.forEach((l) => ($("#l_" + l.k).value = r[l.k] ?? ""));
+    $("#lUntil").value = r.until || ""; $("#lNote").value = r.note || ""; $("#limH").textContent = "עריכת מכסה: " + (r.name || r.email || ""); $("#l_summary").focus();
+  }));
+  app.querySelectorAll("[data-ldel]").forEach((b) => (b.onclick = async () => {
+    if (!confirm("למחוק את המכסה האישית? המשתמש יחזור לברירת המחדל.")) return;
+    const { error: de } = await rpc("admin_limits_delete", { p_user: b.dataset.ldel }); if (de) return toast(hebErr(de.message), true);
+    toast("נמחק – חזר לברירת המחדל"); loadLimits();
+  }));
 }
 // ---------- 🎁 מתנות: מתנה לחבר לפי מייל (חודשיים / לכל החיים, המסלול הרגיל) ----------
 const GIFT_ST = { active: "פעילה", life: "לכל החיים", waiting: "מחכה שיירשם", expired: "נגמרה", revoked: "בוטלה" };
@@ -627,12 +699,28 @@ const PHONE = { android: "אנדרואיד", iphone: "אייפון", other: "א�
 const H48 = 48 * 3600e3;
 // מתי היה/תה פעיל/ה: "לפני 3 שעות" / "אתמול" / "לפני 4 ימים"
 const agoH = (v) => { if (!v) return "–"; const ms = Date.now() - new Date(v); if (ms < 3600e3) return "בשעה האחרונה"; const h = Math.floor(ms / 3600e3); if (h < 24) return `לפני ${h} שעות`; const d = Math.floor(h / 24); return d === 1 ? "אתמול" : `לפני ${d} ימים`; };
+// 16.12.2026: השלבים של הבדיקה הסגורה – כתובים בדף, כדי שגיא לא יאבד אותם. הסימון נשמר בדפדפן הזה.
+const TSTEPS = [
+  ["recruit", "גיוס", "שולחים את הודעת הגיוס (בתור האישורים) לקבוצת ה-Early Access ולחברים. המטרה: 12 עם אנדרואיד לפחות, ועדיף 15–20 כגיבוי."],
+  ["verify", "חשבון Play Console", "Play Console: מסיימים אימות זהות וטלפון, ומגדירים את clearlyappsupport@gmail.com כמייל ליצירת קשר."],
+  ["content", "פרטי האפליקציה", "Play Console ← App content: מדיניות פרטיות (clearlyapp.io/privacy), Data safety, דירוג תוכן, קהל יעד. ובדף החנות: שם, תיאור, אייקון וצילומי מסך."],
+  ["track", "בדיקה סגורה", "Testing ← Closed testing ← Create track ← מעלים את קובץ האנדרואיד (build 10 מ-Expo) ← Testers: מדביקים את המיילים (הכפתור \"העתק מיילי אנדרואיד\" למטה) ← שולחים לבדיקה של גוגל."],
+  ["link", "קישור הצטרפות", "אחרי שגוגל מאשרת: מעתיקים את קישור ההצטרפות (Copy link) ושולחים לכל בודק בפרטי (הודעה 2 בתור האישורים). מסמנים \"הוזמן\" בטבלה."],
+  ["accounts", "חשבונות ומכסה", "לכל בודק: לאשר את החשבון ב-Clearly (טבלת משתמשים), ולהגדיל מכסה בכפתור 🎚️ (למשל 10 סיכומים)."],
+  ["follow", "14 יום", "כל יום מסתכלים כאן: מי לא נכנס 48 שעות (⚠️) מקבל תזכורת. מסמנים \"הצטרף\" למי שהתקין. צריך 12 שנשארים 14 יום ברצף."],
+  ["prod", "בקשה לחנות", "אחרי 14 יום עם 12 לפחות: Play Console ← Dashboard ← Apply for production, ממלאים את השאלון על הבדיקה (מה נבדק ומה תוקן)."],
+  ["ios", "אייפון", "TestFlight (App Store Connect ← TestFlight ← External testers): מוסיפים את מיילי ה-Apple ID (הכפתור \"העתק מיילי אייפון\"). אין חובת 12 בודקים באפל."],
+];
+let LIM_PREFILL = null;   // לחיצה על 🎚️ אצל בודק – פותח את "מכסות אישיות" עם הבודק ו-10 סיכומים, עד שגיא לוחץ שמירה
 async function loadTesters() {
   app.innerHTML = '<p class="muted">טוען…</p>';
   const { data: raw, error } = await rpc("admin_testers"); const data = Array.isArray(raw) ? raw : [];
   if (error && /mfa_required/.test(error.message)) return mfaRequired();
   const fmt = (v) => new Date(v).toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem" });
   const android = data.filter((t) => t.phone === "android" || t.phone === "both");
+  const iphone = data.filter((t) => t.phone === "iphone" || t.phone === "both");
+  const joinedA = android.filter((t) => t.joined_at).length;
+  const done = new Set(ls.get("tsteps", []));
   const tracked = data.filter((t) => t.has_account && !t.uses_demo);   // רק מי שיש לו חשבון אישי אפשר למדוד
   const active = tracked.filter((t) => t.last_seen && Date.now() - new Date(t.last_seen) < H48);
   const idle = tracked.length - active.length;
@@ -647,18 +735,35 @@ async function loadTesters() {
   };
   app.innerHTML = `<div class="head"><div><h1><span class="over">Clearly · דאשבורד</span>📱 בודקי האפליקציה</h1><p class="muted small" style="margin:2px 0 0">מי שנרשם בטופס <span dir="ltr">clearlyapp.io/testers</span>. גוגל צריכה לפחות 12 בודקים שמשתמשים 14 ימים ברציפות.</p></div></div>
     ${error ? `<section class="card"><p class="err">${sqlMissing(error.message) ? "צריך קודם להריץ ב-Supabase את קובץ ה-SQL של 10.12 (מעקב בודקים)." : esc(hebErr(error.message))}</p></section>` : `
+    <section class="card"><details${done.size >= TSTEPS.length ? "" : " open"}><summary><h2 style="display:inline">📋 מה עושים עם הבודקים – שלב אחרי שלב (${done.size}/${TSTEPS.length})</h2></summary>
+      <ol class="tsteps">${TSTEPS.map(([k, t, d]) => `<li><label><input type="checkbox" data-tstep="${k}"${done.has(k) ? " checked" : ""}> <b>${t}:</b> ${esc(d)}</label></li>`).join("")}</ol>
+      <p class="note">הסימון נשמר בדפדפן הזה בלבד. הודעת הגיוס והודעת הקישור: marketing-studio/approvals/queue.md.</p></details></section>
     <section class="card big48"><b>${active.length} מתוך ${tracked.length}</b><span>פעילים ב-48 השעות האחרונות</span>${idle ? `<span class="warn48">⚠️ ${idle} לא נכנסו 48 שעות – כדאי לשלוח להם תזכורת</span>` : tracked.length ? '<span class="pill on">כולם פעילים ✓</span>' : ""}</section>
     <div class="minis">
       <div class="card kpi"><b>${data.length}</b><span>נרשמו לבדיקה</span></div>
       <div class="card kpi"><b>${android.length}</b><span>עם אנדרואיד</span></div>
       <div class="card kpi"><b>${Math.max(0, 12 - android.length)}</b><span>חסרים עד 12</span></div>
+      <div class="card kpi"><b>${joinedA}</b><span>הצטרפו (אנדרואיד)</span></div>
       <div class="card kpi"><b>${data.filter((t) => t.uses_demo).length}</b><span>עם חשבון ההדגמה</span></div>
     </div>
-    <section class="card"><div class="head"><h2>הבודקים (${data.length})</h2><button class="btn pri sm" type="button" id="tCopy" ${android.length ? "" : "disabled"}>📋 העתק את כל המיילים (אנדרואיד)</button></div>
-      <div class="scroll"><table><thead><tr><th>שם</th><th>טלפון</th><th>נרשם ל-Clearly</th><th>אושר</th><th>מודל</th><th>פעיל/ה לאחרונה</th><th>נרשם לבדיקה</th><th></th></tr></thead><tbody>
-      ${data.map((t) => `<tr${!t.uses_demo && t.has_account && (!t.last_seen || Date.now() - new Date(t.last_seen) >= H48) ? ' class="row48"' : ""}><td>${esc(t.name)}<div class="muted small" dir="ltr" style="text-align:right">${esc(t.email)}</div></td><td>${PHONE[t.phone] || ""}${t.phone_other ? `: ${esc(t.phone_other)}` : ""}</td><td>${acc(t)}</td><td>${appr(t)}</td><td>${mdl(t)}</td><td>${seen(t)}</td><td>${fmt(t.created_at)}</td><td style="white-space:nowrap"><button class="link small" type="button" data-tdemo="${t.id}" data-on="${t.uses_demo ? 0 : 1}">${t.uses_demo ? "בלי הדגמה" : "סמן הדגמה"}</button> · <button class="link small" type="button" data-trm="${t.id}">הסרה</button></td></tr>`).join("") || '<tr><td colspan="8" class="muted">עוד אף אחד לא נרשם</td></tr>'}
+    <section class="card"><div class="head"><h2>הבודקים (${data.length})</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" type="button" id="tCopy" ${android.length ? "" : "disabled"}>📋 העתק מיילי אנדרואיד (${android.length})</button><button class="btn sm" type="button" id="tCopyA" ${iphone.length ? "" : "disabled"}>📋 העתק מיילי אייפון (${iphone.length})</button></div></div>
+      <div class="scroll"><table><thead><tr><th>שם</th><th>מכשיר</th><th>מוסד</th><th>הוזמן</th><th>הצטרף</th><th>נרשם ל-Clearly</th><th>אושר</th><th>מודל</th><th>פעיל/ה לאחרונה</th><th>נרשם לבדיקה</th><th></th></tr></thead><tbody>
+      ${data.map((t) => `<tr${!t.uses_demo && t.has_account && (!t.last_seen || Date.now() - new Date(t.last_seen) >= H48) ? ' class="row48"' : ""}><td>${esc(t.name)}<div class="muted small" dir="ltr" style="text-align:right">${esc(t.email)}</div>${t.apple_email ? `<div class="muted small" dir="ltr" style="text-align:right">🍏 ${esc(t.apple_email)}</div>` : ""}${t.clearly_email ? `<div class="muted small" dir="ltr" style="text-align:right">Clearly: ${esc(t.clearly_email)}</div>` : ""}${t.whatsapp ? `<a class="small" href="https://wa.me/${esc(String(t.whatsapp).replace(/^\+/, "").replace(/^0/, "972"))}" target="_blank" rel="noopener" dir="ltr">💬 ${esc(t.whatsapp)}</a>` : ""}</td><td>${PHONE[t.phone] || ""}${t.phone_other ? `: ${esc(t.phone_other)}` : ""}${t.device ? `<div class="muted small">${esc(t.device)}</div>` : ""}</td><td>${esc(t.uni || "–")}</td>
+        <td><button class="link small" type="button" data-tmark="invited" data-id="${t.id}" data-on="${t.invited_at ? 0 : 1}" aria-pressed="${!!t.invited_at}" aria-label="${esc(`הוזמן/ה: ${t.name}${t.invited_at ? " – מסומן, לחיצה מבטלת" : ""}`)}">${t.invited_at ? "✓ " + fmt(t.invited_at) : "סמן"}</button></td>
+        <td><button class="link small" type="button" data-tmark="joined" data-id="${t.id}" data-on="${t.joined_at ? 0 : 1}" aria-pressed="${!!t.joined_at}" aria-label="${esc(`הצטרף/ה: ${t.name}${t.joined_at ? " – מסומן, לחיצה מבטלת" : ""}`)}">${t.joined_at ? "✓ " + fmt(t.joined_at) : "סמן"}</button></td><td>${acc(t)}</td><td>${appr(t)}</td><td>${mdl(t)}</td><td>${seen(t)}</td><td>${fmt(t.created_at)}</td><td style="white-space:nowrap"><button class="link small" type="button" data-tdemo="${t.id}" data-on="${t.uses_demo ? 0 : 1}">${t.uses_demo ? "בלי הדגמה" : "סמן הדגמה"}</button> · <button class="link small" type="button" data-trm="${t.id}">הסרה</button>${t.user_id && !t.uses_demo ? ` · <button class="link small" type="button" data-tlim="${esc(t.user_id)}">🎚️ מכסה</button>` : ""}</td></tr>`).join("") || '<tr><td colspan="11" class="muted">עוד אף אחד לא נרשם</td></tr>'}
       </tbody></table></div>
       <p class="note">⚠️ = לא נכנס/ה לאפליקציה או לאתר 48 שעות. "הדגמה" = בודק/ת עם חשבון ההדגמה המשותף, ולכן אין מדידה אישית. את המיילים מדביקים ב-Play Console ← Testing ← Closed testing ← Testers.</p></section>`}`;
+  app.querySelectorAll("[data-tstep]").forEach((c) => (c.onchange = () => { const s2 = new Set(ls.get("tsteps", [])); c.checked ? s2.add(c.dataset.tstep) : s2.delete(c.dataset.tstep); ls.set("tsteps", [...s2]); const h = c.closest("details").querySelector("summary h2"); h.textContent = h.textContent.replace(/\(\d+\//, `(${s2.size}/`); }));
+  $("#tCopyA") && ($("#tCopyA").onclick = async () => {
+    const list = iphone.map((t) => t.apple_email || t.email).join(", ");
+    try { await navigator.clipboard.writeText(list); toast(`הועתקו ${iphone.length} מיילים ✓`); } catch { prompt("העתק/י את המיילים:", list); }
+  });
+  app.querySelectorAll("[data-tmark]").forEach((b) => (b.onclick = async () => {
+    const { error: me } = await rpc("admin_tester_mark", { p_id: +b.dataset.id, p_step: b.dataset.tmark, p_on: b.dataset.on === "1" });
+    if (me) return toast(sqlMissing(me.message) ? "צריך קודם להריץ את קובץ ה-SQL של 16.12 (טופס הבודקים)" : hebErr(me.message), true);
+    toast("עודכן ✓"); loadTesters();
+  }));
+  app.querySelectorAll("[data-tlim]").forEach((b) => (b.onclick = () => { LIM_PREFILL = b.dataset.tlim; location.hash = "limits"; }));
   $("#tCopy") && ($("#tCopy").onclick = async () => {
     const list = android.map((t) => t.email).join(", ");
     try { await navigator.clipboard.writeText(list); toast(`הועתקו ${android.length} מיילים ✓`); } catch { prompt("העתק/י את המיילים:", list); }
