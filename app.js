@@ -1854,8 +1854,13 @@ function termsNotice() {
   if (seen >= api.TERMS_VERSION || view.querySelector("#termsNotice")) return;
   view.insertAdjacentHTML("afterbegin", `<div class="notice" id="termsNotice" role="status" style="margin:12px auto;max-width:900px">
     <b>עדכנו את מדיניות הפרטיות (15.12.2026).</b> צילומי לוח נשלחים לכלי ה-AI להסבר בלבד, ונשמרים רק אם בחרתם. פירטנו גם את הספקים, אימות המילואים ודף <a href="/cancel/">ביטולים והחזרים</a>.
-    <div class="row" style="margin-top:8px"><a class="btn ghost" href="#legal-terms">לתנאי השימוש</a><a class="btn ghost" href="#legal-privacy">למדיניות הפרטיות</a><button class="btn" id="termsOk">הבנתי</button></div></div>`);
-  $("#termsOk").onclick = () => { try { localStorage.setItem("clearly-terms-seen", api.TERMS_VERSION); } catch { /* */ } $("#termsNotice")?.remove(); };
+    <div class="row" style="margin-top:8px"><a class="btn ghost" href="#legal-terms">לתנאי השימוש</a><a class="btn ghost" href="#legal-privacy">למדיניות הפרטיות</a><button class="btn" id="termsOk">מאשר</button></div></div>`);
+  // "מאשר" (גיא 17.12.2026): נשמר בדפדפן מיד, וגם בפרופיל בשרת – כך ההודעה נעלמת לתמיד, בכל המכשירים
+  $("#termsOk").onclick = () => {
+    try { localStorage.setItem("clearly-terms-seen", api.TERMS_VERSION); } catch { /* */ }
+    $("#termsNotice")?.remove();
+    api.acceptTerms().catch((e) => logError("acceptTerms", e));
+  };
 }
 
 async function route() {

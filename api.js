@@ -186,6 +186,12 @@ export async function deleteAccount() {
   await signOut();
 }
 // מעקב, משוב ודיווחים נשמרים באזור פרטי בשרת – רק דרך פונקציות (אין גישה ישירה לטבלאות)
+// "מאשר" בהודעה על עדכון התנאים (17.12.2026): נשמר בפרופיל בשרת, כדי שההודעה לא תחזור באף מכשיר
+export async function acceptTerms() {
+  const { data, error } = await sb.rpc("accept_terms", { p_version: TERMS_VERSION });
+  if (error) throw error;
+  if (me) me = { ...me, terms_version: data || TERMS_VERSION };
+}
 export async function track(name) { if (user()) sb.rpc("track_event", { p_name: name.slice(0, 60) }).then(() => {}); }
 export async function sendFeedback(data) { ok(await sb.rpc("send_feedback", { p_data: data })); }
 export async function report({ target, post, reason }) {
