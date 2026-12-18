@@ -341,7 +341,12 @@ export function initPlanner(ctx) {
       <div class="list">${box.items.filter((x) => !notBell(x)).map((x) => `<a class="item msg ${x.read ? "" : "unread"}" data-id="${esc(x.id)}" href="${esc(x.link || "#inbox")}" ${x.ext ? 'target="_blank" rel="noopener"' : ""}><span class="micon">${x.icon}</span><span style="min-width:0;flex:1"><span class="t">${esc(x.title)}</span><br><span class="small muted">${x.body}</span></span><span class="small muted"><bdi>${new Date(x.at).toLocaleDateString("he-IL", { day: "numeric", month: "numeric" })}</bdi></span></a>`).join("") || '<p class="muted">אין הודעות כרגע. כאן יופיעו תזכורות למבחנים ולהגשות, סיכומים חדשים, חדש במודל, וסיכום שבועי במוצאי שבת.</p>'}</div>
     </div>`;
     const mark = async (ids) => { const b = await inboxStore(); b.items.forEach((x) => ids.includes(x.id) && (x.read = true)); await store.putItem(b); paintBadge(b); };
-    view.querySelectorAll(".msg").forEach((a) => a.addEventListener("click", () => mark([a.dataset.id])));
+    // "חזרה" מהתראה שנפתחה ← חוזרים לכאן, לאותו מקום בגלילה (גיא 17.12.2026)
+    view.querySelectorAll(".msg").forEach((a) => a.addEventListener("click", () => {
+      const to = (a.getAttribute("href") || "").replace(/^#/, "");
+      if (to && to !== "inbox" && !a.target) { try { sessionStorage.setItem("clearly-back-inbox", JSON.stringify({ to, y: scrollY })); } catch { /* */ } }
+      mark([a.dataset.id]);
+    }));
     $("#readAll") && ($("#readAll").onclick = async () => { await mark(box.items.filter((x) => !notBell(x)).map((x) => x.id)); inbox(); });
   }
 

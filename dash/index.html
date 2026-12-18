@@ -597,7 +597,8 @@ function route() {
 // ---------- 🎚️ מכסות אישיות (16.12.2026): להגדיל (או להקטין) למשתמש מסוים, מראש ----------
 // סיכומים (כולל העלאת קובץ לסיכום), צילומי לוח, שאלות לעוזר ומבחנים – ביום. ריק = ברירת המחדל. השרת: admin_limits / admin_limits_set / admin_limits_delete.
 const LIM = [
-  { k: "summary", t: "סיכומים", def: "5 (Plus 30)" },
+  { k: "summary", t: "סיכומים מהעלאה", def: "5 (Plus 30)" },
+  { k: "summary_auto", t: "סיכומים אוטומטיים מהמודל", def: "יחד עם ההעלאות" },   // 17.12.2026: מכסה נפרדת (למשל משתמש חדש עם הרבה חומר ישן)
   { k: "vision", t: "צילומי לוח", def: "3 (פרמיום 10)" },
   { k: "ask", t: "שאלות לעוזר", def: "5 (Plus 50)" },
   { k: "quiz", t: "מבחנים", def: "3 + שיתופים" },
@@ -610,7 +611,7 @@ async function loadLimits() {
   const data = Array.isArray(raw) ? raw : [], users = USERS || [];
   const label = (u) => [u.full_name || u.first || (u.username ? "@" + u.username : ""), u.email || ""].filter(Boolean).join(" – ");   // שם – מייל (בלי @ באמצע: מבלבל את כיוון הטקסט)
   const fmt = (v) => (v ? new Date(v + "T12:00:00").toLocaleDateString("he-IL") : "");
-  app.innerHTML = `<div class="head"><div><h1><span class="over">Clearly · דאשבורד</span>🎚️ מכסות אישיות</h1><p class="muted small" style="margin:2px 0 0">להגדיל (או להקטין) למשתמש מסוים, מראש: סיכומים (כולל העלאת קובץ), צילומי לוח, שאלות לעוזר ומבחנים – ביום. שדה ריק = ברירת המחדל.</p></div></div>
+  app.innerHTML = `<div class="head"><div><h1><span class="over">Clearly · דאשבורד</span>🎚️ מכסות אישיות</h1><p class="muted small" style="margin:2px 0 0">להגדיל (או להקטין) למשתמש מסוים, מראש: סיכומים מהעלאה, סיכומים אוטומטיים מהמודל, צילומי לוח, שאלות לעוזר ומבחנים – ביום. שדה ריק = ברירת המחדל. ו-🏦 בנק: סיכומים נוספים חד-פעמיים.</p></div></div>
     ${error ? `<section class="card"><p class="err">${sqlMissing(error.message) ? "צריך קודם להריץ ב-Supabase את קובץ ה-SQL של 16.12 (server/supabase/להריץ-עכשיו-16.12-מכסות.sql)." : esc(hebErr(error.message))}</p></section>` : `
     <section class="card"><h2 id="limH">מכסה אישית</h2>
       <form class="form-row" id="lf" style="margin-top:10px">
@@ -618,17 +619,23 @@ async function loadLimits() {
         <datalist id="lUsers">${users.map((u) => `<option value="${esc(label(u))}"></option>`).join("")}</datalist>
         ${LIM.map((l) => `<label>${l.t} ביום<input type="number" id="l_${l.k}" min="0" max="500" step="1" inputmode="numeric" placeholder="${esc(l.def)}"></label>`).join("")}
         <label>עד תאריך (לא חובה)<input type="date" id="lUntil"></label>
+        <label>🏦 להוסיף לבנק (חד-פעמי)<input type="number" id="lBonus" min="-1000" max="1000" step="1" inputmode="numeric" placeholder="למשל 30"></label>
         <label>הערה (לא חובה)<input id="lNote" maxlength="200" placeholder="למשל: בודק אנדרואיד"></label>
         <button class="btn pri" type="submit">💾 שמירה</button>
       </form>
-      <p class="note">המכסה האישית גוברת על הכללים הרגילים (גם על השלמת החומר מהעבר). 0 = חסום. כל השדות ריקים ושמירה = חזרה לברירת המחדל. התקרה של כל האתר עדיין חלה על כולם.</p></section>
-    <section class="card"><h2>מי שיש לו מכסה אישית (${data.length})</h2>
-      ${data.length ? `<div class="scroll"><table><thead><tr><th>משתמש</th>${LIM.map((l) => `<th>${l.t}<br><span class="muted small">היום / מכסה</span></th>`).join("")}<th>עד</th><th>הערה</th><th></th></tr></thead><tbody>
+      <p class="note">המכסה האישית גוברת על הכללים הרגילים (גם על השלמת החומר מהעבר). 0 = חסום. כל השדות ריקים ושמירה = חזרה לברירת המחדל. התקרה של כל האתר עדיין חלה על כולם.<br>
+      <b>סיכומים אוטומטיים מהמודל</b> ריק = נספרים יחד עם ההעלאות (5 ביום). מספר = מונה נפרד, למשל 20 למשתמש חדש עם הרבה חומר ישן.<br>
+      <b>🏦 בנק</b> = סיכומים נוספים חד-פעמיים (לא כל יום): נכנסים לשימוש רק כשהמכסה היומית נגמרה, עד שהבנק מתרוקן. מספר שלילי = להוריד מהבנק. מכסה 0 (חסום) – גם הבנק לא עוקף.</p></section>
+    <section class="card"><h2>מי שיש לו מכסה אישית או בנק (${data.length})</h2>
+      ${data.length ? `<div class="scroll"><table><thead><tr><th>משתמש</th>${LIM.map((l) => `<th>${l.t}<br><span class="muted small">היום / מכסה</span></th>`).join("")}<th>🏦 בנק<br><span class="muted small">נשאר / ניתן</span></th><th>עד</th><th>הערה</th><th></th></tr></thead><tbody>
       ${data.map((r) => `<tr${r.active ? "" : ' class="muted"'}><td>${esc(r.name || "")}${r.username ? ` <span class="muted" dir="ltr">@${esc(r.username)}</span>` : ""}<br><span class="muted small" dir="ltr">${esc(r.email || "")}</span></td>
         ${LIM.map((l) => `<td>${r[l.k] == null ? '<span class="muted">רגיל</span>' : `${r.used?.[l.k] ?? 0} / <b>${r[l.k]}</b>`}</td>`).join("")}
+        <td>${r.bonus ? `<b>${r.bonus}</b> / ${r.bonus_granted || r.bonus}` : '<span class="muted">–</span>'}</td>
         <td>${r.until ? fmt(r.until) + (r.active ? "" : " (נגמר)") : "∞"}</td><td>${esc(r.note || "")}</td>
         <td style="white-space:nowrap"><button class="btn" type="button" data-ledit="${esc(r.user_id)}">עריכה</button> <button class="btn" type="button" data-ldel="${esc(r.user_id)}">מחיקה</button></td></tr>`).join("")}
-      </tbody></table></div>` : '<p class="muted">עוד אין. כל המשתמשים עם ברירת המחדל.</p>'}</section>`}`;
+      </tbody></table></div>` : '<p class="muted">עוד אין. כל המשתמשים עם ברירת המחדל.</p>'}</section>
+    <section class="card" id="todayBox"><h2>📊 כמה נשאר היום לכל האתר</h2><p class="muted small">טוען…</p></section>`}`;
+  paintToday();
   const f = $("#lf"); if (!f) return;
   if (LIM_PREFILL) {   // הגיע מ"🎚️ מכסה" בדף הבודקים: הבודק + 10 סיכומים (נשמר רק בלחיצה על שמירה)
     const u = users.find((x) => x.id === LIM_PREFILL), r = data.find((x) => x.user_id === LIM_PREFILL); LIM_PREFILL = null;
@@ -642,10 +649,20 @@ async function loadLimits() {
     e.preventDefault();
     const u = find($("#lUser").value); if (!u) return toast("לא מצאתי את המשתמש – בחרו מהרשימה", true);
     const b = f.querySelector("button[type=submit]"); b.disabled = true;
-    const { error: se } = await rpc("admin_limits_set", { p_user: u.id, p_summary: num("l_summary"), p_vision: num("l_vision"), p_ask: num("l_ask"), p_quiz: num("l_quiz"), p_until: $("#lUntil").value || null, p_note: $("#lNote").value.trim() || null });
-    b.disabled = false;
-    if (se) return toast(hebErr(se.message), true);
-    toast(LIM.every((l) => num("l_" + l.k) === null) ? "חזר לברירת המחדל" : "נשמר ✓"); loadLimits();
+    const add = Math.round(+$("#lBonus").value || 0), allEmpty = LIM.every((l) => num("l_" + l.k) === null);
+    // רק בנק (בלי מכסות) – לא נוגעים במכסות הקיימות
+    if (!(allEmpty && add)) {
+      const args = { p_user: u.id, p_summary: num("l_summary"), p_vision: num("l_vision"), p_ask: num("l_ask"), p_quiz: num("l_quiz"), p_until: $("#lUntil").value || null, p_note: $("#lNote").value.trim() || null };
+      if (num("l_summary_auto") !== null) args.p_summary_auto = num("l_summary_auto");
+      const { error: se } = await rpc("admin_limits_set", args);
+      if (se) { b.disabled = false; return toast(sqlMissing(se.message) || /summary_auto/.test(se.message) ? "צריך קודם להריץ ב-Supabase את קובץ ה-SQL של 17.12 (20261217120000_summary_auto_bank_today.sql)" : hebErr(se.message), true); }
+    }
+    if (add) {
+      const { data: left, error: be } = await rpc("admin_bonus_add", { p_user: u.id, p_add: Math.max(-1000, Math.min(1000, add)), p_note: $("#lNote").value.trim() || null });
+      if (be) { b.disabled = false; return toast(sqlMissing(be.message) ? "צריך קודם להריץ ב-Supabase את קובץ ה-SQL של 17.12 (20261217120000_summary_auto_bank_today.sql)" : hebErr(be.message), true); }
+      toast(`🏦 בבנק עכשיו: ${left}`);
+    } else toast(allEmpty ? "חזר לברירת המחדל" : "נשמר ✓");
+    b.disabled = false; loadLimits();
   };
   app.querySelectorAll("[data-ledit]").forEach((b) => (b.onclick = () => {
     const r = data.find((x) => x.user_id === b.dataset.ledit), u = users.find((x) => x.id === r.user_id);
@@ -657,6 +674,23 @@ async function loadLimits() {
     const { error: de } = await rpc("admin_limits_delete", { p_user: b.dataset.ldel }); if (de) return toast(hebErr(de.message), true);
     toast("נמחק – חזר לברירת המחדל"); loadLimits();
   }));
+}
+// 📊 כמה נשאר היום מהתקרה של כל האתר (17.12.2026): admin_ai_today
+const TODAY_T = { summary: "📄 סיכומים (העלאה + אוטומטי)", vision: "📸 צילומי לוח", ask: "💬 שאלות לעוזר", transcribe: "🎙️ תמלול (חלונות של 15 דק׳)", restyle: "♻️ סיכום מהכיתה בסגנון אחר" };
+// בטלפון: "נשאר" מיד אחרי הסוג, והפס בתוך תא הסוג – בלי גלילה לצד (הבודק, 17.12)
+async function paintToday() {
+  const box = $("#todayBox"); if (!box) return;
+  const { data: t, error } = await rpc("admin_ai_today");
+  if (!$("#todayBox")) return;
+  if (error) { box.innerHTML = `<h2>📊 כמה נשאר היום לכל האתר</h2><p class="muted">${sqlMissing(error.message) ? "יופיע אחרי שמריצים ב-Supabase את קובץ ה-SQL של 17.12 (20261217120000_summary_auto_bank_today.sql)." : esc(hebErr(error.message))}</p>`; return; }
+  const rows = (t?.kinds || []).map((k) => { const pct = k.cap ? Math.min(100, Math.round((k.used / k.cap) * 100)) : 0;
+    return `<tr><td style="white-space:normal">${TODAY_T[k.kind] || esc(k.kind)}<div style="height:6px;margin-top:6px;border-radius:9px;background:rgb(127 127 127/.25);overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:${pct > 85 ? "#DC2626" : "#60A5FA"}"></i></div></td>
+      <td><b style="font-size:1.15em;color:${k.cap && k.left / k.cap < 0.15 ? "#DC2626" : "inherit"}">${k.cap ? k.left : "–"}</b></td><td>${k.used}</td><td>${k.cap ? k.cap : '<span class="muted">לא ידוע</span>'}${k.cap && !k.cap_known && k.kind !== "summary" ? '<span class="muted small dflt"> (ברירת מחדל)</span>' : ""}</td></tr>`; }).join("");
+  box.innerHTML = `<h2>📊 כמה נשאר היום לכל האתר</h2>
+    <style>#todayBox table{width:100%;table-layout:fixed}#todayBox th:first-child{width:46%}@media(max-width:600px){#todayBox .dflt{display:none}#todayBox td,#todayBox th{padding-inline:6px}}</style>
+    <table><thead><tr><th>סוג</th><th>נשאר</th><th>נוצל</th><th>תקרה</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="note">תקרת הסיכומים = 5 × משתמשים פעילים (${t.active}), ולפחות 150 – גדלה לבד כשנכנסים עוד משתמשים. מתוך הסיכומים היום: <b>${t.auto_today}</b> אוטומטיים מהמודל. 🏦 בבנקים של כולם יחד: <b>${t.bonus_left}</b>.
+    כשנותנים למישהו מכסה גבוהה – שווה להשאיר מרווח ב"נשאר", כדי שלא ייגמר לאחרים. מתאפס בחצות (שעון ישראל).</p>`;
 }
 // ---------- 🎁 מתנות: מתנה לחבר לפי מייל (חודשיים / לכל החיים, המסלול הרגיל) ----------
 const GIFT_ST = { active: "פעילה", life: "לכל החיים", waiting: "מחכה שיירשם", expired: "נגמרה", revoked: "בוטלה" };

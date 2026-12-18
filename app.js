@@ -1914,6 +1914,8 @@ async function routeInner() {
   if (!hash.startsWith("lesson-")) closeLesson();
   if (hash === "social-missed") hash = "missed-lesson";
   if (hash !== prevHashCur) { prevHash = prevHashCur; prevHashCur = hash; }
+  // סימון "באתי מהתראה" תקף רק לדף שנפתח מההתראה. עוברים לדף אחר ← נמחק
+  try { const b = JSON.parse(sessionStorage.getItem("clearly-back-inbox") || "null"); if (b && decodeURIComponent(b.to) !== hash && hash !== "inbox") sessionStorage.removeItem("clearly-back-inbox"); } catch { /* */ }
   const tab = hash === "missed-lesson" || hash === "upload" ? "summaries" : hash === "connect" ? "home" : hash.startsWith("share-") ? "social" : hash.startsWith("messages") || hash.startsWith("dm-") || hash === "groups" || hash.startsWith("g-") ? "messages" : hash.startsWith("settings") || hash.startsWith("legal-") || hash.startsWith("profile") || hash === "social-friends" || hash === "friends-list" ? "profile" : hash.startsWith("social") || hash.startsWith("u-") ? "social" : hash.startsWith("calendar") ? "calendar" : hash === "inbox" || hash === "weekly" || hash.startsWith("msg-") ? "home" : hash === "deadlines" ? "quizzes" : hash.startsWith("sum") || hash === "summary" || hash === "exam-focus" ? "summaries" : hash.startsWith("reels") ? "notebooks" : hash === "podcasts" ? "summaries" : hash.startsWith("cards") || hash === "progress" || hash === "sim" ? "quizzes" : hash.startsWith("search") || hash === "questions" ? "home" : hash === "missing" ? "home" : hash.startsWith("sum") || hash === "summary" ? "summaries" : hash.startsWith("quiz") ? "quizzes" : hash.startsWith("rec-") || hash.startsWith("tr-") || hash.startsWith("mf-") || hash.startsWith("course-") || hash.startsWith("lesson-") || hash === "recordings" ? "notebooks" : hash === "summary" || hash === "quiz" ? "summaries" : hash === "timetable" ? "calendar" : hash === "feedback" || hash === "diag" || hash === "reservist" || hash === "rights" || hash === "benefits" || hash === "scholarships" ? "profile" : hash.startsWith("assign-") ? "assignments" : hash.startsWith("materials-") ? "calendar" : hash === "admin" ? "profile" : hash;
   curTab = tab;
   renderTabs(tab === "profile" ? "" : MERGED[tab] || tab);
@@ -2022,6 +2024,8 @@ async function routeInner() {
   if (hash === "home" && $("#homeFeed")) social.latestPosts($("#homeFeed"), 3).then((n) => { const s = $("#homeFeedSec"); if (s) s.hidden = !n; }).catch(() => {});
   view.focus({ preventScroll: true });
   window.scrollTo(0, 0);
+  // חזרה מהתראה ← לאותו מקום ברשימת ההתראות (17.12.2026)
+  if (hash === "inbox") { try { const y = JSON.parse(sessionStorage.getItem("clearly-back-inbox-y") || "null"); sessionStorage.removeItem("clearly-back-inbox-y"); if (y) window.scrollTo(0, y); } catch { /* */ } }
   if (renderFriendsAnchor) { renderFriendsAnchor = false; document.getElementById("profFriends")?.scrollIntoView(); }
 }
 const studyCtx = { view, $, esc, svg, toast, prefs, store, demoQuiz, lessonLabel };
@@ -2710,6 +2714,18 @@ new MutationObserver(() => {
   pg.querySelector(":scope > .back-btn.round").onclick = goBack;
 }).observe(view, { childList: true });
 
+// נכנסו לדף מהתראה ← כל כפתור "חזרה" בדף (גם קישורי חזרה של מסכים מסוימים) מחזיר לרשימת ההתראות, לאותו מקום (גיא 17.12.2026)
+function backToInbox() {
+  try {
+    const b = JSON.parse(sessionStorage.getItem("clearly-back-inbox") || "null");
+    sessionStorage.removeItem("clearly-back-inbox");
+    if (b && b.to === (location.hash.slice(1) || "home")) { sessionStorage.setItem("clearly-back-inbox-y", JSON.stringify(b.y || 0)); location.hash = "#inbox"; return true; }
+  } catch { /* */ }
+  return false;
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest?.(".back-btn") && backToInbox()) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
 function goBack() {
   const h = (location.hash.slice(1) || "home").split("?")[0];
   if (/^profile-(posts|liked|saved)$/.test(h)) { location.hash = "#settings-account"; return; }
