@@ -86,7 +86,9 @@ export function makeDemo(orig, ctx) {
   // העוזר: עונה מתוך החומר שנשלח איתו (השורות שהכי קשורות לשאלה), בלי לשלוח לשרת
   function answer({ system = "", question = "" }) {
     const words = String(question).replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 2);
-    const lines = String(system).split("\n").map((l) => l.replace(/^[#>*\-\s\d.]+/, "").trim()).filter((l) => l.length > 25 && l.length < 400 && !/^(אתה|את |You|ענה|השב|כללים|הוראות)/.test(l));
+    // רק מה שבין התגיות <lesson>: ההוראות הפנימיות של העוזר לא מוצגות אף פעם (26.12.2026)
+    const lesson = String(system).match(/\n<lesson title=[^\n]*>\n([\s\S]*)<\/lesson>/)?.[1] ?? "";
+    const lines = lesson.split("\n").map((l) => l.replace(/^[#>*\-\s\d.]+/, "").trim()).filter((l) => l.length > 25 && l.length < 400 && !/^(אתה|את |You|ענה|השב|כללים|הוראות|המסך שאני רואה|מה רואים בו)/.test(l));
     const scored = lines.map((l) => [words.reduce((t, w) => t + (l.includes(w) ? 1 : 0), 0), l]).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0]).slice(0, 4).map(([, l]) => l);
     const pts = scored.length ? scored : lines.slice(0, 3);
     if (!pts.length) return "שאלה טובה! 🙂 בחשבון אמיתי העוזר עונה לפי החומר של הקורס שלך – הסיכומים, המצגות והקבצים מהמודל – ומפנה למקום המדויק בחומר.";

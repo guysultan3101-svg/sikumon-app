@@ -998,6 +998,23 @@ async function loadReports() {
     const { error: he } = await rpc("admin_report_handle", { p_id: +b.dataset.handle, p_note: note }); if (he) return toast(hebErr(he.message), true);
     toast("סומן כטופל ✓"); loadReports();
   }));
+  app.insertAdjacentHTML("beforeend", '<section class="card" id="aiRepBox"><h2>🤖 דיווחים על תשובות AI</h2><p class="muted">טוען…</p></section>'); paintAiReports();
+}
+// 🤖 דיווחים על תשובות AI (26.12.2026, דרישה של Google Play): admin_ai_reports / admin_ai_report_resolve
+const AI_REP_T = { ask: "עוזר", explain: "הסבר", board: "צילום לוח", notebook: "סיכום מחברת", quiz: "מבחן", summary: "סיכום" };
+async function paintAiReports() {
+  const { data, error } = await rpc("admin_ai_reports");
+  const box = $("#aiRepBox"); if (!box) return;
+  const rows = Array.isArray(data) ? data : [], head = "<h2>🤖 דיווחים על תשובות AI</h2>";
+  if (error) { box.innerHTML = head + `<p class="muted">${sqlMissing(error.message) ? "יופיע אחרי שמריצים ב-Supabase את קובץ ה-SQL של 26.12 (20261226110000_reports.sql)." : esc(hebErr(error.message))}</p>`; return; }
+  if (!rows.length) { box.innerHTML = head + '<p class="muted">אין דיווחים.</p>'; return; }
+  box.innerHTML = head + `<p class="muted small">${rows.filter((r) => !r.resolved).length} פתוחים מתוך ${rows.length} האחרונים.</p><div class="scroll"><table><thead><tr><th>מתי</th><th>איפה</th><th>מה נכתב בדיווח</th><th>השאלה והתשובה</th><th></th></tr></thead><tbody>${rows.map((r) => `<tr${r.resolved ? ' class="muted"' : ""}><td>${esc(fmtDate(r.created_at, true))}</td><td>${esc(AI_REP_T[r.kind] || r.kind)}</td><td>${esc(r.note || "–")}</td><td><details><summary>${esc((r.question || r.answer || "–").slice(0, 60))}</summary><p class="small">${esc(r.question || "")}</p><p class="small" style="white-space:pre-wrap">${esc(r.answer || "")}</p></details></td><td><button class="btn small" type="button" data-ar="${Number(r.id)}" data-done="${r.resolved ? 1 : 0}">${r.resolved ? "↩️ לפתוח" : "✅ טופל"}</button></td></tr>`).join("")}</tbody></table></div>`;
+  box.querySelectorAll("[data-ar]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    const { error: e } = await rpc("admin_ai_report_resolve", { p_id: +b.dataset.ar, p_resolved: b.dataset.done !== "1" });
+    if (e) { b.disabled = false; return toast(hebErr(e.message), true); }
+    paintAiReports();
+  }));
 }
 // ---------- 🎖️ מילואים: אימות טפסים (13.12.2026) – גיא בודק ידנית; אחרי החלטה הטופס נמחק ----------
 const RES_ST = { declared: "הצהיר/ה, עוד לא העלה", pending: "מחכה לבדיקה", approved: "מאומת/ת", rejected: "נדחה" };
