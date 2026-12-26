@@ -97,7 +97,7 @@ export async function checkPassword(password, confirm) {
 // מייל של מוסד הלימודים: נגמר ב-ac.il, או דומיין מוכר של מוסד שמשתמש בדומיין אחר (כמו בשרת: public.uni_email_ok)
 export const UNI_EXTRA_DOMAINS = ["ruppin365.net"];   // המרכז האקדמי רופין (9.12.2026)
 export const uniEmailOk = (e) => /^[^@\s]+@[^@\s]+\.ac\.il$/i.test(e) || (/^[^@\s]+@[^@\s]+$/.test(e) && UNI_EXTRA_DOMAINS.includes(e.split("@")[1].toLowerCase()));
-export const TERMS_VERSION = "2026-12-15";   // 15.12: צילומי לוח ומחברת נשלחים ל-Gemini (13.12: ספקים, מילואים, ביטולים)
+export const TERMS_VERSION = "2026-12-25";   // 25.12: קבצים מהמודל לא מסוכמים. 24.12: Anthropic ו-OpenAI, התראות לטלפון. 15.12: צילומי לוח ומחברת נשלחים ל-Gemini (13.12: ספקים, מילואים, ביטולים)
 // שנת הלימודים (בשביל "אנשים שאולי תכירו": קודם מי שבאותו קורס, מוסד ושנה). נשמרת בפרופיל כמספר 1-6
 export const STUDY_YEARS = ["שנה א'", "שנה ב'", "שנה ג'", "שנה ד'", "שנה ה' ומעלה", "תואר שני ומעלה"];
 export async function signUp({ email, password, username, full_name, uni, degree, birthday, uni_email, links = {} }) {
@@ -192,6 +192,11 @@ export async function acceptTerms() {
   if (error) throw error;
   if (me) me = { ...me, terms_version: data || TERMS_VERSION };
 }
+// "⚑ מצאתי טעות בשקף" (18.12.2026): רק על סיכום שאני רואה, עד 500 תווים (נבדק בשרת)
+export async function reportVizError(summaryId, slide, note) {
+  const { error } = await sb.rpc("report_viz_error", { p_summary_id: summaryId, p_slide: slide, p_note: String(note || "").slice(0, 500) });
+  if (error) throw error;
+}
 export async function track(name) { if (user()) sb.rpc("track_event", { p_name: name.slice(0, 60) }).then(() => {}); }
 export async function sendFeedback(data) { ok(await sb.rpc("send_feedback", { p_data: data })); }
 export async function report({ target, post, reason }) {
@@ -235,13 +240,21 @@ export async function block(id) { ok(await sb.from("blocks").upsert({ owner: use
 export async function unblock(id) { ok(await sb.from("blocks").delete().eq("owner", user().id).eq("blocked", id)); }
 
 // ---------- סיכומים ----------
-export async function summaries() { return ok(await sb.from("summaries").select("id, owner, course, title, md, quiz, source, source_ref, created_at").order("created_at", { ascending: false }).limit(5000)); }
 // חיסכון בתעבורה (גיא, 13.12.2026): בבדיקה רגילה מורידים רק את רשימת המזהים (קטנה מאוד), ואת הסיכומים המלאים רק למה שחסר במכשיר
-const SUM_COLS = "id, owner, course, title, md, quiz, source, source_ref, created_at";
+// viz (18.12.2026): הסיכום הוויזואלי (שקפים). אם בשרת עוד אין עמודה כזו – מנסים שוב בלי viz, כדי שהסיכומים לא ייעלמו
+const SUM_BASE = "id, owner, course, title, md, quiz, source, source_ref, created_at";
+let vizCol = true;
+const sumCols = () => SUM_BASE + (vizCol ? ", viz" : "");
+async function sumSelect(build) {
+  let r = await build(sumCols());
+  if (r.error && vizCol && /viz/i.test(`${r.error.message} ${r.error.details || ""} ${r.error.hint || ""}`)) { vizCol = false; r = await build(sumCols()); }
+  return ok(r);
+}
+export async function summaries() { return sumSelect((cols) => sb.from("summaries").select(cols).order("created_at", { ascending: false }).limit(5000)); }
 export async function summaryIds() { return ok(await sb.from("summaries").select("id").limit(5000)).map((r) => r.id); }
 export async function summariesByIds(ids) {
   const out = [];
-  for (let i = 0; i < ids.length; i += 100) out.push(...ok(await sb.from("summaries").select(SUM_COLS).in("id", ids.slice(i, i + 100))));
+  for (let i = 0; i < ids.length; i += 100) out.push(...await sumSelect((cols) => sb.from("summaries").select(cols).in("id", ids.slice(i, i + 100))));
   return out;
 }
 // גיבוי סיכום שנמצא רק במכשיר (למשל מ-Drive) לשרת: נשמר לתמיד, מופיע בכל מכשיר. אותו סיכום לא נשמר פעמיים
@@ -257,24 +270,29 @@ export async function deleteSummary(id) { ok(await sb.from("summaries").delete()
 let consentPrompt = null;
 export const setConsentPrompt = (fn) => { consentPrompt = fn; };
 export const aiConsented = () => DEMO || !!me?.ai_consent_at;
-export async function ensureAiConsent() {
-  if (aiConsented()) return;
+// גרסה 2 של ההסכמה (24.12.2026) מזכירה את שלוש החברות. מי שאישר רק את Google ממשיך כרגיל, ונשאל שוב פעם אחת ביום. שרת ישן (אין עמודה) – לא שואלים שוב
+export const AI_COMPANIES = "\u2066Google (Gemini)\u2069, \u2066Anthropic (Claude)\u2069 ו-\u2066OpenAI (GPT)\u2069";
+export const aiConsentedAll = () => aiConsented() && (DEMO || me.ai_consent_v === undefined || me.ai_consent_v >= 2);
+export async function ensureAiConsent(all = false) {   // all = גם מי שאישר בעבר רק את Google
+  if (all ? aiConsentedAll() : aiConsented()) return;
   const yes = consentPrompt ? await consentPrompt() : false;
-  if (!yes) throw Object.assign(new Error("כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה ל-Google (Gemini)"), { code: "ai_consent_required" });
+  if (!yes) throw Object.assign(new Error("כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה לחברות ה-AI"), { code: "ai_consent_required" });
   await giveAiConsent();
 }
 // האישור עצמו (גם מהשאלון בהרשמה – 14.12.2026)
 export async function giveAiConsent() {
   if (DEMO) return;
-  const { data, error } = await sb.rpc("set_ai_consent");
+  let { data, error } = await sb.rpc("set_ai_consent", { p_v: 2 });
+  const old = error?.code === "PGRST202";   // שרת שעוד לא מכיר גרסאות
+  if (old) ({ data, error } = await sb.rpc("set_ai_consent"));
   if (error && !/PGRST202|set_ai_consent/.test(`${error.code} ${error.message}`)) throw new Error(heb(error));   // שרת ישן – ממשיכים
-  me = { ...me, ai_consent_at: data || new Date().toISOString() };
+  me = { ...me, ai_consent_at: data || new Date().toISOString(), ...(old ? {} : { ai_consent_v: 2 }) };
 }
 // ביטול ההסכמה ל-AI (הגדרות ← AI). אחר כך כל שימוש ב-AI ישאל שוב.
 export async function revokeAiConsent() {
   const { error } = await sb.rpc("revoke_ai_consent");
   if (error) throw new Error(/PGRST202|revoke_ai_consent/.test(`${error.code} ${error.message}`) ? "האפשרות תיפתח ממש בקרוב" : heb(error));
-  me = { ...me, ai_consent_at: null };
+  me = { ...me, ai_consent_at: null, ...(me?.ai_consent_v === undefined ? {} : { ai_consent_v: 0 }) };
 }
 // קובץ -> סיכום אישי (השרת מסכם לפי השאלון)
 export async function summarizeFile(file, course) {
@@ -289,13 +307,13 @@ export async function summarizeFile(file, course) {
   });
   const j = await res.json().catch(() => ({}));
   if (res.ok) return j;
-  const msg = { ai_consent_required: "כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה ל-Google (Gemini)", limit: j.limit === 0 ? NOT_CONNECTED : `הגעת ל-${j.limit || 10} סיכומים להיום. מחר יש עוד 🙂`, global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "הקובץ גדול מדי (עד 15MB)", unsupported: "אפשר להעלות PDF, מצגת (pptx), וורד (docx), תמונה או טקסט", provider: "ה-AI לא הצליח לסכם עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש" }[j.error];
+  const msg = { ai_consent_required: "כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה לחברות ה-AI", limit: j.limit === 0 ? NOT_CONNECTED : `הגעת ל-${j.limit || 20} סיכומים החודש. ב-1 בחודש זה מתחדש 🙂`, global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "הקובץ גדול מדי (עד 15MB)", unsupported: "אפשר להעלות PDF, מצגת (pptx), וורד (docx), תמונה או טקסט", provider: "ה-AI לא הצליח לסכם עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש" }[j.error];
   throw new Error(msg || `תקלה (${res.status})`);
 }
 
 // ---------- תמלול הקלטות ----------
 const b64 = async (blob) => { const buf = new Uint8Array(await blob.arrayBuffer()); let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(bin); };
-const AI_ERR = { ai_consent_required: "כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה ל-Google (Gemini)", limit: "הגעת למכסה היומית של תמלול. מחר ממשיכים מאותו מקום 🙂", global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "החלק גדול מדי", not_found: "הקובץ פג תוקף – מעלים שוב", forbidden: "אין הרשאה לקובץ", provider: "ה-AI לא הצליח עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש", unsupported: "סוג קובץ לא נתמך", bad_input: "הבקשה לא תקינה. נסה/י שוב", origin: "הבקשה נחסמה" };
+const AI_ERR = { ai_consent_required: "כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה לחברות ה-AI", limit: "הגעת למכסה היומית של תמלול. מחר ממשיכים מאותו מקום 🙂", global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "החלק גדול מדי", not_found: "הקובץ פג תוקף – מעלים שוב", forbidden: "אין הרשאה לקובץ", provider: "ה-AI לא הצליח עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש", unsupported: "סוג קובץ לא נתמך", bad_input: "הבקשה לא תקינה. נסה/י שוב", origin: "הבקשה נחסמה" };
 // הקלטות ארוכות: כל קטע עולה לאחסון זמני ופרטי (<משתמש>/...), והשרת מעביר אותו לספק ה-AI ומוחק אותו מיד
 export async function uploadRecording(name, blob, mime) {
   const path = `${user().id}/${name}`;
@@ -365,9 +383,6 @@ export async function myMoodlePaused() {
 export async function adminMoodleHosts() { return ok(await sb.rpc("admin_moodle_hosts")) || []; }
 export async function adminMoodleKill(host, off, note = null) { ok(await sb.rpc("admin_moodle_kill", { p_host: host, p_off: !!off, p_note: note })); }
 export async function adminWaitlistDetails() { return ok(await sb.rpc("admin_waitlist_details")); }
-// חומר מהעבר (8.12.2026): מה המצב שלי – ותיק/חדש, כמה הגיעו מהכיתה, ולכמה קבצים אין סיכום
-export async function myBacklog() { if (DEMO) return null; const { data, error } = await sb.rpc("my_backlog"); if (error) return null; return data; }
-export async function setBacklogChoice(choice) { return ok(await sb.rpc("set_backlog_choice", { p_choice: choice })); }
 // המידע שהיה רק בדפדפן (8.12.2026, שלב 3): user_items – כל משתמש רק את שלו (RLS)
 export async function itemsPull(since) {
   let q = sb.from("user_items").select("kind, item_id, data, updated_at, deleted_at").order("updated_at").limit(1000);
@@ -416,7 +431,7 @@ export async function summarizeText(text, title, course, ref) {
   throw Object.assign(new Error((j.error === "limit" && j.limit === 0 ? NOT_CONNECTED : AI_ERR[j.error]) || `תקלה (${res.status})`), { code: j.error });
 }
 
-// מחברת מסכמת לקורס: כל הסיכומים שלי בקורס ← סיכום אחד מאוחד (נספר כסיכום אחד מהמכסה היומית). יצירה מחדש מחליפה את הקודמת
+// מחברת מסכמת לקורס: כל הסיכומים שלי בקורס ← סיכום אחד מאוחד (נספר כסיכום אחד מהמכסה החודשית). יצירה מחדש מחליפה את הקודמת
 export async function courseNotebook(course, text, count) {
   if (!text) throw new Error("אין עדיין סיכומים בקורס הזה");
   await ensureAiConsent();
@@ -625,7 +640,7 @@ export async function askStream(payload, signal) {
     body: JSON.stringify(payload),
   });
 }
-// 📸 צילום לוח / מחברת (15.12.2026): ask עם kind "board" / "notebook" – לא נספר ב-5 השאלות היומיות
+// 📸 צילום לוח / מחברת (15.12.2026): ask עם kind "board" / "notebook" – לא נספר בשאלות החודשיות
 export async function askVision(payload) {
   await ensureAiConsent();
   let res;
@@ -633,8 +648,9 @@ export async function askVision(payload) {
   catch { throw Object.assign(new Error("אין חיבור לאינטרנט. נסה/י שוב כשיש קליטה."), { code: "net" }); }
   const j = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (j.error === "ai_consent_required") throw Object.assign(new Error("כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה ל-Google (Gemini)"), { code: "ai_consent_required" });
-    if (j.error === "vision_limit") throw Object.assign(new Error(`הגעת ל-${j.limit || 20} צילומים היום. אפשר לצלם שוב מחר`), { code: "limit" });
+    if (j.error === "ai_consent_required") throw Object.assign(new Error("כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה לחברות ה-AI"), { code: "ai_consent_required" });
+    if (j.error === "unreadable") throw Object.assign(new Error("לא הצלחנו לקרוא את הלוח. כדאי לצלם מקרוב יותר." + (j.counted ? "" : " הצילום הזה לא ירד מהמכסה.")), { code: "unreadable" });
+    if (j.error === "vision_limit") throw Object.assign(new Error(`הגעת ל-${j.limit || 30} צילומים החודש. ב-1 בחודש זה מתחדש`), { code: "limit" });
     if (j.error === "limit" && j.limit === 0) throw Object.assign(new Error(NOT_CONNECTED), { code: "limit" });
     if (j.error === "global_cap") throw Object.assign(new Error("ה-AI עמוס כרגע. נסה/י שוב בעוד כמה שעות"), { code: "server" });
     throw Object.assign(new Error("ה-AI לא זמין כרגע. נסה/י שוב בעוד כמה דקות."), { code: "server" });
@@ -655,6 +671,15 @@ export async function extrasGet(file) {
 export async function extrasPut(file, x) {
   const { error } = await sb.storage.from(NB).upload(`${user().id}/${LX}/${file}`, new Blob([JSON.stringify(x)], { type: "application/json" }), { upsert: true, contentType: "application/json", cacheControl: "0" });
   if (error) throw error;
+}
+// מה נשאר החודש, מכל סוג (18.12.2026)
+export async function myMonth() { const d = ok(await sb.rpc("my_month")); return Array.isArray(d) ? d[0] : d; }
+// ציורים בתוך הסיכום, בפתיחה הראשונה (גיא, 24.12.2026). כבוי עד שהפונקציה viz-now עולה לשרת
+export const VIZ_ON_OPEN = false;
+export async function vizNow(id) {
+  if (!VIZ_ON_OPEN || !user() || !aiConsentedAll()) return null;
+  const { data, error } = await sb.functions.invoke("viz-now", { body: { summary_id: id } });
+  return error ? null : data?.viz ?? null;
 }
 export async function quotaToday() {
   const { data } = await sb.rpc("my_quota");

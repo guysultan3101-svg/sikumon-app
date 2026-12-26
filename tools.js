@@ -98,7 +98,7 @@ export function initTools(ctx) {
         <div class="row"><button class="btn" id="smGo">מתחילים ⏱️</button></div></div>` : '<p class="notice">עוד אין שאלות. הן נכנסות עם הסיכומים (מבחן לכל סיכום), או ממבחנים שכותבים בעצמך.</p>'}
     </div>`;
     $("#smGo") && ($("#smGo").onclick = async () => {
-      if (!(await takeQuizSlot())) return; // עד 3 מבחנים ביום
+      if (!(await takeQuizSlot())) return; // לפי המכסה החודשית
       markQuizStarted();
       const course = $("#smC").value;
       const pool = qs.filter((q) => q.course === course).flatMap((q) => q.questions);

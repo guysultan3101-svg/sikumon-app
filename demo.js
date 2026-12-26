@@ -145,7 +145,7 @@ export function makeDemo(orig, ctx) {
       return {};
     },
     askStream: async (payload, signal) => { await wait(400); return sse(answer(payload), signal); },
-    quotaToday: async () => ({}),
+    quotaToday: async () => ({}), myMonth: async () => null, vizNow: async () => null,
     // התוסף: בהדגמה הוא "מחובר ומעודכן" (שלא יקפוץ חלון עדכון)
     myExtVersion: async () => "99.0.0", myExtInfo: async () => ({ ext_version: "99.0.0", ext_seen_at: new Date().toISOString(), ext_store_seen_at: new Date().toISOString() }),
     // הגשת עבודות: "נשלח" – במכשיר בלבד, ולא מגיע למודל

@@ -105,7 +105,7 @@ export function initAssistant(ctx) {
     input.focus();
   }
   // "נשארו 3 מתוך 5 שאלות היום"
-  function quotaText() { const q = ai.quota(); return `🎁 נשארו ${Math.max(q.limit - q.used, 0)} מתוך ${q.limit} שאלות היום`; }
+  function quotaText() { const q = ai.quota(); return `🎁 נשארו ${Math.max(q.limit - q.used, 0)} מתוך ${q.limit} שאלות החודש`; }
   function close() { ctrl?.abort(); document.getElementById("aiPanel")?.remove(); }
 
   // נקרא אחרי כל מעבר מסך: מציג את הכפתור רק באזורים הרלוונטיים

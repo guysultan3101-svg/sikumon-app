@@ -242,7 +242,7 @@ export function initPlanner(ctx) {
       <section class="soft" style="display:grid;gap:8px"><h2 style="font-size:18px;margin:0">📂 החומרים מהמודל</h2>
         ${items.length ? groups.map((g) => `<details class="mat-group" ${g.open ? "open" : ""}><summary><b>${g.icon} ${g.title}</b> <span class="muted">(${g.items.length})</span></summary>${g.note ? `<p class="small muted" style="margin:4px 0">${g.note}: <a href="#summaries">סיכומים</a></p>` : ""}<div class="list">${g.items.map((it) => `<a class="item" href="${esc(open(it))}" target="_blank" rel="noopener"><span class="t">${ICON[it.type] || "•"} ${esc(it.name)}</span></a>`).join("")}</div></details>`).join("")
           : '<p class="muted">החומרים של הקורס יגיעו לכאן מהמודל בבדיקה הבאה של המחבר בכרום (צריך שהמחשב יהיה דלוק פעם אחת).</p>'}
-        <p class="small muted">הקבצים נפתחים במודל. רק חומר השיעור מסוכם: הסיכומים נמצאים ב<a href="#summaries">סיכומים</a>, והשאר (תרגילים, פתרונות, סילבוס ונוסחאות) נשאר כאן.</p></section>
+        <p class="small muted">הקבצים של המרצה נפתחים במודל, והם לא מסוכמים. הסיכומים שלך נמצאים ב<a href="#summaries">סיכומים</a>.</p></section>
     </div>`;
     // החיפוש נפתח כבר מסונן לקורס הזה (בשם שלו במודל, כמו שהתוסף שומר)
     $("#matSearch").onclick = () => { try { sessionStorage.setItem("clearly-search-course", matchCourse(course, Object.keys(all)) || course); } catch { /* בלי סינון */ } };

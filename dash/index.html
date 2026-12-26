@@ -595,13 +595,13 @@ function route() {
   if (page === "users") loadUsers(); else if (page === "gifts") loadGifts(); else if (page === "limits") loadLimits(); else if (page === "ext") loadExt(); else if (page === "testers") loadTesters(); else if (page === "reports") loadReports(); else if (page === "reservist") loadReservist(); else if (page === "words") loadWords(); else load();
 }
 // ---------- 🎚️ מכסות אישיות (16.12.2026): להגדיל (או להקטין) למשתמש מסוים, מראש ----------
-// סיכומים (כולל העלאת קובץ לסיכום), צילומי לוח, שאלות לעוזר ומבחנים – ביום. ריק = ברירת המחדל. השרת: admin_limits / admin_limits_set / admin_limits_delete.
+// סיכומים (כולל העלאת קובץ לסיכום), צילומי לוח, שאלות לעוזר ומבחנים – בחודש. ריק = ברירת המחדל. השרת: admin_limits / admin_limits_set / admin_limits_delete.
 const LIM = [
-  { k: "summary", t: "סיכומים מהעלאה", def: "5 (Plus 30)" },
+  { k: "summary", t: "סיכומים מהעלאה", def: "20" },
   { k: "summary_auto", t: "סיכומים אוטומטיים מהמודל", def: "יחד עם ההעלאות" },   // 17.12.2026: מכסה נפרדת (למשל משתמש חדש עם הרבה חומר ישן)
-  { k: "vision", t: "צילומי לוח", def: "3 (פרמיום 10)" },
-  { k: "ask", t: "שאלות לעוזר", def: "5 (Plus 50)" },
-  { k: "quiz", t: "מבחנים", def: "3 + שיתופים" },
+  { k: "vision", t: "צילומי לוח", def: "30" },
+  { k: "ask", t: "שאלות לעוזר", def: "100" },
+  { k: "quiz", t: "מבחנים", def: "50 + שיתופים" },
 ];
 async function loadLimits() {
   app.innerHTML = '<p class="muted">טוען…</p>';
@@ -611,31 +611,46 @@ async function loadLimits() {
   const data = Array.isArray(raw) ? raw : [], users = USERS || [];
   const label = (u) => [u.full_name || u.first || (u.username ? "@" + u.username : ""), u.email || ""].filter(Boolean).join(" – ");   // שם – מייל (בלי @ באמצע: מבלבל את כיוון הטקסט)
   const fmt = (v) => (v ? new Date(v + "T12:00:00").toLocaleDateString("he-IL") : "");
-  app.innerHTML = `<div class="head"><div><h1><span class="over">Clearly · דאשבורד</span>🎚️ מכסות אישיות</h1><p class="muted small" style="margin:2px 0 0">להגדיל (או להקטין) למשתמש מסוים, מראש: סיכומים מהעלאה, סיכומים אוטומטיים מהמודל, צילומי לוח, שאלות לעוזר ומבחנים – ביום. שדה ריק = ברירת המחדל. ו-🏦 בנק: סיכומים נוספים חד-פעמיים.</p></div></div>
+  app.innerHTML = `<div class="head"><div><h1><span class="over">Clearly · דאשבורד</span>🎚️ מכסות אישיות</h1><p class="muted small" style="margin:2px 0 0">להגדיל (או להקטין) למשתמש מסוים, מראש: סיכומים מהעלאה, סיכומים אוטומטיים מהמודל, צילומי לוח, שאלות לעוזר ומבחנים – בחודש. שדה ריק = ברירת המחדל. ו-🏦 בנק: סיכומים נוספים חד-פעמיים.</p></div></div>
     ${error ? `<section class="card"><p class="err">${sqlMissing(error.message) ? "צריך קודם להריץ ב-Supabase את קובץ ה-SQL של 16.12 (server/supabase/להריץ-עכשיו-16.12-מכסות.sql)." : esc(hebErr(error.message))}</p></section>` : `
     <section class="card"><h2 id="limH">מכסה אישית</h2>
       <form class="form-row" id="lf" style="margin-top:10px">
         <label>משתמש<input id="lUser" list="lUsers" required autocomplete="off" dir="auto" placeholder="שם, @שם משתמש או מייל"></label>
         <datalist id="lUsers">${users.map((u) => `<option value="${esc(label(u))}"></option>`).join("")}</datalist>
-        ${LIM.map((l) => `<label>${l.t} ביום<input type="number" id="l_${l.k}" min="0" max="500" step="1" inputmode="numeric" placeholder="${esc(l.def)}"></label>`).join("")}
+        ${LIM.map((l) => `<label>${l.t} בחודש<input type="number" id="l_${l.k}" min="0" max="500" step="1" inputmode="numeric" placeholder="${esc(l.def)}"></label>`).join("")}
         <label>עד תאריך (לא חובה)<input type="date" id="lUntil"></label>
         <label>🏦 להוסיף לבנק (חד-פעמי)<input type="number" id="lBonus" min="-1000" max="1000" step="1" inputmode="numeric" placeholder="למשל 30"></label>
         <label>הערה (לא חובה)<input id="lNote" maxlength="200" placeholder="למשל: בודק אנדרואיד"></label>
         <button class="btn pri" type="submit">💾 שמירה</button>
       </form>
       <p class="note">המכסה האישית גוברת על הכללים הרגילים (גם על השלמת החומר מהעבר). 0 = חסום. כל השדות ריקים ושמירה = חזרה לברירת המחדל. התקרה של כל האתר עדיין חלה על כולם.<br>
-      <b>סיכומים אוטומטיים מהמודל</b> ריק = נספרים יחד עם ההעלאות (5 ביום). מספר = מונה נפרד, למשל 20 למשתמש חדש עם הרבה חומר ישן.<br>
-      <b>🏦 בנק</b> = סיכומים נוספים חד-פעמיים (לא כל יום): נכנסים לשימוש רק כשהמכסה היומית נגמרה, עד שהבנק מתרוקן. מספר שלילי = להוריד מהבנק. מכסה 0 (חסום) – גם הבנק לא עוקף.</p></section>
+      <b>סיכומים אוטומטיים מהמודל</b> ריק = נספרים יחד עם ההעלאות (20 בחודש). מספר = מונה נפרד, למשל 20 למשתמש חדש עם הרבה חומר ישן.<br>
+      <b>🏦 בנק</b> = סיכומים נוספים חד-פעמיים (לא כל חודש): נכנסים לשימוש רק כשהמכסה החודשית נגמרה, עד שהבנק מתרוקן. מספר שלילי = להוריד מהבנק. מכסה 0 (חסום) – גם הבנק לא עוקף.</p></section>
     <section class="card"><h2>מי שיש לו מכסה אישית או בנק (${data.length})</h2>
-      ${data.length ? `<div class="scroll"><table><thead><tr><th>משתמש</th>${LIM.map((l) => `<th>${l.t}<br><span class="muted small">היום / מכסה</span></th>`).join("")}<th>🏦 בנק<br><span class="muted small">נשאר / ניתן</span></th><th>עד</th><th>הערה</th><th></th></tr></thead><tbody>
+      ${data.length ? `<div class="scroll"><table><thead><tr><th>משתמש</th>${LIM.map((l) => `<th>${l.t}<br><span class="muted small">החודש / מכסה</span></th>`).join("")}<th>🏦 בנק<br><span class="muted small">נשאר / ניתן</span></th><th>עד</th><th>הערה</th><th></th></tr></thead><tbody>
       ${data.map((r) => `<tr${r.active ? "" : ' class="muted"'}><td>${esc(r.name || "")}${r.username ? ` <span class="muted" dir="ltr">@${esc(r.username)}</span>` : ""}<br><span class="muted small" dir="ltr">${esc(r.email || "")}</span></td>
         ${LIM.map((l) => `<td>${r[l.k] == null ? '<span class="muted">רגיל</span>' : `${r.used?.[l.k] ?? 0} / <b>${r[l.k]}</b>`}</td>`).join("")}
         <td>${r.bonus ? `<b>${r.bonus}</b> / ${r.bonus_granted || r.bonus}` : '<span class="muted">–</span>'}</td>
         <td>${r.until ? fmt(r.until) + (r.active ? "" : " (נגמר)") : "∞"}</td><td>${esc(r.note || "")}</td>
         <td style="white-space:nowrap"><button class="btn" type="button" data-ledit="${esc(r.user_id)}">עריכה</button> <button class="btn" type="button" data-ldel="${esc(r.user_id)}">מחיקה</button></td></tr>`).join("")}
       </tbody></table></div>` : '<p class="muted">עוד אין. כל המשתמשים עם ברירת המחדל.</p>'}</section>
-    <section class="card" id="todayBox"><h2>📊 כמה נשאר היום לכל האתר</h2><p class="muted small">טוען…</p></section>`}`;
-  paintToday();
+    <section class="card" id="todayBox"><h2>📊 כמה נשאר היום לכל האתר</h2><p class="muted small">טוען…</p></section>
+    <section class="card" id="vizBox"><h2>🖼️ סיכום ויזואלי – ניסוי על הסיכומים שלי</h2>
+      <p class="muted small" style="margin:2px 0 10px">הופך סיכומים ישנים לשקפים עם ציורים (המודל הזול, טקסט בלבד – הסיכום עצמו לא משתנה). כל לחיצה עולה כסף, ורק על הסיכומים שלך.</p>
+      <div class="form-row" style="gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="vzCount">🔢 כמה נשארו</button><button class="btn" type="button" id="vzFive">🧪 המרה של 5 לבדיקה (הסיכומים שלי)</button><button class="btn" type="button" id="vzCmp">🎨 רמת סקיצה במודל הטוב (5 שלי)</button><button class="btn" type="button" id="vzStop" hidden>⏹️ עצירה</button></div>
+      <div class="form-row"><input id="vzIds" dir="ltr" placeholder="להשוואה על סיכומים מסוימים: מדביקים כאן מזהים, עד 10 (לא חובה)" style="flex:1;min-width:0"></div>
+      <div class="form-row" style="gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="stRun">📝 סיכום: Haiku מול 3.6 (המזהים בשדה)</button></div>
+      <label class="small" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="vzR3"> 🧪 סבב 3: Haiku עם בקרת איכות (לשני הכפתורים; נשמר בנפרד מסבב 2)</label>
+      <label class="small" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="vzR4"> 🧪 סבב 4: כיסוי לפני כתיבה + תיקון נקודתי (לשני הכפתורים; גובר על סבב 3; שיעור אחד בכל בקשה)</label>
+      <label class="small" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="vzR5"> 🧪 סבב 5: בדיקת מתמטיקה בקוד + מגיה + מקור ארוך בחלקים (גובר על סבב 4)</label>
+      <label class="small" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="vzR6"> 🧪 סבב 6: כמו 5, בשלבים – עד ~5 דקות לשיעור, בלי חיתוך (גובר על 5)</label>
+      <label class="small" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="vzR7"> 🧪 סבב 7: כמו 6 + שופט מספרים, סיום מכל השיעור, בלי כפילויות (גובר על 6)</label>
+      <label class="small" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="vzR8"> 🧪 סבב 8: בדיקה לכל חלק בנפרד, עקביות פנימית, שקף לכל דוגמה, תוויות וסוגי שקפים (גובר על 7)</label>
+      <label class="small" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="vzR9"> 🧪 סבב 9: כמו 8 + תקציב אורך (כ-1,000 תווים לנושא, עד 15,000) ומצב חוברת תרגילים (גובר על 8)</label>
+      <label class="small" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="vzHaiku"> ניסוי: גם Claude Haiku 5.5 (צריך מפתח ANTHROPIC_API_KEY בסודות של הפונקציה)</label>
+      <p id="vzOut" class="note" aria-live="polite"></p></section>
+    <section class="card" id="vizRepBox"><h2>⚑ דיווחים על טעויות בשקפים</h2><p class="muted small">טוען…</p></section>`}`;
+  paintToday(); bindViz(); paintVizReports();
   const f = $("#lf"); if (!f) return;
   if (LIM_PREFILL) {   // הגיע מ"🎚️ מכסה" בדף הבודקים: הבודק + 10 סיכומים (נשמר רק בלחיצה על שמירה)
     const u = users.find((x) => x.id === LIM_PREFILL), r = data.find((x) => x.user_id === LIM_PREFILL); LIM_PREFILL = null;
@@ -675,6 +690,155 @@ async function loadLimits() {
     toast("נמחק – חזר לברירת המחדל"); loadLimits();
   }));
 }
+// 🖼️ המרת הסיכומים הקיימים לסיכום ויזואלי (18.12.2026): Edge Function viz-backfill (רק מנהל עם קוד מהטלפון)
+// עלות: סופרים טוקנים. המחיר הרשמי של gemini-3.1-flash-lite (18.12.2026): 0.25$ לקלט ו-1.50$ לפלט למיליון; חשיבה = מחיר פלט
+const VZ_PRICE_IN = 0.25 / 1e6, VZ_PRICE_OUT = 1.5 / 1e6;
+let vzStop = false, vzTok = { in: 0, out: 0, think: 0 }, vzDone = 0, vzFailed = 0;
+async function vzCall(body) {
+  if (window.DASH_DEMO) { const v = window.DASH_RPC?.viz_backfill; return v instanceof Error ? { error: v } : { data: v ?? { done: 0, failed: 0, remaining: 0, tokens: { in: 0, out: 0 } } }; }
+  const { data, error } = await sb.functions.invoke("viz-backfill", { body });
+  if (error) { let msg = error.message; try { const j = await error.context?.json?.(); if (j?.error) msg = j.error; } catch { /* */ } return { error: { message: msg } }; }
+  return { data };
+}
+function vzLine(extra = "") {
+  const cost = vzTok.in * VZ_PRICE_IN + (vzTok.out + vzTok.think) * VZ_PRICE_OUT, per = vzDone ? cost / vzDone : 0;
+  return `${extra}הומרו עד עכשיו: <b>${vzDone}</b>${vzFailed ? ` · נכשלו: ${vzFailed}` : ""} · טוקנים: ${vzTok.in.toLocaleString()} קלט / ${vzTok.out.toLocaleString()} פלט / ${vzTok.think.toLocaleString()} חשיבה · עלות: <b>$${cost.toFixed(cost < 0.1 ? 4 : 2)}</b>${per ? ` (בערך $${per.toFixed(4)} לסיכום)` : ""}`;
+}
+function bindViz() {
+  const out = $("#vzOut"); if (!out) return;
+  const btns = ["vzCount", "vzFive", "vzCmp", "stRun"].map((i) => $("#" + i));
+  const busy = (b) => { btns.forEach((x) => (x.disabled = b)); $("#vzStop").hidden = !b; };
+  const err = (e) => (/mfa_required/.test(e.message) ? "צריך להיכנס עם הקוד מהטלפון" : /forbidden/.test(e.message) ? "רק מנהל" : hebErr(e.message));
+  $("#vzCount").onclick = async () => { busy(true); const { data, error } = await vzCall({ dry: true, limit: 3 }); busy(false);
+    out.innerHTML = error ? esc(err(error)) : `נשארו להמרה: <b>${data.remaining}</b> סיכומים.${data.sample?.length ? " הבאים בתור: " + data.sample.map(esc).join(" · ") : ""}`; };
+  $("#vzFive").onclick = async () => { busy(true); out.textContent = "ממיר 5…"; const { data, error } = await vzCall({ limit: 5, mine: true }); busy(false);
+    if (error) { out.textContent = err(error); return; }
+    vzDone += data.done; vzFailed += data.failed; vzTok.in += data.tokens?.in || 0; vzTok.out += data.tokens?.out || 0; vzTok.think += data.tokens?.think || 0;
+    out.innerHTML = vzLine() + `<br>נשארו: <b>${data.remaining}</b>. פתחו סיכום כדי לראות איך זה נראה.`; };
+  // ⚖️ השוואה (18.12): אותו סיכום גם ב-gemini-3.6-flash. נשמר בצד (viz.cmp) – המשתמש ממשיך לראות את הזול. מחיר מבצע עד 31.12: 0.75$/3.75$ למיליון
+  // ⚖️ השוואה (18.12): על 5 הסיכומים שלי – הזול עם ההנחיות המתוקנות (viz.lite2) ו-gemini-3.6-flash (viz.cmp). המשתמש ממשיך לראות את viz.
+  // מחירים רשמיים למיליון טוקנים: flash-lite 0.25$/1.50$; 3.6 flash במבצע עד 31.12: 0.75$/3.75$, ומ-1.1: 1.50$/7.50$. חשיבה = מחיר פלט.
+  const VZ_P = { lite: [0.25, 1.5, 0.25, 1.5], "gemini-3.6-flash": [0.75, 3.75, 1.5, 7.5], "claude-haiku-5-5": [0.1, 0.5, 0.1, 0.5], "claude-haiku-5-5#r3": [0.1, 0.5, 0.1, 0.5], "claude-haiku-5-5#r4": [0.1, 0.5, 0.1, 0.5], "claude-haiku-5-5#r5": [0.1, 0.5, 0.1, 0.5], "claude-haiku-5-5#r6": [0.1, 0.5, 0.1, 0.5], "claude-haiku-5-5#r7": [0.1, 0.5, 0.1, 0.5], "claude-haiku-5-5#r8": [0.1, 0.5, 0.1, 0.5], "claude-haiku-5-5#r9": [0.1, 0.5, 0.1, 0.5] };
+  // סבב 4 (19.12): שיעור אחד בכל בקשה, 3 במקביל – כל בקשה עד 150 שניות (התוכנית החינמית של Supabase)
+  // 19.12: ב-Supabase החינמי כמה בקשות רצות באותו worker, והוא נסגר אחרי 150 שניות מההפעלה – בקשה שנכנסה מאוחר נחתכת (546).
+  // לכן: כל שיעור מקבל עד 2 ניסיונות חוזרים, ושיעור שנכשל לא עוצר את השאר. בסוף – רשימת מה שנכשל.
+  const STAGED = ["r6", "r7", "r8", "r9"];   // סבבים שרצים בשלבים (בקשה לכל שלב)
+  const COVER = ["r8", "r9"];   // סבב 8 ואילך: בציורים יש שלב cover (שקף לכל דוגמה / ### שחסר); בסיכום ארוך – gcheck לכל חלק (המספר חוזר מ-merge)
+  // 19.12: עד 2 ניסיונות חוזרים לשיעור (בסבבים בשלבים – בלי ניסיון חוזר לשיעור כולו, כי כל שלב כבר מנסה שוב).
+  // הגנה על הכסף: אם 3 השיעורים הראשונים נכשלו – עוצרים את כל הריצה (כנראה תקלה כללית, לא בשיעור עצמו).
+  const perLesson = async (ids, call, tick, tries = 3, par = 3) => { const res = [], failed = []; let next = 0, done = 0, okCount = 0, abort = false;
+    const worker = async () => { while (next < ids.length && !abort) { const id = ids[next++]; let r;
+      for (let a = 0; a < tries; a++) { r = await call(id); if (!r.error) break; }
+      if (r.error) { failed.push(id); if (!okCount && failed.length >= 3) abort = true; } else { okCount++; res.push(r.data); }
+      tick(++done); } };
+    await Promise.all(Array.from({ length: par }, worker));
+    if (abort) failed.push(...ids.slice(next));
+    return { res, failed, aborted: abort, error: failed.length === ids.length ? new Error(abort ? "נעצר: 3 השיעורים הראשונים נכשלו" : "כל השיעורים נכשלו") : null }; };
+  $("#vzCmp").onclick = async () => { busy(true); out.textContent = "מריץ את המודל הטוב ברמת סקיצה (עד שתי דקות)…"; const ids = ($("#vzIds")?.value || "").match(/[0-9a-f]{8}-[0-9a-f-]{27}/gi) || []; const haiku = !!$("#vzHaiku")?.checked, r3 = !!$("#vzR3")?.checked;
+    let data, error; const rnd = $("#vzR9")?.checked ? "r9" : $("#vzR8")?.checked ? "r8" : $("#vzR7")?.checked ? "r7" : $("#vzR6")?.checked ? "r6" : $("#vzR5")?.checked ? "r5" : $("#vzR4")?.checked ? "r4" : "", r4 = !!rnd;
+    if (r4) {
+      if (!ids.length) { busy(false); out.textContent = "לסבב 4 מדביקים את המזהים בשדה."; return; }
+      out.textContent = `סבב ${rnd.slice(1)}: 0 מתוך ${ids.length}…`;
+      // סבב 6: שלבים gen → fix → check → polish (כל שלב עם עד 2 ניסיונות חוזרים). שיעור שלא נשמר (saved=0) נחשב כישלון
+      const step = async (id, st) => { let r; for (let a = 0; a < 2; a++) { r = await vzCall({ compare: "all", ids: [id], round: rnd, step: st }); if (!r.error) break; } return r; };
+      const one = STAGED.includes(rnd)
+        ? async (id) => { for (const st of (COVER.includes(rnd) ? ["gen", "fix", "cover", "check"] : ["gen", "fix", "check"])) { const r = await step(id, st); if (r.error) return r; } return step(id, "polish"); }
+        : async (id) => { const r = await vzCall({ compare: "all", ids: [id], round: rnd }); return !r.error && !r.data?.saved ? { error: new Error("not_saved") } : r; };
+      const p = await perLesson(ids, one, (d) => (out.textContent = `סבב ${rnd.slice(1)}: ${d} מתוך ${ids.length}…`), STAGED.includes(rnd) ? 1 : 3);
+      error = p.error; data = { rows: 0, saved: 0, tokens: {}, failed: p.failed };
+      for (const d of p.res) { data.rows += d.rows || 0; data.saved += d.saved || 0;
+        for (const [m, t] of Object.entries(d.tokens || {})) { const a = (data.tokens[m] ??= { n: 0, in: 0, out: 0, think: 0 }); for (const k of ["n", "in", "out", "think"]) a[k] += t[k] || 0; } }
+    } else if (r3) {   // סבב 3: עד 5 קריאות ל-Haiku לכל שיעור – שולחים 3 שיעורים בכל פעם, כדי לא לעבור את הזמן של השרת
+      if (!ids.length) { busy(false); out.textContent = "לסבב 3 מדביקים את המזהים בשדה."; return; }
+      data = { rows: 0, saved: 0, tokens: {} };
+      for (let i = 0; i < ids.length; i += 3) {
+        out.textContent = `סבב 3: ${Math.min(i + 3, ids.length)} מתוך ${ids.length}…`;
+        const r = await vzCall({ compare: "all", ids: ids.slice(i, i + 3), r3: true });
+        if (r.error) { error = r.error; break; }
+        data.rows += r.data.rows || 0; data.saved += r.data.saved || 0;
+        for (const [m, t] of Object.entries(r.data.tokens || {})) { const a = (data.tokens[m] ??= { n: 0, in: 0, out: 0, think: 0 }); for (const k of ["n", "in", "out", "think"]) a[k] += t[k] || 0; }
+      }
+    } else ({ data, error } = await vzCall({ compare: "all", ...(ids.length ? { ids } : {}), ...(haiku ? { haiku } : {}) })); busy(false);
+    if (error) { out.textContent = /nothing_to_compare/.test(error.message) ? "קודם לוחצים על «המרה של 5 לבדיקה»." : /no_claude_key/.test(error.message) ? "אין מפתח של Anthropic בסודות של הפונקציה (ANTHROPIC_API_KEY)." : err(error); return; }
+    const lines = Object.entries(data.tokens || {}).map(([m, t]) => { const p = VZ_P[m] || VZ_P.lite, now = (t.in * p[0] + (t.out + t.think) * p[1]) / 1e6, later = (t.in * p[2] + (t.out + t.think) * p[3]) / 1e6;
+      return `<li><b>${esc(m)}</b>: ${t.n} סיכומים · ${t.in.toLocaleString()} קלט / ${t.out.toLocaleString()} פלט / ${t.think.toLocaleString()} חשיבה · עלות: <b>$${now.toFixed(4)}</b> (בערך $${(now / t.n).toFixed(4)} לסיכום${later !== now ? `, מ-1.1: $${(later / t.n).toFixed(4)}` : ""})</li>`; });
+    out.innerHTML = `⚖️ נשמרו ${data.saved} מתוך ${data.rows} סיכומים להשוואה.<ul>${lines.join("")}</ul>${data.failed?.length ? `<p class="small">לא הצליחו (אפשר ללחוץ שוב רק עליהם): ${data.failed.map(esc).join(" ")}</p>` : ""}`; };
+  // 📝 ניסוי סיכום (18.12): אותו טקסט מהמודל, אותן הנחיות – Haiku מול gemini-3.6-flash. התוצאות ב-private.summary_tests
+  $("#stRun").onclick = async () => {
+    const ids = ($("#vzIds")?.value || "").match(/[0-9a-f]{8}-[0-9a-f-]{27}/gi) || [];
+    if (!ids.length) { out.textContent = "מדביקים בשדה את המזהים של הסיכומים (עד 10)."; return; }
+    busy(true); out.textContent = "מסכם בשני המודלים (עד שתי דקות)…";
+    let data, error;
+    const rnd = $("#vzR9")?.checked ? "r9" : $("#vzR8")?.checked ? "r8" : $("#vzR7")?.checked ? "r7" : $("#vzR6")?.checked ? "r6" : $("#vzR5")?.checked ? "r5" : $("#vzR4")?.checked ? "r4" : "", r4 = !!rnd, r3 = !r4 && !!$("#vzR3")?.checked;
+    if (window.DASH_DEMO) data = window.DASH_RPC?.summarize_test;
+    else if (r4) {   // סבב 4: שיעור אחד בכל בקשה, 3 במקביל
+      out.textContent = `סבב ${rnd.slice(1)}: 0 מתוך ${ids.length}…`;
+      // סבב 6: start → כל החלקים במקביל → merge → check → polish. כל שלב עם עד 2 ניסיונות חוזרים
+      const call = async (body, tries = 2) => { let r; for (let a = 0; a < tries; a++) { r = await sb.functions.invoke("summarize-test", { body }); const e = r.error || r.data?.results?.[0]?.error; if (!e) break; r = { error: r.error || new Error(e) }; } return r; };
+      const one = STAGED.includes(rnd)
+        ? async (id) => {
+          const s0 = await call({ ids: [id], round: rnd, step: "start" }); if (s0.error) return s0;
+          const n = s0.data?.results?.[0]?.parts || 1;
+          // סבב 8: חלק שלא הסתיים בזמן (140 שניות) נכתב שוב בשני חצאים במקביל; רק אם גם חצי נכשל – ניסיון חוזר (במאמץ נמוך)
+          const partOf = async (i) => { if (!COVER.includes(rnd)) return call({ ids: [id], round: rnd, step: "part", part: i });
+            const r1 = await call({ ids: [id], round: rnd, step: "part", part: i }, 1); if (!r1.error) return r1;
+            const hs = await Promise.all([0, 1].map((h) => call({ ids: [id], round: rnd, step: "part", part: i, half: h }))); return hs.find((x) => x.error) ? call({ ids: [id], round: rnd, step: "part", part: i }, 1) : hs[0]; };
+          const ps = await Promise.all(Array.from({ length: n }, (_, i) => partOf(i)));
+          const bad = ps.find((x) => x.error); if (bad) return bad;
+          const mg = await call({ ids: [id], round: rnd, step: "merge" }); if (mg.error) return mg;
+          const gc = mg.data?.results?.[0]?.gchecks || 0;   // סבב 8, שיעור ארוך: בדיקה לכל חלק בנפרד, במקביל
+          for (let i = 0; i < gc; i += 3) { const gs = await Promise.all([i, i + 1, i + 2].filter((k) => k < gc).map((k) => call({ ids: [id], round: rnd, step: "gcheck", part: k }))); const badG = gs.find((x) => x.error); if (badG) return badG; }   // 3 בכל פעם – יש תקרה על קריאות במקביל
+          const ck = await call({ ids: [id], round: rnd, step: "check" }); if (ck.error) return ck;
+          return call({ ids: [id], round: rnd, step: "polish" });
+        }
+        : (id) => sb.functions.invoke("summarize-test", { body: { ids: [id], round: rnd } });
+      const p = await perLesson(ids, one, (d) => (out.textContent = `סבב ${rnd.slice(1)}: ${d} מתוך ${ids.length}…`), STAGED.includes(rnd) ? 1 : 3, COVER.includes(rnd) ? 2 : 3);
+      error = p.error; data = { results: p.res.flatMap((d) => d?.results || []).map((x) => (x.done ? { ...x, haiku: { ok: true, usage: x.usage } } : x)), failed: p.failed };   // סבב 6: finish מחזיר usage בראש
+    }
+    else if (r3) {   // סבב 3: Haiku עם בודק שני – 3 שיעורים בכל פעם
+      data = { results: [] };
+      for (let i = 0; i < ids.length; i += 3) {
+        out.textContent = `סבב 3: ${Math.min(i + 3, ids.length)} מתוך ${ids.length}…`;
+        const r = await sb.functions.invoke("summarize-test", { body: { ids: ids.slice(i, i + 3), r3: true } });
+        if (r.error) { error = r.error; break; }
+        data.results.push(...(r.data?.results || []));
+      }
+    } else ({ data, error } = await sb.functions.invoke("summarize-test", { body: { ids } }));
+    busy(false);
+    if (error || !data) { let m = error?.message || "תקלה"; try { const j = await error?.context?.json?.(); if (j?.error) m = j.error; } catch { /* */ } out.textContent = err({ message: m }); return; }
+    const P = { "gemini-3.6-flash": [0.75, 3.75, 1.5, 7.5], "claude-haiku-5-5": [0.1, 0.5, 0.1, 0.5], "claude-haiku-5-5#r3": [0.1, 0.5, 0.1, 0.5], "claude-haiku-5-5#r4": [0.1, 0.5, 0.1, 0.5], "claude-haiku-5-5#r5": [0.1, 0.5, 0.1, 0.5], "claude-haiku-5-5#r6": [0.1, 0.5, 0.1, 0.5], "claude-haiku-5-5#r7": [0.1, 0.5, 0.1, 0.5], "claude-haiku-5-5#r8": [0.1, 0.5, 0.1, 0.5], "claude-haiku-5-5#r9": [0.1, 0.5, 0.1, 0.5] };
+    const tot = {}; const miss = [];
+    for (const r of data.results || []) {
+      if (r.missing) { miss.push(r.title); continue; }
+      for (const [k, m] of [["gemini", "gemini-3.6-flash"], ["haiku", r4 ? "claude-haiku-5-5#" + rnd : r3 ? "claude-haiku-5-5#r3" : "claude-haiku-5-5"]]) {
+        if (!r[k]) continue;   // בסבב 3 רק Haiku
+        const u = r[k]?.usage || {}, t = (tot[m] ??= { n: 0, ok: 0, now: 0, later: 0, ms: 0 }), p = P[m];
+        t.n++; if (r[k]?.ok) t.ok++; t.ms += u.ms || 0;
+        t.now += ((u.in || 0) * p[0] + ((u.out || 0) + (u.think || 0)) * p[1]) / 1e6; t.later += ((u.in || 0) * p[2] + ((u.out || 0) + (u.think || 0)) * p[3]) / 1e6;
+      }
+    }
+    out.innerHTML = `📝 הסתיים.<ul>${Object.entries(tot).map(([m, t]) => `<li><b>${esc(m)}</b>: ${t.ok}/${t.n} הצליחו · עלות $${t.now.toFixed(4)} (לסיכום $${(t.now / Math.max(1, t.n)).toFixed(4)}, מ-1.1: $${(t.later / Math.max(1, t.n)).toFixed(4)}) · בממוצע ${Math.round(t.ms / Math.max(1, t.n) / 1000)} שניות</li>`).join("")}</ul>${miss.length ? `<p class="muted small">אין טקסט מהמודל ל: ${miss.map(esc).join(" · ")}</p>` : ""}${data.failed?.length ? `<p class="small">לא הצליחו (אפשר ללחוץ שוב רק עליהם): ${data.failed.map(esc).join(" ")}</p>` : ""}`;
+  };
+  $("#vzStop").onclick = () => { vzStop = true; out.innerHTML = vzLine("עוצר אחרי המנה הנוכחית… "); };
+}
+// ⚑ דיווחים על טעויות בשקפים (18.12.2026): admin_viz_reports / admin_viz_report_resolve
+async function paintVizReports() {
+  const box = $("#vizRepBox"); if (!box) return;
+  const { data, error } = await rpc("admin_viz_reports");
+  if (!$("#vizRepBox")) return;
+  const head = "<h2>⚑ דיווחים על טעויות בשקפים</h2>";
+  if (error) { box.innerHTML = head + `<p class="muted">${sqlMissing(error.message) ? "יופיע אחרי שמריצים ב-Supabase את קובץ ה-SQL של 18.12 (20261218110000_viz_reports.sql)." : esc(hebErr(error.message))}</p>`; return; }
+  const rows = Array.isArray(data) ? data : [];
+  if (!rows.length) { box.innerHTML = head + '<p class="muted">אין דיווחים.</p>'; return; }
+  const open = rows.filter((r) => !r.resolved).length;
+  box.innerHTML = head + `<p class="muted small">${open} פתוחים מתוך ${rows.length} האחרונים.</p><div class="scroll"><table><thead><tr><th>מתי</th><th>סיכום</th><th>שקף</th><th>מה נכתב</th><th></th></tr></thead><tbody>${rows.map((r) => `<tr${r.resolved ? ' class="muted"' : ""}><td>${esc(fmtDate(r.created_at, true))}</td><td>${esc(r.title || "")}</td><td>${Number(r.slide) || ""}${r.slide_title ? " · " + esc(r.slide_title) : ""}</td><td>${esc(r.note || "–")}</td><td><button class="btn small" type="button" data-vr="${Number(r.id)}" data-done="${r.resolved ? 1 : 0}">${r.resolved ? "↩️ לפתוח" : "✅ טופל"}</button></td></tr>`).join("")}</tbody></table></div>`;
+  box.querySelectorAll("[data-vr]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    const { error: e } = await rpc("admin_viz_report_resolve", { p_id: +b.dataset.vr, p_resolved: b.dataset.done !== "1" });
+    if (e) { b.disabled = false; alert(hebErr(e.message)); return; }
+    paintVizReports();
+  }));
+}
 // 📊 כמה נשאר היום מהתקרה של כל האתר (17.12.2026): admin_ai_today
 const TODAY_T = { summary: "📄 סיכומים (העלאה + אוטומטי)", vision: "📸 צילומי לוח", ask: "💬 שאלות לעוזר", transcribe: "🎙️ תמלול (חלונות של 15 דק׳)", restyle: "♻️ סיכום מהכיתה בסגנון אחר" };
 // בטלפון: "נשאר" מיד אחרי הסוג, והפס בתוך תא הסוג – בלי גלילה לצד (הבודק, 17.12)
@@ -682,6 +846,7 @@ async function paintToday() {
   const box = $("#todayBox"); if (!box) return;
   const { data: t, error } = await rpc("admin_ai_today");
   if (!$("#todayBox")) return;
+  if (!error && !t) { box.innerHTML = `<h2>📊 כמה נשאר היום לכל האתר</h2><p class="muted">אין נתונים כרגע.</p>`; return; }
   if (error) { box.innerHTML = `<h2>📊 כמה נשאר היום לכל האתר</h2><p class="muted">${sqlMissing(error.message) ? "יופיע אחרי שמריצים ב-Supabase את קובץ ה-SQL של 17.12 (20261217120000_summary_auto_bank_today.sql)." : esc(hebErr(error.message))}</p>`; return; }
   const rows = (t?.kinds || []).map((k) => { const pct = k.cap ? Math.min(100, Math.round((k.used / k.cap) * 100)) : 0;
     return `<tr><td style="white-space:normal">${TODAY_T[k.kind] || esc(k.kind)}<div style="height:6px;margin-top:6px;border-radius:9px;background:rgb(127 127 127/.25);overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:${pct > 85 ? "#DC2626" : "#60A5FA"}"></i></div></td>

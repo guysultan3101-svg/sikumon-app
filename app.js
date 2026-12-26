@@ -254,28 +254,29 @@ function onboarding(step = 0, answers = {}) {
   $("#obBack").onclick = () => onboarding(step - 1, answers);
 }
 
-// בשאלון ההרשמה (גיא 14.12.2026): אישור השליחה ל-AI כבר בדרך פנימה, כדי שהסיכומים האוטומטיים יעבדו מההתחלה.
+// בשאלון ההרשמה (גיא 14.12.2026): אישור השליחה ל-AI כבר בדרך פנימה, כדי שה-AI יעבוד מההתחלה.
 // "לא עכשיו" – ממשיכים, ונזכיר פעם ביום (חלון) + כרטיס בבית.
 function consentStep(answers) {
   if (api.aiConsented()) return miluimStep(answers);
   view.innerHTML = `<div class="page">
     <p class="eyebrow">כמעט סיימנו</p>
-    <h2 style="font-size:28px">✨ סיכומים אוטומטיים</h2>
-    <div class="ac-box"><p>כדי לסכם לך שיעורים לבד, לתמלל ולענות על שאלות, Clearly שולחת את <b>הקבצים, ההקלטות, הצילומים (לוח ומחברת) והשאלות שלך</b> ל-<b>Google (Gemini)</b> – לעיבוד בלבד.</p>
+    <h2 style="font-size:28px">✨ הפעלת ה-AI</h2>
+    <div class="ac-box"><p>כדי לסכם שיעורים, לתמלל ולענות על שאלות, Clearly שולחת ל-<b>${api.AI_COMPANIES}</b> את <b>התמלולים של שיעורי הזום, ההקלטות, הקבצים, הצילומים (לוח ומחברת), הסיכומים והשאלות שלך</b>, וגם פרטי לימוד כמו קורסים, מועדים, מוסד והעדפות הלמידה. הן מעבדות אותם רק כדי להחזיר לך תשובה.</p>
     <ul>
       <li>המידע לא משמש לפרסום ולא נמכר</li>
-      <li>לא נשמר אצל Google אחרי העיבוד (לכל המאוחר 48 שעות), אצלנו רק הסיכום (וצילום לוח שבחרת לשמור)</li>
+      <li>הוא לא משמש לאימון של ה-AI. החברות שומרות עותק לזמן מוגבל, כדי למנוע שימוש לרעה, ואז מוחקות אותו</li>
+      <li>אצלנו נשמרים הסיכומים, תמלולי ההקלטות, הטקסט של קבצי הקורס וצילומי לוח שבחרת לשמור</li>
       <li><a href="/privacy/" target="_blank" rel="noopener">מדיניות הפרטיות</a></li>
     </ul></div>
     <p class="small muted">אפשר לבטל בכל רגע בהגדרות ← AI</p>
-    <div class="ac-btns"><button class="btn" id="obAiYes">מסכים/ה – להפעיל סיכומים</button><button class="btn ghost" id="obAiNo">לא עכשיו</button></div>
+    <div class="ac-btns"><button class="btn" id="obAiYes">מסכים/ה – להפעיל את ה-AI</button><button class="btn ghost" id="obAiNo">לא עכשיו</button></div>
     <div class="row" style="margin-top:8px"><button class="btn ghost" id="obBack">→ חזרה</button></div>
   </div>`;
   $("#obBack").onclick = () => onboarding(onboardingQuestions.length, answers);
   $("#obAiNo").onclick = () => { aiAskDay.set(); miluimStep(answers); };   // "לא עכשיו" = כבר שאלנו היום – החלון לא קופץ שוב שניות אחר כך
   $("#obAiYes").onclick = async () => {
     const b = $("#obAiYes"); b.disabled = true; b.textContent = "שומרים…";
-    try { await api.giveAiConsent(); api.track("ai_consent"); toast("✓ הסיכומים האוטומטיים פועלים"); } catch (e) { toast(e.message); }
+    try { await api.giveAiConsent(); api.track("ai_consent"); toast("✓ ה-AI פועל"); } catch (e) { toast(e.message); }
     miluimStep(answers);
   };
 }
@@ -359,8 +360,8 @@ async function home() {
     ${rsvRow(rsv)}
     <form class="h-ask" id="hAsk" role="search"><input id="hQ" name="q" type="search" placeholder="חיפוש בחומר, או שאלה לעוזר…" aria-label="חיפוש בחומר, או שאלה לעוזר" autocomplete="off"><button type="submit" aria-label="שליחה"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
     <div class="h-sugg">${sugg.map((x) => `<button type="button" class="h-chip" data-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>
-    ${connected && !api.aiConsented() ? '<button type="button" class="h-consent" id="hConsent">✨ סיכומים אוטומטיים כבויים – לחיצה להפעלה</button>' : ""}
-    ${connected ? "" : '<a class="h-warn" href="#connect">🔗 חיבור למודל – הקורסים, המטלות והסיכומים מגיעים לבד ←</a>'}
+    ${connected && !api.aiConsented() ? '<button type="button" class="h-consent" id="hConsent">✨ ה-AI כבוי – לחיצה להפעלה</button>' : ""}
+    ${connected ? "" : '<a class="h-warn" href="#connect">🔗 חיבור למודל – הקורסים, המטלות והחומרים מגיעים לבד ←</a>'}
     <section class="h-sec"><p class="h-today">היום</p>
       ${lessons.length ? lessons.map((e) => { const st = nowMin >= toMin(e.end || e.time) ? "past" : nowMin >= toMin(e.time) ? "now" : ""; return `<button type="button" class="h-les ${st}" data-c="${esc(e.course)}" data-d="${e.date}" aria-label="${esc(e.time)} ${esc(e.course)}${st === "now" ? ", עכשיו" : ""}"><i></i><b class="t">${esc(e.time)}</b><b class="c">${esc(e.course)}</b>${st ? `<small>${st === "now" ? "עכשיו" : "עבר"}</small>` : ""}</button>`; }).join("") : '<div class="h-les none">אין שיעורים היום</div>'}
     </section>
@@ -460,7 +461,8 @@ async function attachAI(id) {
     : `<p class="notice">כדי להשתמש, מחברים פעם אחת AI חינמי בהגדרות. <a href="#settings-ai">לחיבור</a></p>`}
   </section>`);
   // כפתור "הסבר נוסף" ליד כל כותרת בסיכום
-  view.querySelectorAll(".md-body h2").forEach((h) => h.insertAdjacentHTML("beforeend", ` <button class="explain-btn" aria-label="הסבר נוסף על החלק הזה">🪄 הסבר נוסף</button>`));
+  // גם בכל שקף בתצוגת השקפים (18.12.2026)
+  view.querySelectorAll(".md-body h2, .vzs-sec > h2.vzs-h").forEach((h) => h.insertAdjacentHTML("beforeend", ` <button class="explain-btn" aria-label="הסבר נוסף על החלק הזה">🪄 הסבר נוסף</button>`));
   const history = [];
   let ctrl = null;
   const send = async (question) => {
@@ -505,7 +507,7 @@ async function attachAI(id) {
     // לחיצה שנייה: סוגרים את ההסבר (ועוצרים אם הוא עוד נכתב)
     const open = h.nextElementSibling?.classList.contains("explain-box") ? h.nextElementSibling : null;
     if (open) { open._ctrl?.abort(); open.remove(); return; }
-    let t = h.textContent.replace("🪄 הסבר נוסף", "").trim() + "\n";
+    let t = (h.querySelector(".vzs-ht")?.textContent || h.textContent).replace("🪄 הסבר נוסף", "").trim() + "\n";
     for (let el = h.nextElementSibling; el && el.tagName !== "H2"; el = el.nextElementSibling) t += el.textContent + "\n";
     const question = "תסביר לי את החלק הזה מהשיעור בצורה פשוטה יותר, עם דוגמה:\n\n" + t.trim().slice(0, 2500);
     h.insertAdjacentHTML("afterend", `<div class="explain-box" role="status" aria-live="polite"><div class="explain-head"><b>🪄 הסבר נוסף</b><button type="button" class="link explain-x" aria-label="סגירת ההסבר">✕</button></div><div class="explain-text"><span class="typing">חושב…</span></div></div>`);
@@ -528,7 +530,8 @@ async function attachAI(id) {
   let picked = "";
   const onSel = () => {
     const sel = getSelection(); const t = sel?.toString().trim() || "";
-    const inside = sel?.rangeCount && view.querySelector(".md-body")?.contains(sel.getRangeAt(0).commonAncestorContainer);
+    const anc = sel?.rangeCount ? sel.getRangeAt(0).commonAncestorContainer : null;
+    const inside = anc && (view.querySelector(".md-body")?.contains(anc) || view.querySelector(".vzs-host")?.contains(anc));
     picked = inside && t.length > 3 ? t : ""; bar.hidden = !picked;
   };
   document.addEventListener("selectionchange", onSel);
@@ -1729,26 +1732,27 @@ let aiAsked = false;
 const aiAskDay = { get() { try { return localStorage.getItem("clearly-ai-ask-day"); } catch { return null; } }, set() { try { localStorage.setItem("clearly-ai-ask-day", new Date().toLocaleDateString("en-CA")); } catch { /* מצב פרטי */ } } };
 function aiConsentNotice() {
   if (aiAskDay.get() === new Date().toLocaleDateString("en-CA")) return;
-  if (aiAsked || api.aiConsented() || !api.user() || !api.profile() || api.profile().access === "waitlist" || !prefs.get()) return;
+  if (aiAsked || api.aiConsentedAll() || !api.user() || !api.profile() || api.profile().access === "waitlist" || !prefs.get()) return;
   if (document.querySelector(".modal") || /signup|login|legal/.test(location.hash)) return;
   aiAsked = true; aiAskDay.set();
-  api.ensureAiConsent().then(() => toast("✓ תודה! הסיכומים ממשיכים")).catch(() => {});
+  api.ensureAiConsent(true).then(() => toast("✓ תודה! הסיכומים ממשיכים")).catch(() => {});
 }
 // ---------- הסכמה לשליחה ל-AI (אפל 5.1.2, גיא 10.12.2026): חלון חד-פעמי לפני הסיכום/השאלה/התמלול הראשונים ----------
 api.setConsentPrompt(() => new Promise((resolve) => {
   document.getElementById("aiConsent")?.remove();
   const back = document.activeElement;
-  // אותו חלון כמו באפליקציה (14.12.2026): "✨ סיכומים אוטומטיים", הטקסט בכרטיס, ושני כפתורים לכל הרוחב
+  // אותו חלון כמו באפליקציה (14.12.2026): "✨ הפעלת ה-AI", הטקסט בכרטיס, ושני כפתורים לכל הרוחב
   document.body.insertAdjacentHTML("beforeend", `<div class="modal" id="aiConsent" role="dialog" aria-modal="true" aria-labelledby="acT"><div class="card ac-card">
-    <h2 id="acT">✨ סיכומים אוטומטיים</h2>
-    <div class="ac-box"><p>כדי לסכם לך שיעורים לבד, לתמלל ולענות על שאלות, Clearly שולחת את <b>הקבצים, ההקלטות, הצילומים (לוח ומחברת) והשאלות שלך</b> ל-<b>Google (Gemini)</b> – לעיבוד בלבד.</p>
+    <h2 id="acT">✨ הפעלת ה-AI</h2>
+    <div class="ac-box" tabindex="0" role="region" aria-labelledby="acT"><p>כדי לסכם שיעורים, לתמלל ולענות על שאלות, Clearly שולחת ל-<b>${api.AI_COMPANIES}</b> את <b>התמלולים של שיעורי הזום, ההקלטות, הקבצים, הצילומים (לוח ומחברת), הסיכומים והשאלות שלך</b>, וגם פרטי לימוד כמו קורסים, מועדים, מוסד והעדפות הלמידה. הן מעבדות אותם רק כדי להחזיר לך תשובה.</p>
     <ul>
       <li>המידע לא משמש לפרסום ולא נמכר</li>
-      <li>לא נשמר אצל Google אחרי העיבוד (לכל המאוחר 48 שעות), אצלנו רק הסיכום (וצילום לוח שבחרת לשמור)</li>
+      <li>הוא לא משמש לאימון של ה-AI. החברות שומרות עותק לזמן מוגבל, כדי למנוע שימוש לרעה, ואז מוחקות אותו</li>
+      <li>אצלנו נשמרים הסיכומים, תמלולי ההקלטות, הטקסט של קבצי הקורס וצילומי לוח שבחרת לשמור</li>
       <li><a href="#legal-privacy">מדיניות הפרטיות</a></li>
     </ul></div>
     <p class="small muted">אפשר לבטל בכל רגע בהגדרות ← AI</p>
-    <button class="btn" type="button" id="acYes">מסכים/ה – להפעיל סיכומים</button>
+    <button class="btn" type="button" id="acYes">מסכים/ה – להפעיל את ה-AI</button>
     <button class="btn ghost" type="button" id="acNo">לא עכשיו</button>
   </div></div>`);
   const m = document.getElementById("aiConsent");
@@ -1767,43 +1771,6 @@ api.setConsentPrompt(() => new Promise((resolve) => {
     else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
   });
 }));
-
-// ---------- חומר מהעבר (8.12.2026): אחרי החיבור הראשון למודל – מה הגיע מהכיתה, ומה לעשות עם השאר ----------
-let bkAt = 0;
-async function backlogNotice() {
-  if (Date.now() - bkAt < 10 * 60 * 1000 || document.getElementById("learnModal") || document.getElementById("bkModal")) return;
-  if (!prefs.get() || api.profile()?.access === "waitlist") return;
-  bkAt = Date.now();
-  const b = await api.myBacklog().catch(() => null);
-  if (!b || b.mode !== "new" || b.choice || !b.reported || !b.no_shared) return;
-  const back = document.activeElement;
-  document.body.insertAdjacentHTML("beforeend", `<div class="modal" id="bkModal" role="dialog" aria-modal="true" aria-labelledby="bkT"><div class="card" style="max-width:520px">
-    <h2 id="bkT">🎓 החומר שכבר היה בקורסים שלך</h2>
-    <p class="small muted">חיברת את המודל. ככה זה עובד עם מה שהמרצים העלו לפני שהצטרפת:</p>
-    <ul class="small" style="margin:6px 0 10px;padding-inline-start:20px;display:grid;gap:4px">
-      ${b.shared_got ? `<li>✅ <b>${b.shared_got} סיכומים הגיעו מהכיתה</b> – מחברים מהקורס שכבר סיכמו (בלי שמות), מותאמים לסגנון שלך. הם כבר אצלך.</li>` : ""}
-      <li>📄 <b>ל-${b.no_shared} קבצים עוד אין סיכום</b> אצל אף אחד מהכיתה.</li>
-    </ul>
-    <p style="margin:0 0 8px"><b>מה לעשות עם הקבצים האלה?</b></p>
-    <div class="options">
-      <button class="opt" type="button" data-bk="last2"><b>2 השיעורים האחרונים בכל קורס</b></button>
-      <button class="opt" type="button" data-bk="new_only"><b>רק חומר חדש</b><br><span class="small muted">מעכשיו כל קובץ חדש מסוכם לבד.</span></button>
-    </div>
-    <p class="small muted" style="margin-top:10px">בכל מקרה: אם מישהו מהכיתה יסכם בהמשך קובץ ישן, הסיכום יגיע אלייך לבד.</p>
-    <button class="link small" type="button" id="bkLater">אחליט אחר כך</button>
-  </div></div>`);
-  const m = document.getElementById("bkModal");
-  m.querySelector("#bkLater").onclick = () => { bkAt = Date.now() + 6 * 3600 * 1000; m.remove(); back?.focus?.(); };
-  m.querySelectorAll("[data-bk]").forEach((x) => (x.onclick = async () => {
-    m.querySelectorAll("[data-bk]").forEach((y) => (y.disabled = true));
-    try {
-      await api.setBacklogChoice(x.dataset.bk); api.track("backlog_" + x.dataset.bk);
-      m.remove(); back?.focus?.();
-      toast(x.dataset.bk === "last2" ? "✓ נסכם את 2 השיעורים האחרונים בכל קורס, בבדיקה הבאה של המחבר" : "✓ מעכשיו רק חומר חדש");
-    } catch (e) { toast(e.message); m.querySelectorAll("[data-bk]").forEach((y) => (y.disabled = false)); }
-  }));
-  m.querySelector("[data-bk]").focus();
-}
 
 // ---------- 9 שאלות (8.12.2026): משתמש ותיק שענה על 5 השאלות הישנות – חלון חד-פעמי עם השאלות החדשות ----------
 function learnNotice() {
@@ -1853,7 +1820,7 @@ function termsNotice() {
   let seen = ""; try { seen = localStorage.getItem("clearly-terms-seen") || ""; } catch { /* */ }
   if (seen >= api.TERMS_VERSION || view.querySelector("#termsNotice")) return;
   view.insertAdjacentHTML("afterbegin", `<div class="notice" id="termsNotice" role="status" style="margin:12px auto;max-width:900px">
-    <b>עדכנו את מדיניות הפרטיות (15.12.2026).</b> צילומי לוח נשלחים לכלי ה-AI להסבר בלבד, ונשמרים רק אם בחרתם. פירטנו גם את הספקים, אימות המילואים ודף <a href="/cancel/">ביטולים והחזרים</a>.
+    <b>עדכנו את מדיניות הפרטיות ואת התנאים (25.12.2026).</b> קבצים מהמודל לא מסוכמים יותר. הוספנו את Anthropic ו-OpenAI לחברות שמעבדות את הסיכומים, ואת ההתראות לטלפון. שום דבר לא נשלח אליהן לפני אישור נפרד שלך.
     <div class="row" style="margin-top:8px"><a class="btn ghost" href="#legal-terms">לתנאי השימוש</a><a class="btn ghost" href="#legal-privacy">למדיניות הפרטיות</a><button class="btn" id="termsOk">מאשר</button></div></div>`);
   // "מאשר" (גיא 17.12.2026): נשמר בדפדפן מיד, וגם בפרופיל בשרת – כך ההודעה נעלמת לתמיד, בכל המכשירים
   $("#termsOk").onclick = () => {
@@ -1864,7 +1831,7 @@ function termsNotice() {
 }
 
 async function route() {
-  try { await routeInner(); termsNotice(); learnNotice(); backlogNotice(); aiConsentNotice(); }
+  try { await routeInner(); termsNotice(); learnNotice(); aiConsentNotice(); }
   catch (e) {
     // במקום מסך ריק: הודעה ברורה, כפתור רענון, ופרטים לדוח תקלה
     logError("route " + location.hash, e);
@@ -1919,7 +1886,7 @@ async function routeInner() {
   const tab = hash === "missed-lesson" || hash === "upload" ? "summaries" : hash === "connect" ? "home" : hash.startsWith("share-") ? "social" : hash.startsWith("messages") || hash.startsWith("dm-") || hash === "groups" || hash.startsWith("g-") ? "messages" : hash.startsWith("settings") || hash.startsWith("legal-") || hash.startsWith("profile") || hash === "social-friends" || hash === "friends-list" ? "profile" : hash.startsWith("social") || hash.startsWith("u-") ? "social" : hash.startsWith("calendar") ? "calendar" : hash === "inbox" || hash === "weekly" || hash.startsWith("msg-") ? "home" : hash === "deadlines" ? "quizzes" : hash.startsWith("sum") || hash === "summary" || hash === "exam-focus" ? "summaries" : hash.startsWith("reels") ? "notebooks" : hash === "podcasts" ? "summaries" : hash.startsWith("cards") || hash === "progress" || hash === "sim" ? "quizzes" : hash.startsWith("search") || hash === "questions" ? "home" : hash === "missing" ? "home" : hash.startsWith("sum") || hash === "summary" ? "summaries" : hash.startsWith("quiz") ? "quizzes" : hash.startsWith("rec-") || hash.startsWith("tr-") || hash.startsWith("mf-") || hash.startsWith("course-") || hash.startsWith("lesson-") || hash === "recordings" ? "notebooks" : hash === "summary" || hash === "quiz" ? "summaries" : hash === "timetable" ? "calendar" : hash === "feedback" || hash === "diag" || hash === "reservist" || hash === "rights" || hash === "benefits" || hash === "scholarships" ? "profile" : hash.startsWith("assign-") ? "assignments" : hash.startsWith("materials-") ? "calendar" : hash === "admin" ? "profile" : hash;
   curTab = tab;
   renderTabs(tab === "profile" ? "" : MERGED[tab] || tab);
-  if (hash === "home") { await home(); planner.inboxStore().then(planner.paintBadge); paintMoodlePaused(); const hc = $("#hConsent"); if (hc) hc.onclick = () => api.ensureAiConsent().then(() => { toast("✓ תודה! הסיכומים יוכנו כבר עכשיו"); hc.remove(); }).catch(() => {}); }
+  if (hash === "home") { await home(); planner.inboxStore().then(planner.paintBadge); paintMoodlePaused(); const hc = $("#hConsent"); if (hc) hc.onclick = () => api.ensureAiConsent().then(() => { toast("✓ תודה! האישור נשמר"); hc.remove(); }).catch(() => {}); }
   else if (hash === "record") record();
   else if (hash === "recordings") await recordings();
   else if (hash.startsWith("rec-")) await recordingDetail(hash.slice(4));
@@ -2364,7 +2331,7 @@ function uploadPage() {
     <section class="card" style="display:grid;gap:12px">
       <label>קורס<select id="upC"><option value="">אבחר אחרי הסיכום</option>${courses.map((c) => `<option${fold && c === fold ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
       <label>הקובץ<input type="file" id="upF" accept=".pdf,.pptx,.docx,.txt,.md,image/*,application/pdf"></label>
-      <p class="small muted">PDF, מצגת (pptx), וורד (docx), תמונה או טקסט · עד 15MB · עד 5 סיכומים ביום</p>
+      <p class="small muted">PDF, מצגת (pptx), וורד (docx), תמונה או טקסט · עד 15MB · 20 סיכומים בחודש</p>
       <button class="btn" type="button" id="upGo">✨ סכם לי</button>
       <p class="small" id="upState" aria-live="polite"></p>
     </section>
@@ -2401,18 +2368,18 @@ function waitlistPage() {
     <section class="soft" style="text-align:right;display:grid;gap:6px;width:100%"><b>בינתיים:</b><ul class="tips" style="margin:0"><li>אפשר לקרוא <a href="welcome/">איך Clearly עובד</a>.</li><li>ספר/י לחברים מהכיתה, כדי שגם הם יירשמו.</li></ul></section>
     <div class="row" style="justify-content:center"><button class="btn" type="button" id="wlCheck">בדיקה אם כבר נפתח</button><button class="btn ghost" type="button" id="wlOut">יציאה מהחשבון</button></div>
   </div>`;
-  // חיבור למודל כבר בזמן ההמתנה (גיא, 10.12.2026): ככה הוא מאשר מהר יותר, והסיכומים מוכנים כשנפתח.
+  // חיבור למודל כבר בזמן ההמתנה (גיא, 10.12.2026): ככה הוא מאשר מהר יותר, והקורסים מוכנים כשנפתח.
   // עד שהאפליקציה יוצאת – מהמחשב, עם התוסף. "מחובר" = יש שורה ב-course_materials (כמו בדף האישור).
   const card = $("#wlMoodle");
   const paint = async () => {
     let n = 0; try { n = (await api.courseMaterials()).length; } catch { /* בלי אינטרנט */ }
-    const consent = api.aiConsented() ? "" : `<div class="row" style="gap:8px;align-items:center"><span class="small" style="flex:1">כדי שהסיכומים יוכנו כבר עכשיו – צריך לאשר פעם אחת שליחה ל-AI.</span><button class="btn ghost small-btn" type="button" id="wlAi">אישור</button></div>`;
+    const consent = api.aiConsented() ? "" : `<div class="row" style="gap:8px;align-items:center"><span class="small" style="flex:1">כדי לקבל סיכומים להקלטות של שיעורים – צריך לאשר פעם אחת שליחה ל-AI.</span><button class="btn ghost small-btn" type="button" id="wlAi">אישור</button></div>`;
     card.innerHTML = n
-      ? `<b style="color:var(--green,#16A34A)">✓ המודל מחובר – ${n} קורסים</b><span class="small muted">${esc(api.profile()?.uni || "")} · הקורסים והסיכומים שלך יחכו לך מוכנים. נעדכן במייל כשנפתח לך הכול.</span>${consent}`
+      ? `<b style="color:var(--green,#16A34A)">✓ המודל מחובר – ${n} קורסים</b><span class="small muted">${esc(api.profile()?.uni || "")} · הקורסים שלך יחכו לך מוכנים. נעדכן במייל כשנפתח לך הכול.</span>${consent}`
       : `<b>🔗 חבר/י את המודל כבר עכשיו</b><span class="small muted">ככה נאשר אותך מהר יותר, והקורסים שלך יחכו לך מוכנים. עד שהאפליקציה לטלפון יוצאת – מחברים מהמחשב, עם תוסף קטן לכרום (פעם אחת, 2 דקות).</span>
          <div class="row" style="gap:8px"><a class="btn" href="https://clearlyapp.io/guide/" target="_blank" rel="noopener">חיבור למודל</a><a class="btn ghost" href="https://clearlyapp.io/installer/Clearly-setup.zip">הורדת התוסף</a></div>${consent}`;
     const ai = card.querySelector("#wlAi");
-    if (ai) ai.onclick = () => api.ensureAiConsent().then(() => { toast("✓ תודה! הסיכומים יוכנו כבר עכשיו"); paint(); }).catch(() => {});
+    if (ai) ai.onclick = () => api.ensureAiConsent().then(() => { toast("✓ תודה! האישור נשמר"); paint(); }).catch(() => {});
   };
   paint();
   $("#wlCheck").onclick = () => location.reload();
@@ -2663,7 +2630,7 @@ async function adminPage() {
 function connectPage() {
   view.innerHTML = `<div class="page" style="max-width:680px">
     <h1 style="font-size:30px">🔗 חיבור למודל</h1>
-    <p class="muted">עושים את זה <b>פעם אחת, במחשב</b> (כ-3 דקות). אחר כך הסיכומים, המטלות ומערכת השעות מגיעים לבד – גם לאייפד.</p>
+    <p class="muted">עושים את זה <b>פעם אחת, במחשב</b> (כ-3 דקות). אחר כך הקורסים, המטלות ומערכת השעות מגיעים לבד – גם לאייפד.</p>
     <section class="card ios-install">
       <h2>📲 באייפון ובאייפד: מתקינים את Clearly כמו אפליקציה</h2>
       <ol class="steps big-steps">

@@ -47,7 +47,7 @@ export function initSettings(ctx) {
         <p class="small" ${ai.builtIn() && !ownKey ? "hidden" : ""}>בשימוש עכשיו: <b id="gState">${ai.provider() ? ai.PROVIDERS[ai.provider()].name : "עוד לא חיברת"}</b> ${ai.hasAI() ? '<button class="btn ghost" type="button" id="gTest" style="min-height:32px;padding:2px 10px">בדיקה</button>' : ""}</p>
         ${ai.builtIn() ? `<div class="ai-card${ai.provider() === "sikumon" ? " cur" : ""}" data-prov="sikumon">
           <div class="row" style="justify-content:space-between"><h3>🎁 העוזר של Clearly</h3>${ai.provider() === "sikumon" ? '<span class="chip ok">✓ בשימוש</span>' : '<button class="btn ghost" type="button" data-use="sikumon" style="min-height:32px;padding:2px 10px">להשתמש בזה</button>'}</div>
-          <p class="small muted">כלול באפליקציה, בלי להתחבר לשום דבר. בתקופת הבדיקות: ${ai.quota().limit} שאלות ביום (נשארו היום: <b>${Math.max(ai.quota().limit - ai.quota().used, 0)}</b>).</p></div>
+          <p class="small muted">כלול באפליקציה, בלי להתחבר לשום דבר. בתקופת הבדיקות: ${ai.quota().limit} שאלות בחודש (נשארו החודש: <b>${Math.max(ai.quota().limit - ai.quota().used, 0)}</b>).</p></div>
           ${ownKey ? '<details class="soft"><summary><b>ה-AI שלך</b></summary><div style="display:grid;gap:10px;margin-top:10px">' : '<div hidden>'}` : ""}
         ${aiCard("gemini", "🆓 Gemini של גוגל", "חינם, בלי כרטיס אשראי, עם מפתח אישי של גוגל.",
           `<ol class="small"><li>נכנסים ל-<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a> עם חשבון גוגל <b>פרטי</b> (חשבון של מוסד לימודים חוסם את זה לפעמים).</li><li>לוחצים "Create API key", מעתיקים ומדביקים כאן.</li></ol>
@@ -57,7 +57,7 @@ export function initSettings(ctx) {
         ${ai.builtIn() ? (ownKey ? "</div></details>" : "</div>") : ""}
         <div class="soft" id="aiConsentBox" style="margin:10px 0"><h3>🔐 שליחה ל-AI</h3>
           ${api.aiConsented()
-            ? `<p class="small">✓ אישרת שהקבצים, ההקלטות, הצילומים (לוח ומחברת) והשאלות שלך יישלחו ל-Google (Gemini) לעיבוד בלבד.</p><button class="btn ghost" type="button" id="aiRevoke" style="min-height:32px;padding:2px 10px">ביטול האישור</button><p class="small muted">אחרי ביטול: שום דבר לא נשלח ל-AI, והסיכומים האוטומטיים נעצרים, עד שתאשר/י שוב.</p>`
+            ? `<p class="small">✓ ${api.aiConsentedAll() ? `אישרת שהתמלולים של שיעורי הזום, ההקלטות, הקבצים, הצילומים (לוח ומחברת), הסיכומים והשאלות שלך, ופרטי לימוד כמו קורסים ומועדים, יישלחו ל-${api.AI_COMPANIES}` : "אישרת שהקבצים, ההקלטות, הצילומים (לוח ומחברת) והשאלות שלך יישלחו ל-Google (Gemini)"} לעיבוד בלבד.</p><button class="btn ghost" type="button" id="aiRevoke" style="min-height:32px;padding:2px 10px">ביטול האישור</button><p class="small muted">אחרי ביטול: שום דבר לא נשלח ל-AI, והסיכומים נעצרים, עד שתאשר/י שוב.</p>`
             : `<p class="small">עוד לא אישרת שליחה ל-AI. בלי אישור אין סיכומים, עוזר ותמלול.</p><button class="btn" type="button" id="aiGive" style="min-height:32px;padding:2px 10px">לאישור</button>`}
         </div>
         <p class="small muted" ${ai.builtIn() && !ownKey ? "hidden" : ""}>למה אי אפשר פשוט "להתחבר עם המנוי" של ChatGPT או Gemini? החברות לא מאפשרות לאפליקציות אחרות להשתמש במנויים. מפתח API הוא הדרך המותרת להשתמש ב-AI שלך מתוך אפליקציה אחרת.</p>

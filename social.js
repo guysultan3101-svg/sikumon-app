@@ -322,7 +322,7 @@ export function initSocial(ctx) {
       if (!local.some((x) => x.id === id)) { fresh++; freshIds.push(id); }
       // סיכום של הקלטה (source_ref "rec:<id>"): תאריך השיעור = תאריך ההקלטה, כדי לחשב את מספר השיעור
       const rec = r.source_ref?.startsWith("rec:") ? await store.getRecording(r.source_ref.slice(4)).catch(() => null) : null;
-      await store.putItem({ id, type: "summary", course: r.course || "כללי", title: r.title, date: r.created_at.slice(0, 10), html: mdToHtml(r.md), from, fromId: from ? r.owner : null, server: true, ref: r.source_ref || null, ...(/^דף נוסחאות/.test(r.title || "") ? { kind: "formulas" } : {}),
+      await store.putItem({ id, type: "summary", course: r.course || "כללי", title: r.title, date: r.created_at.slice(0, 10), html: mdToHtml(r.md), md: r.md || "", viz: r.viz && typeof r.viz === "object" ? r.viz : null, from, fromId: from ? r.owner : null, server: true, ref: r.source_ref || null, ...(/^דף נוסחאות/.test(r.title || "") ? { kind: "formulas" } : {}),
         source: r.source_ref?.startsWith("rec:") ? "recording" : r.source, lessonDate: rec?.startedAt?.slice(0, 10) || (r.source_ref?.startsWith("rec:") ? r.created_at.slice(0, 10) : null) });
       if (Array.isArray(r.quiz) && r.quiz.length) {
         const qid = "srvq-" + r.id; keep.add(qid);
@@ -633,7 +633,7 @@ export function initSocial(ctx) {
       $("#frShare").onclick = () => {
         // קישור אישי: מי שנרשם דרכו שולח בקשת חברות אליך (מאושרת על ידך), בלי לקרוא אנשי קשר
         const url = `${location.origin}${location.pathname}?app=1&ref=${encodeURIComponent(api.profile()?.username || "")}`;
-        const text = "היי! אני משתמש/ת ב-Clearly: סיכומים אוטומטיים מכל מה שבמודל, מבחנים ויומן שיעורים. הצטרפו דרך הקישור ונהיה חברים (כרגע בהרשמה מוקדמת):";
+        const text = "היי! אני משתמש/ת ב-Clearly: סיכומים מהקלטות של שיעורים, מבחנים ויומן שיעורים. הצטרפו דרך הקישור ונהיה חברים (כרגע בהרשמה מוקדמת):";
         if (navigator.share) navigator.share({ title: "Clearly", text, url }).catch(() => {});
         else { navigator.clipboard?.writeText(`${text}\n${url}`).then(() => toast("הקישור הועתק. אפשר להדביק בוואטסאפ"), () => toast(url)); }
         api.track("invite_share");
@@ -1240,7 +1240,7 @@ export function initSocial(ctx) {
       view.querySelectorAll("[data-no]").forEach((b) => (b.onclick = async () => { try { await api.removeFriend(+b.dataset.no); g = await graph(); paint(); } catch (e) { toast(e.message); } }));
       $("#frShare") && ($("#frShare").onclick = () => {
         const url = `${location.origin}${location.pathname}?app=1&ref=${encodeURIComponent(api.profile()?.username || "")}`;
-        const text = "היי! אני משתמש/ת ב-Clearly: סיכומים אוטומטיים מכל מה שבמודל, מבחנים ויומן שיעורים. הצטרפו דרך הקישור ונהיה חברים (כרגע בהרשמה מוקדמת):";
+        const text = "היי! אני משתמש/ת ב-Clearly: סיכומים מהקלטות של שיעורים, מבחנים ויומן שיעורים. הצטרפו דרך הקישור ונהיה חברים (כרגע בהרשמה מוקדמת):";
         if (navigator.share) navigator.share({ title: "Clearly", text, url }).catch(() => {});
         else navigator.clipboard?.writeText(`${text}\n${url}`).then(() => toast("הקישור הועתק. אפשר להדביק בוואטסאפ"), () => toast(url));
         api.track("invite_share");

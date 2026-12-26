@@ -103,7 +103,7 @@ export function initBoard(ctx) {
       document.getElementById("bdPill").textContent = L ? `📸 ${L.course} · ${shortDay(L.date)}` : "📸 צילום הלוח";
       if (phase.t === "loading") { card.innerHTML = `<div class="bd-card bd-load"><span class="spin" aria-hidden="true"></span><b>✨ מסכמים ומסבירים את הצילום…</b></div>`; return; }
       if (phase.t === "error") {
-        card.innerHTML = `<div class="bd-card"><p>${esc(phase.msg)}</p>${!phase.consent && src ? '<button type="button" class="btn" id="bdRetry">לנסות שוב</button>' : ""}<button type="button" class="btn ghost" id="bdAgain">↺ צילום מחדש</button></div>`;
+        card.innerHTML = `<div class="bd-card"><p>${esc(phase.msg)}</p>${!phase.consent && !phase.unreadable && src ? '<button type="button" class="btn" id="bdRetry">לנסות שוב</button>' : ""}<button type="button" class="btn ghost" id="bdAgain">↺ צילום מחדש</button></div>`;
         document.getElementById("bdRetry") && (document.getElementById("bdRetry").onclick = () => explain());
         document.getElementById("bdAgain").onclick = () => { leave(); open(); };
         return;
@@ -113,6 +113,7 @@ export function initBoard(ctx) {
         ${ex.title ? `<h2>✨ ${esc(ex.title)}</h2>` : ""}
         <p><b class="bd-k">בקצרה: </b>${esc(ex.text)}</p>
         ${ex.board ? `<p class="bd-board">✍️ על הלוח: ${esc(ex.board)}</p>` : ""}
+        ${ex.missing ? `<p class="small muted">⚠️ לא נקרא: ${esc(ex.missing)}</p>` : ""}
         ${L ? `<div class="bd-where"><p>להכניס לסיכום של <b>${esc(L.course)} · ${shortDay(L.date)}</b>?${auto ? ` (לפי השעה ${hhmm} ומערכת השעות שלך)` : ""}</p>${auto ? "" : '<button type="button" class="link" id="bdSwap">החלפת קורס</button>'}</div>`
           : `<div class="bd-where"><p id="bdQ">אין עכשיו שיעור במערכת השעות. לאיזה קורס זה שייך? (השיעור של היום)</p><div class="bd-courses" role="group" aria-labelledby="bdQ">${courses.map((c, i) => `<button type="button" class="bd-c" data-i="${i}">${esc(c)}</button>`).join("") || '<span class="small muted">עוד אין קורסים. אחרי החיבור למודל הם יופיעו כאן.</span>'}</div></div>`}
         <div class="bd-btns"><button type="button" class="btn" id="bdAdd" ${!L || busy ? "disabled" : ""}>${busy ? "שומר…" : "📥 להכניס לסיכום"}</button><button type="button" class="btn ghost" id="bdClose">סגור</button></div></div>`;
@@ -122,7 +123,7 @@ export function initBoard(ctx) {
       document.getElementById("bdAdd").onclick = async () => {
         const L2 = lesson(); if (!L2 || busy) return;
         busy = true; paint();
-        try { await addPhoto(L2.course, L2.date, { src, title: ex.title, text: ex.text, board: ex.board }); api.track?.("board_add"); toast(`📥 נכנס לסיכום של ${L2.course} · ${shortDay(L2.date)}`); leave(); }
+        try { await addPhoto(L2.course, L2.date, { src, title: ex.title, text: ex.text, board: ex.board, ...(ex.missing ? { missing: ex.missing } : {}) }); api.track?.("board_add"); toast(`📥 נכנס לסיכום של ${L2.course} · ${shortDay(L2.date)}`); leave(); }
         catch (e) { busy = false; paint(); toast("לא הצלחתי לשמור. בדוק/י את החיבור ונסה/י שוב" + (e?.message ? ` (${e.message})` : "")); }
       };
     };
@@ -130,8 +131,8 @@ export function initBoard(ctx) {
       phase = { t: "loading" }; paint();
       try {
         const j = await api.askVision({ kind: "board", images: [src], course: lesson()?.course || "" });
-        phase = { t: "ready", ex: { title: String(j.title || ""), text: String(j.text || ""), board: String(j.board || "") } };
-      } catch (e) { phase = { t: "error", msg: e.message || "משהו השתבש", consent: e.code === "ai_consent_required" }; }
+        phase = { t: "ready", ex: { title: String(j.title || ""), text: String(j.text || ""), board: String(j.board || ""), missing: String(j.missing || "") } };
+      } catch (e) { phase = { t: "error", msg: e.message || "משהו השתבש", consent: e.code === "ai_consent_required", unreadable: e.code === "unreadable" }; }
       paint();
     };
     paint();
@@ -154,8 +155,9 @@ export function initBoard(ctx) {
     const photos = x?.photos || [], nbMd = x?.notebook?.md;
     if (!photos.length && !nbMd) return;
     const fig = (p) => `<figure class="lx-fig"><img src="${esc(p.src)}" alt="${esc(p.title || "צילום של הלוח")}" loading="lazy">
-      <figcaption><b>📸 מהלוח בשיעור ${shortDate(date)}${p.title ? `: ${esc(p.title)}` : ""}</b><p><b class="bd-k">מה קורה כאן: </b>${esc(p.text)}</p>${p.board ? `<p class="bd-board">✍️ מה שהיה כתוב בלוח: ${esc(p.board)}</p>` : ""}</figcaption></figure>`;
-    page.querySelector(".md-body")?.insertAdjacentHTML("beforeend", `<div class="lx-wrap">${photos.map(fig).join("")}${nbMd ? `<section class="lx-nb"><h2>✍️ מהמחברת שלך · ${shortDate(date)}</h2><p class="small muted">מה שכתבת והקלדת במחברת של השיעור, מסוכם ונכנס לכאן</p><div class="md-body">${mdToHtml(nbMd)}</div></section>` : ""}</div>`);
+      <figcaption><b>📸 מהלוח בשיעור ${shortDate(date)}${p.title ? `: ${esc(p.title)}` : ""}</b><p><b class="bd-k">מה קורה כאן: </b>${esc(p.text)}</p>${p.board ? `<p class="bd-board">✍️ מה שהיה כתוב בלוח: ${esc(p.board)}</p>` : ""}${p.missing ? `<p class="small muted">⚠️ לא נקרא: ${esc(p.missing)}</p>` : ""}</figcaption></figure>`;
+    // 18.12.2026: מתחת לשקפים / לטקסט (מקום משותף לשתי התצוגות); בדפים ישנים – בתוך הסיכום
+    (page.querySelector(".vzs-extras") || page.querySelector(".md-body"))?.insertAdjacentHTML("beforeend", `<div class="lx-wrap">${photos.map(fig).join("")}${nbMd ? `<section class="lx-nb"><h2>✍️ מהמחברת שלך · ${shortDate(date)}</h2><p class="small muted">מה שכתבת והקלדת במחברת של השיעור, מסוכם ונכנס לכאן</p><div class="md-body">${mdToHtml(nbMd)}</div></section>` : ""}</div>`);
     if (photos.length) {
       page.querySelector("#sumPdf")?.insertAdjacentHTML("afterend", '<button class="btn ghost" id="lxPhotos" type="button" aria-haspopup="dialog">📸 סיכום תמונות</button>');
       page.querySelector("#lxPhotos").onclick = () => photoSheet(s, date, page);
@@ -170,7 +172,7 @@ export function initBoard(ctx) {
       onOpen: (body, close) => body.querySelectorAll(".lx-th").forEach((b) => (b.onclick = () => {
         const p = photos.find((q) => q.id === b.dataset.id); if (!p) return;
         close(false);
-        openSheet({ title: `📸 ${p.title || "צילום של הלוח"}`, cls: "lx-big", opener: () => backTo(page), html: `<img class="lx-bigimg" src="${esc(p.src)}" alt="${esc(p.title || "צילום של הלוח")}"><p>${esc(p.text)}</p><p class="small muted">${esc(s.course)} · ${shortDate(date)}</p><div class="bd-btns" id="lxDelBox"><button type="button" class="btn ghost" id="lxDel">🗑️ מחיקת התמונה</button></div>`,
+        openSheet({ title: `📸 ${p.title || "צילום של הלוח"}`, cls: "lx-big", opener: () => backTo(page), html: `<img class="lx-bigimg" src="${esc(p.src)}" alt="${esc(p.title || "צילום של הלוח")}"><p>${esc(p.text)}</p>${p.missing ? `<p class="small muted">⚠️ לא נקרא: ${esc(p.missing)}</p>` : ""}<p class="small muted">${esc(s.course)} · ${shortDate(date)}</p><div class="bd-btns" id="lxDelBox"><button type="button" class="btn ghost" id="lxDel">🗑️ מחיקת התמונה</button></div>`,
           onOpen: (b2, close2) => { b2.querySelector("#lxDel").onclick = () => {
             b2.querySelector("#lxDelBox").innerHTML = '<button type="button" class="btn danger" id="lxYes">למחוק</button><button type="button" class="btn ghost" id="lxNo">ביטול</button>';
             b2.querySelector("#lxYes").focus();

@@ -1,0 +1,216 @@
+/* סיכום ויזואלי "3 לצד – מציצים לצדדים" (גיא אישר 18.12.2026). הקוד: vizsum.js */
+.vzs {
+  --vz-a: #0017A0; --vz-b: #6D5CFF; --vz-c: #FF9F1C; --vz-d: #12B886; --vz-ok: #15803D; --vz-no: #B91C1C;
+  --vz-t: var(--ink, #0B1240); --vz-soft: var(--ink-soft, #475069); --vz-line: #DCE2F5; --vz-card: var(--paper, #fff); --vz-bg: var(--bg, #F7F9FE);
+  --vz-tint: #F4F6FF; --vz-head: #0017A0; --vz-warn-bg: #FFF4E3; --vz-warn-t: #8A4B00;
+  display: grid; gap: 12px; min-width: 0; color: var(--vz-t); font-family: var(--font-body, "Heebo", sans-serif);
+}
+:root[data-theme="dark"] .vzs { --vz-a: #7085FF; --vz-b: #9D8FFF; --vz-d: #34D399; --vz-ok: #4ADE80; --vz-no: #F87171; --vz-line: #26324d; --vz-tint: #172246; --vz-head: #AFC0FF; --vz-warn-bg: #3A2A10; --vz-warn-t: #FFC876; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .vzs { --vz-a: #7085FF; --vz-b: #9D8FFF; --vz-d: #34D399; --vz-ok: #4ADE80; --vz-no: #F87171; --vz-line: #26324d; --vz-tint: #172246; --vz-head: #AFC0FF; --vz-warn-bg: #3A2A10; --vz-warn-t: #FFC876; }
+}
+.vzs * { box-sizing: border-box; min-width: 0; }
+.vzs bdi[dir="ltr"] { unicode-bidi: isolate; }
+.vzs-i { width: 1.2em; height: 1.2em; flex: none; vertical-align: -.22em; }
+
+/* שורת כפתורי החלקים */
+.vzs-nav { position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 2px; background: var(--vz-bg); }
+.vzs-nav::-webkit-scrollbar { display: none; }
+.vzs-nav button { flex: none; display: inline-flex; gap: 6px; align-items: center; min-height: 40px; font: 700 14px/1.2 var(--font-body, Heebo, sans-serif); padding: 7px 12px; border-radius: 999px; background: var(--vz-card); border: 1.5px solid var(--vz-line); color: var(--vz-t); cursor: pointer; }
+.vzs-nav button.on { background: #0017A0; color: #fff; border-color: #0017A0; }
+
+/* המצגת: השקף הנוכחי באמצע, משני הצדדים מציצים הקודם והבא – מטושטשים */
+.vzs-deck { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; gap: 12px; padding-inline: 8%; scroll-padding-inline: 8%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; align-items: start; outline: none; overscroll-behavior-x: contain; }
+/* הגובה משתנה בעטיפה ולא במצגת: שינוי גובה של המצגת באמצע גלישה מחזיר את האייפון לשקף הקודם */
+.vzs-win { overflow: hidden; transition: height .3s ease; }
+.vzs-deck::-webkit-scrollbar { display: none; }
+.vzs-deck:focus-visible { box-shadow: 0 0 0 3px #FF9F1C; border-radius: 26px; }
+.vzs-slide[hidden] { display: none; }
+.vzs-slide { scroll-snap-align: center; scroll-snap-stop: always; transition: filter .35s, opacity .35s, transform .35s; filter: blur(3px) saturate(.7); opacity: .55; transform: scale(.94); transform-origin: center top; pointer-events: none; }
+.vzs-slide.cur { filter: none; opacity: 1; transform: none; pointer-events: auto; }
+/* העמודה = 100% מתוכן המצגת (אחוזים נמדדים מתוך הריפוד), כך שהשקף האחרון מגיע בדיוק לאמצע */
+@media (min-width: 700px) { .vzs-deck { padding-inline: 17%; scroll-padding-inline: 17%; } }
+@media (min-width: 1100px) { .vzs-deck { padding-inline: 24%; scroll-padding-inline: 24%; } }
+
+/* שקף הפתיחה – לא נמתח לגובה של השקפים האחרים */
+.vzs-hero { background: linear-gradient(135deg, #0017A0, #3B2BD8 70%, #6D5CFF); color: #fff; border-radius: 28px; padding: 22px 20px; position: relative; overflow: hidden; }
+.vzs-hero::after { content: ""; position: absolute; width: 260px; height: 260px; border-radius: 50%; background: #FF9F1C; opacity: .22; inset-inline-start: -80px; top: -110px; pointer-events: none; }
+.vzs-hero > * { position: relative; z-index: 1; }
+.vzs-hero .c { font-size: 14px; opacity: .92; font-weight: 700; display: block; }
+.vzs-hero .t { font: 900 clamp(26px, 5.6vw, 42px)/1.12 var(--font-display, Rubik, sans-serif); margin: 6px 0 14px; max-width: 18ch; overflow-wrap: anywhere; }
+.vzs-hero .stats { display: grid; grid-template-columns: repeat(min(var(--n, 3), 3), minmax(0, 1fr)); gap: 8px; }
+.vzs-hero .stat { background: rgba(255, 255, 255, .13); border: 1px solid rgba(255, 255, 255, .25); border-radius: 16px; padding: 8px; text-align: center; }
+.vzs-hero .stat b { display: block; font: 900 26px/1.1 var(--font-display, Rubik, sans-serif); color: #FFD58A; }
+.vzs-hero .stat.long b { font-size: 18px; overflow-wrap: anywhere; }
+.vzs-hero .stat span { color: #fff; font-size: 13px; line-height: 1.3; display: block; }
+.vzs-hero .intro { margin: 0 0 10px; line-height: 1.6; font-size: 16px; opacity: .95; }
+.vzs-hero .parts { display: inline-block; margin-top: 12px; padding: 4px 12px; border-radius: 99px; background: rgba(255, 255, 255, .16); font-weight: 700; font-size: 14px; }
+.vzs-hero .hint { font-size: 13px; opacity: .88; margin-top: 10px; }
+
+/* שקף של חלק */
+.vzs-sec { --acc: var(--vz-a); background: var(--vz-card); border-radius: 24px; padding: 18px 16px 18px 18px; box-shadow: 0 1px 0 var(--vz-line), 0 10px 30px -18px rgba(0, 23, 160, .35); position: relative; overflow: hidden; container-type: inline-size; line-height: 1.6; }
+.vzs-sec::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 7px; background: var(--acc); }
+.vzs-sec.a1 { --acc: var(--vz-b); } .vzs-sec.a2 { --acc: var(--vz-c); } .vzs-sec.a3 { --acc: var(--vz-d); }
+.vzs-h { font: 800 clamp(20px, 4vw, 26px)/1.25 var(--font-display, Rubik, sans-serif); margin: 0 0 10px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.vzs-ht { flex: 1 1 60%; }
+.vzs-num { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--acc); color: #fff; font: 900 18px var(--font-display, Rubik, sans-serif); }
+.vzs-sec.a2 .vzs-num { color: #2A1A00; }
+.vzs-h .explain-btn { font-size: 13px; }
+.vzs-explain { font-size: 15.5px; background: var(--vz-tint); border-radius: 14px; padding: 10px 12px; margin: 0 0 12px; color: var(--vz-t); }
+.vzs-explain b { color: var(--vz-head); }
+.vzs-note { border-radius: 16px; background: linear-gradient(90deg, #0017A0, #3B2BD8); color: #fff; padding: 10px 14px; font-weight: 700; margin-top: 12px; }
+.vzs-sec .explain-box { margin-bottom: 12px; }
+
+/* כרטיסים */
+.vzs-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.vzs-grid.sm { margin-top: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+.vzs-col { display: grid; gap: 10px; }
+.vzs-card { background: var(--vz-card); border: 1.5px solid var(--vz-line); border-radius: 18px; padding: 11px 13px; box-shadow: 0 6px 18px -14px rgba(0, 23, 160, .45); color: var(--vz-t); }
+.vzs-card h4 { margin: 0 0 3px; font-size: 16.5px; display: flex; gap: 8px; align-items: flex-start; line-height: 1.4; }
+.vzs-card h4 .vzs-i { color: var(--vz-a); margin-top: 2px; }
+.vzs-card p { margin: 0; color: var(--vz-t); }
+.vzs .dot { flex: none; width: 12px; height: 12px; border-radius: 4px; margin-top: 6px; display: inline-block; }
+.vzs .p0 { fill: var(--vz-a); background: var(--vz-a); } .vzs .p1 { fill: var(--vz-b); background: var(--vz-b); } .vzs .p2 { fill: var(--vz-c); background: var(--vz-c); } .vzs .p3 { fill: var(--vz-d); background: var(--vz-d); }
+.vzs-ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.vzs-ul li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.5; }
+.vzs-ul li .vzs-i { margin-top: 3px; }
+
+/* ציורים */
+.vzs-fig { width: 100%; margin-inline: auto; }
+.vzs-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.vzs-svg text { fill: var(--vz-t); font-family: inherit; direction: rtl; unicode-bidi: plaintext; }
+.vzs-svg .t-soft { fill: var(--vz-soft); }
+.vzs-svg .t-on0, .vzs-svg .t-on1, .vzs-svg .t-on3 { fill: #fff; } .vzs-svg .t-on2 { fill: #2A1A00; }
+.vzs .s-ink { stroke: var(--vz-t); stroke-width: 1.8; } .vzs .s-card { stroke: var(--vz-card); stroke-width: 3; }
+.vzs .f-card { fill: var(--vz-card); } .vzs .s-c { stroke: var(--vz-c); fill: none; }
+.vzs-split { display: grid; gap: 14px; align-items: center; }
+@container (min-width: 600px) { .vzs-split { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); } }
+
+/* שלבים: תהליך עם חצים */
+.vzs-steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.vzs-steps li { display: grid; grid-template-columns: 42px 1fr; gap: 10px; align-items: start; background: var(--vz-card); border: 1.5px solid var(--vz-line); border-radius: 18px; padding: 10px 12px; }
+.vzs-steps li + li { margin-top: 26px; position: relative; }
+.vzs-steps li + li::before { content: ""; position: absolute; top: -22px; inset-inline-start: 50%; width: 3px; height: 12px; background: var(--vz-a); }
+.vzs-steps li + li::after { content: ""; position: absolute; top: -12px; inset-inline-start: calc(50% - 6px); border: 7.5px solid transparent; border-top-color: var(--vz-a); }
+.vzs-steps .n { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--vz-b) 22%, transparent); color: var(--vz-head); font: 900 18px var(--font-display, Rubik, sans-serif); }
+.vzs-steps h4 { margin: 0; font-size: 16.5px; } .vzs-steps p { margin: 2px 0 0; }
+.vzs .w { display: inline-block; font-size: 13px; font-weight: 800; color: #2A1A00; background: var(--vz-c); border-radius: 99px; padding: 0 9px; vertical-align: 2px; }
+
+/* ציר זמן: אנכי בצר, אופקי ברחב */
+.vzs-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; position: relative; }
+.vzs-tl::before { content: ""; position: absolute; inset-inline-start: 19px; inset-block: 20px; width: 5px; border-radius: 6px; background: var(--vz-b); opacity: .45; }
+.vzs-tl li { position: relative; padding-inline-start: 54px; min-height: 44px; }
+.vzs-tl .n { position: absolute; inset-inline-start: 0; top: 0; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--vz-a); color: #fff; font: 900 17px var(--font-display, Rubik, sans-serif); border: 3px solid var(--vz-card); }
+.vzs-tl h4 { margin: 0; font-size: 16.5px; } .vzs-tl p { margin: 2px 0 0; }
+@container (min-width: 620px) {
+  .vzs-tl { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 14px; }
+  .vzs-tl::before { inset-inline: 10%; inset-block: 19px auto; width: auto; height: 5px; }
+  .vzs-tl li { padding: 52px 0 0; text-align: center; } .vzs-tl .n { inset-inline: 0; margin: auto; }
+}
+
+/* השוואה */
+.vzs-fv { margin: 6px 0 0; font-size: 15px; color: var(--vz-soft); }
+.vzs-cmp { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+.vzs-cmp .vzs-card { border-top: 6px solid var(--vz-a); } .vzs-cmp .c1 { border-top-color: var(--vz-b); } .vzs-cmp .c2 { border-top-color: var(--vz-c); } .vzs-cmp .c3 { border-top-color: var(--vz-d); }
+
+/* כן / עוד לא */
+.vzs-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@container (max-width: 330px) { .vzs-two { grid-template-columns: 1fr; } }
+.vzs-two .y { border-top: 6px solid var(--vz-ok); } .vzs-two .x { border-top: 6px solid var(--vz-c); }
+.vzs-two .y .vzs-i { color: var(--vz-ok); } .vzs-two .x .vzs-i { color: var(--vz-warn-t); }
+
+/* נוסחאות ודוגמה */
+.vzs-fx { display: grid; gap: 10px; }
+@container (min-width: 620px) { .vzs-fx { grid-template-columns: 1fr 1fr; } }
+.vzs-frow { border: 1.5px solid var(--vz-line); border-radius: 16px; overflow: hidden; background: var(--vz-card); }
+.vzs-frow .k { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--vz-tint); font-weight: 800; }
+.vzs-frow .k .vzs-i { color: var(--vz-a); }
+.vzs-frow .f { padding: 10px 12px; overflow-x: auto; text-align: center; }
+.vzs-tex { unicode-bidi: isolate; direction: ltr; }
+/* a formula stands on a line of its own (Guy, 24.12.2026) */
+.vzs-ml { display: block; unicode-bidi: isolate; text-align: right; overflow-wrap: anywhere; margin-block: 2px; }
+.vzs-tex.d { display: block; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.vzs-dm { margin: 6px 0; }
+.vzs .katex { font-size: 1.08em; } .vzs .katex-display { margin: 0; }
+.vzs .tablewrap { overflow-x: auto; max-width: 100%; }
+.vzs-ex { width: 100%; border-collapse: separate; border-spacing: 0; border: 1.5px solid var(--vz-line); border-radius: 14px; overflow: hidden; font-size: 15px; }
+.vzs-ex th, .vzs-ex td { padding: 8px 10px; text-align: start; vertical-align: top; border-bottom: 1px solid var(--vz-line); }
+.vzs-ex thead th { background: var(--vz-tint); color: var(--vz-head); font-weight: 800; }
+.vzs-ex tbody th { font-weight: 700; }
+.vzs-ex tr:last-child > * { border-bottom: 0; }
+
+/* מלכודות (כתום) */
+.vzs-trap { display: grid; grid-template-columns: 26px 1fr; gap: 10px; background: var(--vz-warn-bg); border-color: color-mix(in srgb, var(--vz-c) 55%, transparent); }
+.vzs-trap > .vzs-i { color: var(--vz-warn-t); width: 24px; height: 24px; margin-top: 2px; }
+.vzs-trap h4 { color: var(--vz-warn-t); }
+
+/* תאריכים: דף לוח שנה */
+.vzs-date { display: grid; grid-template-columns: 74px 1fr; gap: 12px; align-items: start; }
+.vzs-date .cal { border: 2px solid var(--vz-t); border-radius: 14px; overflow: hidden; text-align: center; background: var(--vz-card); }
+.vzs-date .cal .m { display: block; background: var(--vz-c); color: #2A1A00; font-size: 12.5px; font-weight: 800; padding: 3px 2px; }
+.vzs-date .cal b { display: block; font: 900 30px/1.3 var(--font-display, Rubik, sans-serif); }
+.vzs-date .cal .vzs-i { width: 30px; height: 30px; margin: 6px auto; display: block; }
+.vzs .chip-d { display: inline-flex; gap: 5px; align-items: center; font-size: 13.5px; font-weight: 700; color: var(--vz-head); background: var(--vz-tint); border-radius: 99px; padding: 1px 10px; margin: 2px 0 4px; }
+
+/* לבדוק: סימני שאלה */
+.vzs-q { display: grid; grid-template-columns: 42px 1fr; gap: 10px; border-style: dashed; border-color: var(--vz-c); }
+.vzs-q .q { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--vz-c); color: #2A1A00; font: 900 24px var(--font-display, Rubik, sans-serif); }
+
+/* תרגול: תשובה שנפתחת */
+.vzs-quiz { border: 1.5px solid var(--vz-line); border-radius: 16px; background: var(--vz-card); }
+.vzs-quiz summary { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; cursor: pointer; font-weight: 700; list-style: none; min-height: 44px; }
+.vzs-quiz summary::-webkit-details-marker { display: none; }
+.vzs-quiz summary > span:nth-child(2) { flex: 1; }
+.vzs-quiz .qn { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--vz-a); color: #fff; font-size: 14px; }
+.vzs-quiz .hint { flex: none; font-size: 13px; color: var(--vz-head); background: var(--vz-tint); border-radius: 99px; padding: 1px 10px; }
+.vzs-quiz[open] .hint { visibility: hidden; }
+.vzs-quiz p { margin: 0; padding: 0 12px 12px 12px; border-top: 1px dashed var(--vz-line); padding-top: 8px; }
+.vzs-quiz summary:focus-visible { outline: 3px solid #FF9F1C; outline-offset: 2px; border-radius: 14px; }
+
+/* שקף טקסט (סיכומים בלי viz) */
+.vzs-text { display: grid; gap: 8px; }
+.vzs-text > :first-child { margin-top: 0; } .vzs-text p, .vzs-text ul, .vzs-text ol { margin: 0; }
+.vzs-text ul, .vzs-text ol { padding-inline-start: 22px; display: grid; gap: 4px; }
+.vzs-text h3, .vzs-text h4 { margin: 6px 0 0; font-size: 17px; }
+.vzs-text blockquote { margin: 0; padding: 8px 12px; border-inline-start: 4px solid var(--vz-b); background: var(--vz-tint); border-radius: 10px; }
+.vzs-text table { border-collapse: collapse; width: 100%; font-size: 15px; } .vzs-text th, .vzs-text td { border: 1px solid var(--vz-line); padding: 6px 8px; text-align: start; }
+
+/* חצים, נקודות ומונה */
+.vzs-ctl { display: flex; align-items: center; justify-content: center; gap: 12px; position: sticky; bottom: calc(var(--tabbar-h, 68px) + 18px + env(safe-area-inset-bottom, 0px)); z-index: 4; background: color-mix(in srgb, var(--vz-bg) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 99px; padding: 6px 10px; margin-inline: auto; width: max-content; max-width: 100%; box-shadow: 0 6px 18px -10px rgba(0, 23, 160, .4); }
+.vzs-ctl button { width: 48px; height: 48px; border-radius: 50%; border: 0; background: #0017A0; color: #fff; font: 800 22px var(--font-display, Rubik, sans-serif); cursor: pointer; box-shadow: 0 8px 20px -10px rgba(0, 23, 160, .6); flex: none; }
+.vzs-ctl button:disabled { background: #C7CEEA; color: #4A5578; box-shadow: none; cursor: default; }
+.vzs-ctl button:focus-visible, .vzs-nav button:focus-visible { outline: 3px solid #FF9F1C; outline-offset: 2px; }
+/* narrow screens: the arrows stay away from the corners, where the floating 🤖 / 💬 buttons sit (website and app) */
+@media (max-width: 560px) { .vzs-ctl { margin-inline: auto; max-width: calc(100% - 140px); } }
+.vzs .dots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 52vw; }
+.vzs .dots i { width: 8px; height: 8px; border-radius: 99px; background: #C7CEEA; transition: width .2s; }
+.vzs .dots i.on { width: 22px; background: var(--vz-a); }
+.vzs-cnt { text-align: center; font-weight: 800; color: var(--vz-head); font-size: 14px; order: -1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vzs-win, .vzs-deck, .vzs-slide, .vzs .dots i { transition: none; scroll-behavior: auto; }
+}
+
+/* חיבור לדף הסיכום */
+.page.summary.vzs-on { max-width: 1240px; }
+.page.summary.vzs-on > :not(.vzs-host) { width: 100%; max-width: 900px; margin-inline: auto; }
+.page.summary.vzs-on > h1 { position: absolute; width: 1px !important; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.page.summary.vzs-on > .sum-chips { display: none; }
+.vzs-host[hidden] { display: none; }
+.vzs-mode { justify-content: flex-start; }
+.vzs-mode .link { font-size: 14px; }
+
+/* 18.12.2026: new drawings – funnel, cycle, economics shift graph, vocabulary cards */
+.vzs-word { display: grid; gap: 2px; }
+.vzs-word b { font: 800 21px/1.2 var(--font-display, Rubik, sans-serif); color: var(--vz-head); text-align: left; }
+.vzs-word span { font-weight: 700; }
+.vzs-word p { font-size: 14.5px; color: var(--vz-soft); }
+.vzs .t-c { fill: var(--vz-c); }
+.vzs-shift text { fill: var(--vz-t); }
+.vzs-shift .t-c { fill: var(--vz-c); }
+.vzs .s-thin { stroke: var(--vz-line); stroke-width: 2; }
+.vzs-report { display: block; margin: 14px 0 0; padding: 6px 0; min-height: 40px; background: none; border: 0; color: var(--vz-soft); font: 500 14px var(--font-body, Heebo, sans-serif); text-decoration: underline; cursor: pointer; }
+.vzs-report:hover { color: var(--vz-a); }
+
+/* ציור בתוך הטקסט המלא */
+.vzs-in { margin: 4px 0 16px; } .vzs-in figcaption { text-align: center; font-size: 15px; line-height: 1.5; color: var(--vz-soft); margin-top: 6px; }

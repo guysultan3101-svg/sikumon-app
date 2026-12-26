@@ -1309,8 +1309,19 @@ a.plink:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .ac-box { border: 2px solid var(--ink); border-radius: 16px; padding: 14px; display: grid; gap: 8px; }
 .ac-box p { margin: 0; }
 .ac-box ul { margin: 0; padding-inline-start: 18px; display: grid; gap: 4px; color: var(--ink-soft); }
+/* הטקסט נגלל, ושני הכפתורים תמיד נראים. הצל למטה/למעלה מראה שיש עוד טקסט */
+.modal .card.ac-card { display: flex; flex-direction: column; overflow: hidden; }
+.ac-card > * { flex: none; }
+.ac-card > .ac-box { flex: 0 1 auto; min-height: 0; overflow-y: auto; align-content: start; background: linear-gradient(var(--paper) 40%, transparent) top / 100% 36px no-repeat local, linear-gradient(transparent, var(--paper) 60%) bottom / 100% 36px no-repeat local, linear-gradient(rgba(15, 23, 42, .22), transparent) top / 100% 12px no-repeat scroll, linear-gradient(transparent, rgba(15, 23, 42, .22)) bottom / 100% 12px no-repeat scroll; }
 .ac-card > .small { margin: 0; }
 .ac-card > .btn { width: 100%; justify-content: center; }
+/* טלפון שוכב: חלון רחב, והכפתורים זה ליד זה, כדי שיישאר מקום לקרוא את הטקסט */
+@media (max-height: 480px) and (min-width: 480px) {
+  .modal .card.ac-card { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 8px 12px; max-width: 760px; max-height: 94dvh; padding-block: 12px; }
+  .ac-card > h2, .ac-card > .ac-box, .ac-card > .small { grid-column: 1 / -1; }
+  .ac-card > h2 { font-size: 20px; }
+  .ac-card > .btn { min-height: 44px; padding-block: 6px; }
+}
 .ac-btns { display: grid; gap: 10px; margin-top: 8px; }
 .ac-btns .btn { width: 100%; justify-content: center; }
 /* נגישות: כפתור העלאת טופס המילואים – פוקוס גלוי מהמקלדת (הקלט מוסתר ויזואלית בלבד) */
@@ -1501,3 +1512,7 @@ html.sheet-open body { overflow: hidden; }
 .lx-th:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 10px; }
 .lx-bigimg { width: 100%; border-radius: 12px; background: #000; }
 @media (prefers-reduced-motion: reduce) { .bd-load .spin { animation-duration: 3s; } }
+
+.page.summary.vzs-on > .back-btn.round { width: 40px; margin-inline: 0 auto; }
+/* 25.12.2026: בטלפון הנקודות מתחת לשקפים נשברו לשתי שורות ונגעו בכפתור התפריט. המונה "שקף 1 מתוך 6" נשאר, והחצים משני צידי הכפתור */
+@media (max-width: 560px) { .page.summary .vzs-ctl .dots { visibility: hidden; width: 72px; height: 8px; overflow: hidden; } }

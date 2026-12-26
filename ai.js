@@ -43,15 +43,15 @@ async function readChunk(reader) {
   try { return await reader.read(); }
   catch (e) { if (e?.name === "AbortError") throw e; throw netError(); }
 }
-// בפתיחה: כמה שאלות כבר נוצלו היום (מהשרת)
+// בפתיחה: כמה שאלות כבר נוצלו החודש (מהשרת, my_month)
+const thisMonth = () => new Date().toLocaleDateString("en-CA").slice(0, 7), putQuota = (used, limit) => ls.set("sikumon-quota", JSON.stringify({ month: thisMonth(), used, limit }));
 export async function loadQuota() {
   if (!api.user()) return;
-  const q = await api.quotaToday().catch(() => null); if (!q) return;
-  const cur = quota(); ls.set("sikumon-quota", JSON.stringify({ day: new Date().toLocaleDateString("en-CA"), used: q.ask || 0, limit: cur.limit || 5 }));
+  const q = (await api.myMonth().catch(() => null))?.kinds?.ask; if (q) putQuota(q.used, q.limit);
 }
-// כמה שאלות נשארו היום (מתעדכן אחרי כל שאלה)
-export const quota = () => { try { const q = JSON.parse(ls.get("sikumon-quota") || "null"); const today = new Date().toLocaleDateString("en-CA"); return q && q.day === today ? q : { day: today, used: 0, limit: 5 }; } catch { return { used: 0, limit: 5 }; } };
-const saveQuota = (res) => { const u = res.headers.get("x-quota-used"), l = res.headers.get("x-quota-limit"); if (u !== null && l !== null) ls.set("sikumon-quota", JSON.stringify({ day: new Date().toLocaleDateString("en-CA"), used: +u, limit: +l })); };
+// כמה שאלות נשארו החודש (מתעדכן אחרי כל שאלה)
+export const quota = () => { try { const q = JSON.parse(ls.get("sikumon-quota") || "null"); if (q && q.month === thisMonth()) return q; } catch { /* */ } return { used: 0, limit: 100 }; };
+const saveQuota = (res) => { const u = res.headers.get("x-quota-used"), l = res.headers.get("x-quota-limit"); if (u !== null && l !== null) putQuota(+u, +l); };
 
 // הספקים שמוצגים באפליקציה (OpenRouter ו-Claude הוסרו מההגדרות)
 const ACTIVE = ["sikumon", "gemini", "openai"];
@@ -121,9 +121,9 @@ async function askOpenAICompat({ p, system, history, question, onText, signal })
   }
   if (!res.ok && p === "sikumon") {
     const ej = await res.json().catch(() => ({})); const err = ej?.error;
-    if (err === "ai_consent_required") throw Object.assign(new Error("כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה ל-Google (Gemini)"), { code: "ai_consent_required" });
+    if (err === "ai_consent_required") throw Object.assign(new Error("כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה לחברות ה-AI"), { code: "ai_consent_required" });
     if (err === "limit" && ej?.limit === 0) throw Object.assign(new Error(api.NOT_CONNECTED), { code: "not_connected" });
-    if (err === "limit") { const q = quota(); throw Object.assign(new Error(`נגמרו ${q.limit} השאלות של היום 🙂 מחר יש עוד. (במנוי פרו יהיו הרבה יותר שאלות.)`), { code: "limit" }); }
+    if (err === "limit") { const q = quota(); throw Object.assign(new Error(`נגמרו ${q.limit} השאלות של החודש 🙂 ב-1 בחודש זה מתחדש.`), { code: "limit" }); }
     if (err === "global_cap") throw new Error("העוזר עמוס היום. נסה/י שוב מחר.");
     throw new Error("העוזר לא זמין כרגע. נסה/י שוב בעוד כמה דקות.");
   }
