@@ -194,7 +194,7 @@
 /* חיבור לדף הסיכום */
 .page.summary.vzs-on { max-width: 1240px; }
 .page.summary.vzs-on > :not(.vzs-host) { width: 100%; max-width: 900px; margin-inline: auto; }
-.page.summary.vzs-on > h1 { position: absolute; width: 1px !important; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.page.summary.vzs-on:not(.has-orig) > h1 { position: absolute; width: 1px !important; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .page.summary.vzs-on > .sum-chips { display: none; }
 .vzs-host[hidden] { display: none; }
 .vzs-mode { justify-content: flex-start; }

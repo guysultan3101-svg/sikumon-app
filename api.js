@@ -263,7 +263,7 @@ export async function backupSummary({ ref, course, title, md, date, quiz }) {
   if (error) throw error;
   return data;
 }
-export async function deleteSummary(id) { ok(await sb.from("summaries").delete().eq("id", id)); }
+export async function deleteSummary(id) { ok(await sb.from("summaries").delete().eq("id", id)); delOriginal(id); }
 // ---------- הסכמה לשליחה ל-AI (אפל 5.1.2, גיא 10.12.2026) ----------
 // לפני הסיכום / השאלה / התמלול הראשונים: חלון חד-פעמי (app.js רושם אותו), ואז set_ai_consent בשרת.
 // השרת בודק את זה בעצמו (ai_consent_required), כך שגם האפליקציה וגם התוסף כפופים לאותו כלל.
@@ -633,6 +633,7 @@ export async function askVision(payload) {
   if (!res.ok) {
     if (j.error === "ai_consent_required") throw Object.assign(new Error("כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה לחברות ה-AI"), { code: "ai_consent_required" });
     if (j.error === "unreadable") throw Object.assign(new Error("לא הצלחנו לקרוא את הלוח. כדאי לצלם מקרוב יותר." + (j.counted ? "" : " הצילום הזה לא ירד מהמכסה.")), { code: "unreadable" });
+    if (j.reason === "budget") throw Object.assign(new Error("השימוש ב-AI לחודש הזה הסתיים 🙂 ב-1 בחודש הוא מתחדש."), { code: "limit" });
     if (j.error === "vision_limit") throw Object.assign(new Error(`הגעת ל-${j.limit || 30} צילומים החודש. ב-1 בחודש זה מתחדש`), { code: "limit" });
     if (j.error === "limit" && j.limit === 0) throw Object.assign(new Error(NOT_CONNECTED), { code: "limit" });
     if (j.error === "global_cap") throw Object.assign(new Error("ה-AI עמוס כרגע. נסה/י שוב בעוד כמה שעות"), { code: "server" });
@@ -665,6 +666,19 @@ export async function saveUpload(title, course, text) {
   if (error) { const k = Object.keys(SAVE_ERR).find((x) => (error.message || "").includes(x)); throw new Error(k ? SAVE_ERR[k] : "לא הצלחתי לשמור. נסה/י שוב"); }
   return String(data);
 }
+// הקובץ המקורי (PDF) של סיכום שהועלה: בתיקייה הפרטית של הסטודנט, ליד המחברות. נמחק יחד עם הסיכום ועם החשבון
+const OF = "uploads", ofPath = (id) => `${user().id}/${OF}/${encodeURIComponent(id)}.json`;
+export async function saveOriginal(id, file) {
+  const b64 = await new Promise((ok_, bad) => { const r = new FileReader(); r.onload = () => ok_(String(r.result).split(",")[1] || ""); r.onerror = () => bad(r.error); r.readAsDataURL(file); });
+  const { error } = await sb.storage.from(NB).upload(ofPath(id), new Blob([JSON.stringify({ v: 1, name: (file.name || "").slice(0, 200), type: "application/pdf", b64 })], { type: "application/json" }), { upsert: true, contentType: "application/json" });
+  if (error) throw error;
+}
+export async function getOriginal(id) {   // null = אין (וורד, מצגת, הדבקה, או סיכום ישן)
+  if (!user()) return null;
+  const { data, error } = await sb.storage.from(NB).download(ofPath(id)); if (error || !data) return null;
+  try { const x = JSON.parse(await data.text()); return { name: x.name || "", data: Uint8Array.from(atob(x.b64), (c) => c.charCodeAt(0)) }; } catch { return null; }
+}
+const delOriginal = (id) => { if (user()) sb.storage.from(NB).remove([ofPath(id)]).catch(() => {}); };
 export async function myMonth() { const d = ok(await sb.rpc("my_month")); return Array.isArray(d) ? d[0] : d; }
 // ציורים בתוך הסיכום, בפתיחה הראשונה (גיא, 24.12.2026). כבוי עד שהפונקציה viz-now עולה לשרת
 export const VIZ_ON_OPEN = false;

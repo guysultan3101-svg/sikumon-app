@@ -319,6 +319,18 @@ export function initStudy(ctx) {
       if (!viz.sections?.length || !host.isConnected || deck.current() !== 0) return;
       deck.destroy(); deck = renderViz(host, { ...s, viz }, { meta: `${s.course || ""} · ${when(s)}` });
     }).catch(() => {});
+    // סיכום שהועלה כ-PDF: הקובץ עצמו למעלה, והטקסט שנקרא ממנו מקופל (לחיפוש)
+    if (s.server && s.source === "text" && !s.from && ctx.api?.getOriginal) ctx.api.getOriginal(s.id.replace(/^srv-/, "")).then(async (o) => {
+      if (!o || !pageEl.isConnected) return;
+      const sec = document.createElement("section"), det = document.createElement("details"); sec.className = "orig"; det.className = "orig-txt"; det.open = !!hq;
+      det.innerHTML = '<summary>הטקסט מתוך הקובץ</summary><p class="small muted">לחיפוש ולשאלות. נוסחאות מופיעות נכון בקובץ למעלה.</p>';
+      pageEl.querySelector("h1").after(sec); pageEl.classList.add("has-orig");
+      const url = URL.createObjectURL(new Blob([o.data], { type: "application/pdf" }));
+      try { await (await import("./notes.js")).showPdf(sec, o.data.slice()); } catch { sec.remove(); pageEl.classList.remove("has-orig"); URL.revokeObjectURL(url); return; }
+      sec.insertAdjacentHTML("afterend", `<div class="row"><a class="btn ghost small-btn" id="origDl" download="${esc(o.name || "סיכום.pdf")}" href="${url}">⬇️ הורדת הקובץ</a></div>`);
+      const mode = pageEl.querySelector(".vzs-mode"); (mode || host).before(det); det.append(...[mode, host, art].filter(Boolean));
+      det.addEventListener("toggle", () => det.open && deck?.refit()); addEventListener("hashchange", () => URL.revokeObjectURL(url), { once: true });
+    }).catch(() => {});
     const tog = $("#vzsToggle");
     if (tog) tog.onclick = () => {
       textView = !textView;

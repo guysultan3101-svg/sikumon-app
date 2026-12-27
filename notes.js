@@ -707,7 +707,6 @@ async function zipEntries(buf, want) {
   }
   return out;
 }
-const unxml = (t) => t.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
 // שורה מ-PDF בסדר הקריאה, אותו קוד כמו באפליקציה (FileText.tsx): שורה בעברית נקראת מימין לשמאל לפי המיקום,
 // כי הרבה קבצים שומרים כל מילה בנפרד משמאל לימין. מספרים ואנגלית נשארים משמאל לימין. (27.12.2026)
 const HEB = /[\u0590-\u05FF]/, LTR = /[0-9A-Za-z\u00C0-\u024F\u0370-\u03FF]|[\uD835][\uDC00-\uDFFF]/;
@@ -741,6 +740,54 @@ function rowText(row) {
   }
   return join(list).replace(/\s+/g, " ").trim();
 }
+// ---------- וורד ומצגת: הטקסט לפי פסקאות, והנוסחאות (OMML) הופכות ל-LaTeX בין $ (28.12.2026: קודם הן נעלמו) ----------
+const kids = (e, ...n) => [...e.children].filter((c) => !n.length || n.includes(c.localName));
+const kid = (e, n) => kids(e, n)[0], mval = (e, pr, n, d) => { const x = kid(kid(e, pr) || e, n); return x ? x.getAttribute("m:val") ?? x.getAttribute("val") ?? d : d; };
+const on = (e, pr, n) => { const x = kid(e, pr) && kid(kid(e, pr), n); return !!x && !/^(0|off|false)$/.test(x.getAttribute("m:val") ?? "1"); };
+const texChar = { "\\": "\\backslash ", "{": "\\{", "}": "\\}", "%": "\\%", "#": "\\#", "&": "\\&", "$": "\\$", "_": "\\_", "~": "\\sim ", "^": "\\hat{}", "\u2212": "-", "\u2061": "", "\u200b": "" };
+const texText = (s) => s.replace(/[\u{1D400}-\u{1D7FF}\u210E]/gu, (c) => c.normalize("NFKC")).replace(/[\\{}%#&$_~^\u2212\u2061\u200b]/g, (c) => texChar[c]).replace(/[\u0590-\u05FF][\u0590-\u05FF\s"'\u05F3\u05F4\-]*/g, (w) => `\\text{${w}}`);
+const FN = /^(sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|arcsin|arccos|arctan|ln|log|exp|lim|max|min|sup|inf|det|gcd|arg|dim|ker|Pr)$/;
+const NARY = { "\u2211": "\\sum", "\u220F": "\\prod", "\u222B": "\\int", "\u222C": "\\iint", "\u222D": "\\iiint", "\u222E": "\\oint", "\u22C3": "\\bigcup", "\u22C2": "\\bigcap" };
+const ACC = { "\u0302": "\\hat", "\u0303": "\\tilde", "\u0304": "\\bar", "\u0305": "\\bar", "\u0307": "\\dot", "\u0308": "\\ddot", "\u20D7": "\\vec" };
+const DEL = { "{": "\\{", "}": "\\}", "\u2016": "\\|", "\u27E8": "\\langle ", "\u27E9": "\\rangle ", "\u230A": "\\lfloor ", "\u230B": "\\rfloor ", "\u2308": "\\lceil ", "\u2309": "\\rceil ", "": "." };
+function omml(e) {
+  const all = (x) => (x ? kids(x).map(omml).join("") : ""), g = (n) => `{${all(kid(e, n))}}`;
+  const base = () => { const b = all(kid(e, "e")); return /^(?:[A-Za-z0-9]|\\[A-Za-z]+)$/.test(b.trim()) ? b.trim() : `{${b}}`; };
+  switch (e.localName) {
+    case "r": { const s = kids(e, "t").map((x) => x.textContent).join(""), w = s.trim(); return FN.test(w) ? `\\${w} ` : texText(s); }
+    case "f": { const k = mval(e, "fPr", "type", "bar"); return k === "lin" ? `${g("num")}/${g("den")}` : k === "noBar" ? `\\genfrac{}{}{0pt}{}${g("num")}${g("den")}` : `\\frac${g("num")}${g("den")}`; }
+    case "rad": { const d = on(e, "radPr", "degHide") ? "" : all(kid(e, "deg")); return `\\sqrt${d.trim() ? `[${d}]` : ""}${g("e")}`; }
+    case "sSup": return `${base()}^${g("sup")}`;
+    case "sSub": return `${base()}_${g("sub")}`;
+    case "sSubSup": return `${base()}_${g("sub")}^${g("sup")}`;
+    case "sPre": return `{}_${g("sub")}^${g("sup")}${g("e")}`;
+    case "nary": { const c = mval(e, "naryPr", "chr", "\u222B"); return `${NARY[c] || c}${on(e, "naryPr", "subHide") ? "" : `_${g("sub")}`}${on(e, "naryPr", "supHide") ? "" : `^${g("sup")}`} ${all(kid(e, "e"))}`; }
+    case "d": { const b = mval(e, "dPr", "begChr", "("), c = mval(e, "dPr", "endChr", ")"), s = mval(e, "dPr", "sepChr", "|"); return `\\left${DEL[b] ?? b}${kids(e, "e").map(all).join(s)}\\right${DEL[c] ?? c}`; }
+    case "func": { const f = all(kid(e, "fName")).trim(); return `${/^[A-Za-z]{2,}$/.test(f) ? `\\operatorname{${f}}` : f} ${g("e")}`; }
+    case "limLow": return `${/^\\(lim|max|min|sup|inf)$/.test(all(kid(e, "e")).trim()) ? all(kid(e, "e")).trim() : `\\underset${g("lim")}${g("e")}`}${/^\\(lim|max|min|sup|inf)$/.test(all(kid(e, "e")).trim()) ? `_${g("lim")}` : ""}`;
+    case "limUpp": return `\\overset${g("lim")}${g("e")}`;
+    case "m": return `\\begin{matrix}${kids(e, "mr").map((r) => kids(r, "e").map(all).join(" & ")).join(" \\\\ ")}\\end{matrix}`;
+    case "eqArr": return `\\begin{aligned}${kids(e, "e").map((x) => all(x).replace(/\\&/g, "&")).join(" \\\\ ")}\\end{aligned}`;
+    case "acc": return `${ACC[mval(e, "accPr", "chr", "\u0302")] || "\\hat"}${g("e")}`;
+    case "bar": return `${mval(e, "barPr", "pos", "bot") === "top" ? "\\overline" : "\\underline"}${g("e")}`;
+    case "borderBox": return `\\boxed${g("e")}`;
+    default: return /Pr$/.test(e.localName) ? "" : kids(e).map(omml).join("");
+  }
+}
+function officeText(xml, gap = "\n") {
+  const doc = new DOMParser().parseFromString(xml, "application/xml"), out = [];
+  const M = (e, d) => { const x = omml(e).replace(/\s+/g, " ").trim(); return x ? (d ? `$$${x}$$` : `$${x}$`) : ""; };
+  const walk = (e) => {   // הטקסט של פסקה אחת
+    const n = e.localName; if (n === "Fallback" || /Pr$/.test(n) || n === "instrText" || n === "delText" || n === "txbxContent") return "";
+    if (n === "oMathPara") return " " + kids(e, "oMath").map((x) => M(x, true)).join(" ") + " ";
+    if (n === "oMath") return M(e, false);
+    if (n === "t") return e.textContent; if (n === "tab") return " "; if (n === "br" || n === "cr") return "\n";
+    return kids(e).map(walk).join("");
+  };
+  const paras = (e) => { for (const c of kids(e)) { if (c.localName === "Fallback") continue; if (c.localName === "p") { const s = walk(c).replace(/[ \t]+/g, " ").trim(); if (s) out.push(s); for (const b of c.getElementsByTagName("*")) if (b.localName === "txbxContent" && !b.closest?.("Fallback")) paras(b); } else paras(c); } };
+  if (doc.documentElement && !doc.getElementsByTagName("parsererror").length) paras(doc.documentElement);
+  return out.join(gap);
+}
 export async function fileToText(file) {
   const name = (file.name || "").toLowerCase();
   if (/\.(md|txt|markdown)$/.test(name) || file.type.startsWith("text/")) {
@@ -772,11 +819,24 @@ export async function fileToText(file) {
     const pptx = name.endsWith(".pptx");
     const files = await zipEntries(new Uint8Array(await file.arrayBuffer()), (n) => (pptx ? /^ppt\/slides\/slide\d+\.xml$/ : /^word\/document\.xml$/).test(n));
     const keys = Object.keys(files).sort((a, b) => Number(a.match(/\d+/)?.[0] ?? 0) - Number(b.match(/\d+/)?.[0] ?? 0));
-    if (pptx) return keys.map((k, i) => "## שקף " + (i + 1) + "\n" + [...files[k].matchAll(/<a:t[^>]*>([^<]*)<\/a:t>/g)].map((m) => unxml(m[1])).join(" ")).join("\n\n");
-    // וורד: כל פסקה בשורה משלה
-    return keys.map((k) => files[k].split(/<\/w:p>/).map((par) => [...par.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((m) => unxml(m[1])).join("")).filter((x) => x.trim()).join("\n\n")).join("\n\n");
+    if (pptx) return keys.map((k, n) => "## שקף " + (n + 1) + "\n" + officeText(files[k])).join("\n\n");
+    return keys.map((k) => officeText(files[k], "\n\n")).join("\n\n");   // וורד: כל פסקה בשורה משלה
   }
   throw new Error("אפשר להעלות PDF, וורד (docx), מצגת (pptx) או קובץ טקסט");
+}
+
+// הקובץ המקורי של סיכום שהועלה: כל עמוד מצויר כמו שהוא, רק כשמגיעים אליו (28.12.2026: נוסחאות ב-PDF הן ציור, לא טקסט)
+export async function showPdf(box, data) {
+  const lib = await loadPdfJs(), doc = await lib.getDocument({ data }).promise, W = Math.min(box.clientWidth || 700, 900), dpr = Math.min(devicePixelRatio || 1, 2);
+  const draw = async (el, k) => {
+    const pg = await doc.getPage(k), vp = pg.getViewport({ scale: (W * dpr) / pg.getViewport({ scale: 1 }).width }), cv = document.createElement("canvas");
+    cv.width = Math.round(vp.width); cv.height = Math.round(vp.height); cv.setAttribute("role", "img"); cv.setAttribute("aria-label", `עמוד ${k} מתוך ${doc.numPages}`);
+    await pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise; el.style.aspectRatio = ""; el.replaceChildren(cv);
+  };
+  const io = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { io.unobserve(x.target); draw(x.target, +x.target.dataset.k).catch(() => { x.target.textContent = "העמוד לא נטען"; }); } }), { rootMargin: "600px" });
+  const first = (await doc.getPage(1)).getViewport({ scale: 1 });
+  box.replaceChildren(...Array.from({ length: doc.numPages }, (_, i) => { const d = document.createElement("div"); d.className = "orig-pg"; d.dataset.k = i + 1; d.style.aspectRatio = `${first.width} / ${first.height}`; io.observe(d); return d; }));
+  return doc.numPages;
 }
 
 export async function pdfToPages(file) {

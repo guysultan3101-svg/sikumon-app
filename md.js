@@ -3,10 +3,21 @@ const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">"
 const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, "$1<em>$2</em>").replace(/`([^`]+)`/g, "<code>$1</code>");
 
 // נוסחאות שה-AI כותב בפורמט LaTeX ($...$, \times) -> טקסט פשוט וקריא
+// שבר ושורש, גם זה בתוך זה: סופרים סוגריים, כי ביטוי רגולרי לא יודע קינון. סוגריים שלא נסגרו נשארים כמו שהם
+const grp = (t, i) => { if (t[i] !== "{") return -1; for (let k = i, d = 0; k < t.length; k++) { if (t[k] === "\\") { k++; continue; } if (t[k] === "{") d++; else if (t[k] === "}" && !--d) return k; } return -1; };
+const fracs = (t) => {
+  let o = "", i = 0;
+  while (i < t.length) {
+    const m = /^\\(?:(frac)|sqrt(?:\[([^\]]*)\])?)(?=\{)/.exec(t.slice(i, i + 40)), a = m ? i + m[0].length : 0, b = m ? grp(t, a) : -1, c = m?.[1] && b > 0 ? grp(t, b + 1) : b;
+    if (!m || c < 0) { o += t[i++]; continue; }
+    o += m[1] ? `(${fracs(t.slice(a + 1, b))})/(${fracs(t.slice(b + 2, c))})` : `${m[2] || ""}√(${fracs(t.slice(a + 1, b))})`; i = c + 1;
+  }
+  return o;
+};
 export function cleanMath(s) {
   return String(s || "")
     .replace(/\$\$([^$]+)\$\$/g, "$1").replace(/\$([^$\n]+)\$/g, "$1")
-    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, "($1)/($2)").replace(/\\sqrt\{([^}]*)\}/g, "√($1)").replace(/\\text\{([^}]*)\}/g, "$1")
+    .replace(/\\text\{([^}]*)\}/g, "$1").replace(/\\(?:frac|sqrt)[\s\S]*/, fracs)
     .replace(/\\times/g, "×").replace(/\\cdot/g, "·").replace(/\\div/g, "÷").replace(/\\pm/g, "±")
     .replace(/\\(leq|le)\b/g, "≤").replace(/\\(geq|ge)\b/g, "≥").replace(/\\neq/g, "≠").replace(/\\approx/g, "≈")
     .replace(/\\Delta/g, "Δ").replace(/\\alpha/g, "α").replace(/\\beta/g, "β").replace(/\\sigma/g, "σ").replace(/\\mu/g, "μ").replace(/\\sum/g, "Σ")

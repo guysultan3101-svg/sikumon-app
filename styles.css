@@ -1516,3 +1516,7 @@ html.sheet-open body { overflow: hidden; }
 .page.summary.vzs-on > .back-btn.round { width: 40px; margin-inline: 0 auto; }
 /* 25.12.2026: בטלפון הנקודות מתחת לשקפים נשברו לשתי שורות ונגעו בכפתור התפריט. המונה "שקף 1 מתוך 6" נשאר, והחצים משני צידי הכפתור */
 @media (max-width: 560px) { .page.summary .vzs-ctl .dots { visibility: hidden; width: 72px; height: 8px; overflow: hidden; } }
+
+/* הקובץ המקורי של סיכום שהועלה (28.12.2026) */
+.orig { display: grid; gap: 12px; } .orig-pg { background: #fff; border: 1px solid var(--line, #d6dff5); border-radius: 12px; overflow: hidden; } .orig-pg canvas { display: block; width: 100%; height: auto; }
+.orig-txt > summary { cursor: pointer; font-weight: 700; padding: 10px 0; min-height: 44px; }

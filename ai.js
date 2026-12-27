@@ -123,6 +123,7 @@ async function askOpenAICompat({ p, system, history, question, onText, signal })
     const ej = await res.json().catch(() => ({})); const err = ej?.error;
     if (err === "ai_consent_required") throw Object.assign(new Error("כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה לחברות ה-AI"), { code: "ai_consent_required" });
     if (err === "limit" && ej?.limit === 0) throw Object.assign(new Error(api.NOT_CONNECTED), { code: "not_connected" });
+    if (err === "limit" && ej?.reason === "budget") throw Object.assign(new Error("השימוש ב-AI לחודש הזה הסתיים 🙂 ב-1 בחודש הוא מתחדש."), { code: "limit" });
     if (err === "limit") { const q = quota(); throw Object.assign(new Error(`נגמרו ${q.limit} השאלות של החודש 🙂 ב-1 בחודש זה מתחדש.`), { code: "limit" }); }
     if (err === "global_cap") throw new Error("העוזר עמוס היום. נסה/י שוב מחר.");
     throw new Error("העוזר לא זמין כרגע. נסה/י שוב בעוד כמה דקות.");

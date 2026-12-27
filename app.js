@@ -2315,12 +2315,12 @@ function uploadPage() {
       <label>קורס<select id="upC">${courses.length ? `<option value="">בחירת קורס</option>${courses.map((c) => `<option${fold && c === fold ? " selected" : ""}>${esc(c)}</option>`).join("")}` : '<option value="כללי">כללי</option>'}</select></label>
       <div class="row" style="gap:10px;align-items:center"><input type="file" id="upF" class="vh" tabindex="-1" aria-label="הקובץ" accept=".pdf,.pptx,.docx,.txt,.md,application/pdf"><button class="btn ghost small-btn" type="button" id="upPick">בחירת קובץ</button><span id="upName" class="muted" style="min-width:0;overflow-wrap:anywhere" aria-live="polite">לא נבחר קובץ</span></div>
       <details><summary class="small">או מדביקים את הטקסט כאן</summary><textarea id="upText" rows="7" dir="auto" aria-label="הטקסט של הסיכום" placeholder="הטקסט של הסיכום…"></textarea></details>
-      <p class="small muted">PDF, וורד, מצגת או טקסט · נשמר הטקסט, בלי תמונות ועיצוב, ונוסחאות עלולות להתפרק · עד 20 עמודים בערך</p>
+      <p class="small muted">PDF נשמר בדיוק כמו שהוא, עם נוסחאות, תמונות וכתב יד · מוורד ומצגת נשמרים הטקסט והנוסחאות, בלי תמונות · עד 20 עמודים בערך</p>
       <button class="btn" type="button" id="upGo">💾 שמירה</button>
       <p class="small muted" id="upMonth" hidden></p>
       <p class="small" id="upState" aria-live="polite"></p>
     </section>
-    <p class="small muted">🔒 נשמר רק הטקסט של הסיכום שלך, בחשבון שלך. הקובץ עצמו נקרא במכשיר ולא נשלח.</p>
+    <p class="small muted">🔒 הסיכום נשמר בחשבון שלך. חברים שמשתפים איתך את הקורס יכולים לקרוא את הטקסט שלו. קובץ PDF נשמר גם כמו שהוא, ורק את/ה רואה אותו. השמירה לא שולחת כלום ל-AI.</p>
   </div>`;
   $("#upPick").onclick = () => $("#upF").click();
   $("#upF").onchange = () => { $("#upName").textContent = $("#upF").files[0]?.name || "לא נבחר קובץ"; $("#upState").textContent = ""; };
@@ -2332,9 +2332,17 @@ function uploadPage() {
     if (f && f.size > 15 * 1024 * 1024) { $("#upState").textContent = "❌ הקובץ גדול מדי (עד 15MB)"; return; }
     $("#upGo").disabled = true; $("#upState").textContent = "⏳ קורא את הקובץ…";
     try {
-      const text = (f ? await fileToText(f) : pasted).trim();
-      if (text.replace(/## שקף \d+/g, "").trim().length < 20) throw new Error("לא מצאתי טקסט בקובץ. סיכום בכתב יד או סרוק אפשר להוסיף כתמונה במחברת.");
+      const pdf = !!f && (/\.pdf$/i.test(f.name) || f.type === "application/pdf");
+      let text = (f ? await fileToText(f) : pasted).trim();
+      const none = text.replace(/## שקף \d+/g, "").trim().length < 20;
+      if (none && !pdf) throw new Error("לא מצאתי טקסט בקובץ. סיכום בכתב יד או סרוק אפשר להעלות כ-PDF.");
+      if (none) text = "הקובץ נשמר כמו שהוא. אין בו טקסט שאפשר לחפש בו.";   // PDF סרוק או בכתב יד
+      $("#upState").textContent = "⏳ שומר…";
       const id = await api.saveUpload(f ? f.name.replace(/\.[^.]+$/, "") : (text.split("\n")[0].replace(/^[#\s]+/, "").slice(0, 80) || "הסיכום שלי"), course, text);
+      if (pdf) try { await api.saveOriginal(id, f); } catch (e) {   // בלי הקובץ המקורי: טקסט עדיין שווה משהו, אבל PDF סרוק לא
+        if (none) { await api.deleteSummary(id).catch(() => {}); throw new Error("הקובץ לא נשמר. נסה/י שוב"); }
+        setTimeout(() => toast("נשמר רק הטקסט. את הקובץ המקורי לא הצלחתי לשמור"), 2500);
+      }
       await social.syncSummaries();
       api.track("upload_own_summary");
       toast("✅ נשמר בדף הקורס");
