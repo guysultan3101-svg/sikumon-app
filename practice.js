@@ -130,7 +130,7 @@ export function initPractice(ctx) {
     for (let d = 1; d <= 21; d++) {
       const day = new Date(now - d * DAY); const key = day.toLocaleDateString("en-CA");
       for (const s of (p.timetable || []).filter((x) => +x.day === day.getDay())) {
-        if (!has(s.course, key)) out.push({ kind: "lesson", course: s.course, date: key, text: `${s.course} · ${day.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric" })}: אין כתב, הקלדה או הקלטה` });
+        if (!has(s.course, key)) out.push({ kind: "lesson", course: s.course, date: key, text: `${s.course} · ${day.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric" })}: אין כתב יד או הקלדה` });
       }
     }
     const items = await store.listItems();

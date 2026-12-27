@@ -113,9 +113,12 @@ function meAvatar(p) {
 
 // ---------- "תפריט" – הכפתור האמצעי (כמו PlusMenu באפליקציה) ----------
 // 💬 הודעות עברו לכותרת של הבית (15.12.2026, כמו באפליקציה ובאינסטגרם) – אין יותר כפתור צף
+// גיא, 27.12.2026: אין יותר הקלטת שיעורים באתר (רק באייפון עם iOS 26 ומעלה, עם תמלול בתוך הטלפון).
+// הקלטות שכבר קיימות במכשיר נשארות: אפשר לשמוע, להוריד ולמחוק, ומה שחיכה לתמלול מתומלל כרגיל.
+const REC_ON = false;
 const MENU_ITEMS = [
   ["צילום הלוח", "camera", "#board"],   // 15.12.2026: לא דף – פותח את המצלמה (board.js)
-  ["העלאת קובץ לסיכום", "upload", "#upload"],
+  ["העלאת סיכום", "upload", "#upload"],
   ["חברים", "users", "#social-friends"],
   ["תוספים מהמודל", "book", "#extras"],
 ];
@@ -126,9 +129,9 @@ function wireMenuTab() {
   a.lastElementChild.textContent = rec ? "הקלטה" : "תפריט";
   if (rec) { ["role", "aria-haspopup", "aria-expanded"].forEach((k) => a.removeAttribute(k)); a.onclick = a.onkeydown = a.onpointerdown = null; return; }
   a.setAttribute("role", "button"); a.setAttribute("aria-haspopup", "dialog"); a.setAttribute("aria-expanded", "false");
-  // לחיצה ארוכה (350ms) = ישר להקלטה, כמו באפליקציה
+  // לחיצה ארוכה (350ms) = ישר להקלטה (רק כשהקלטה פתוחה)
   let timer = null, longDone = false;
-  a.onpointerdown = () => { longDone = false; clearTimeout(timer); timer = setTimeout(() => { longDone = true; closeMenu(false); location.hash = "#record"; }, 350); };
+  if (REC_ON) a.onpointerdown = () => { longDone = false; clearTimeout(timer); timer = setTimeout(() => { longDone = true; closeMenu(false); location.hash = "#record"; }, 350); };
   a.onpointerup = a.onpointerleave = a.onpointercancel = () => clearTimeout(timer);
   a.oncontextmenu = (e) => e.preventDefault();
   a.onclick = (e) => { e.preventDefault(); if (longDone) { longDone = false; return; } openMenu(); };
@@ -140,7 +143,7 @@ function openMenu() {
   tab?.setAttribute("aria-expanded", "true");
   document.body.insertAdjacentHTML("beforeend", `<div class="plus-menu" id="plusMenu" role="dialog" aria-modal="true" aria-label="תפריט">
     <div class="pm-col">
-      <a class="pm-pill pm-rec" href="#record">${svg("mic")}<span>הקלטה</span></a>
+      ${REC_ON ? `<a class="pm-pill pm-rec" href="#record">${svg("mic")}<span>הקלטה</span></a>` : ""}
       ${MENU_ITEMS.map(([l, ic, h]) => `<a class="pm-pill" href="${h}">${svg(ic)}<span>${l}</span></a>`).join("")}
     </div>
     <button type="button" class="pm-x" aria-label="סגירת התפריט">${svg("plus")}</button>
@@ -374,7 +377,7 @@ async function home() {
       <div class="h-list">${dues.length ? dues.map(dueRow).join("") : '<p class="h-empty">אין הגשות או מבחנים קרובים</p>'}</div>
     </section>
     <section class="h-sec"><h2 class="h-h2">📋 מה חסר לי</h2>
-      <div class="h-list">${missing.length ? missing.map((m) => { const href = m.kind === "quiz" ? `#quiz-${esc(m.id)}` : "#"; const title = m.kind === "quiz" ? (items.find((x) => x.id === m.id)?.title || m.course) : `${m.course} · יום ${H_DN[new Date(m.date + "T00:00").getDay()]} ${new Date(m.date + "T00:00").getDate()}.${new Date(m.date + "T00:00").getMonth() + 1}`; return `<a class="h-miss" href="${href}" ${m.kind === "lesson" ? `data-c="${esc(m.course)}" data-d="${m.date}"` : ""}><span class="h-ic">${m.kind === "quiz" ? "✅" : "📓"}</span><span class="h-txt"><b>${esc(title)}</b><small>${m.kind === "quiz" ? "עוד לא עשית את המבחן על הסיכום" : "אין במחברת כתב, הקלדה או הקלטה"}</small></span><span class="h-pill">${m.kind === "quiz" ? "למבחן" : "להשלים"}</span></a>`; }).join("") : '<p class="h-empty">אין פערים. כל הכבוד! 🎉</p>'}</div>
+      <div class="h-list">${missing.length ? missing.map((m) => { const href = m.kind === "quiz" ? `#quiz-${esc(m.id)}` : "#"; const title = m.kind === "quiz" ? (items.find((x) => x.id === m.id)?.title || m.course) : `${m.course} · יום ${H_DN[new Date(m.date + "T00:00").getDay()]} ${new Date(m.date + "T00:00").getDate()}.${new Date(m.date + "T00:00").getMonth() + 1}`; return `<a class="h-miss" href="${href}" ${m.kind === "lesson" ? `data-c="${esc(m.course)}" data-d="${m.date}"` : ""}><span class="h-ic">${m.kind === "quiz" ? "✅" : "📓"}</span><span class="h-txt"><b>${esc(title)}</b><small>${m.kind === "quiz" ? "עוד לא עשית את המבחן על הסיכום" : "אין במחברת כתב או הקלדה"}</small></span><span class="h-pill">${m.kind === "quiz" ? "למבחן" : "להשלים"}</span></a>`; }).join("") : '<p class="h-empty">אין פערים. כל הכבוד! 🎉</p>'}</div>
     </section>
   </div>`;
   const ask = (t) => { const v = String(t || "").trim(); if (v) location.hash = "search-" + encodeURIComponent(v); };
@@ -386,7 +389,6 @@ async function home() {
 
 // ----- משוב מהבודקים: מה עבד, כמה זה שווה, האם ימליצו -----
 const feedbackQs = [
-  { id: "rec", q: "איך עבדה ההקלטה בשיעור?", options: ["הקליטה את כל השיעור", "נקטעה באמצע", "לא עבדה בכלל", "עוד לא ניסיתי"] },
   { id: "useful", q: "כמה סיכום כזה היה עוזר לך ללמוד למבחן?", options: ["מאוד", "די הרבה", "קצת", "לא ממש"] },
   { id: "pay", q: "כמה היית מוכן/ה לשלם בחודש על סיכום ומבחן לכל שיעור?", options: ["לא הייתי משלם/ת", "עד 15 ₪", "בין 15 ל-30 ₪", "בין 30 ל-50 ₪", "יותר מ-50 ₪"] },
   { id: "nps", q: "מ-0 עד 10, כמה סביר שתמליץ/י לחבר מהתואר?", options: ["0 עד 4", "5 עד 6", "7 עד 8", "9 עד 10"] },
@@ -621,12 +623,25 @@ async function removeCourse(i) {
 
 // ----- הקלטה -----
 let recorder = null;
+async function recClosed() {
+  const n = (await store.listRecordings().catch(() => [])).length;
+  if (location.hash !== "#record") return;
+  view.innerHTML = `<div class="page" style="max-width:640px">
+    <h1 style="font-size:30px">🎙️ הקלטת שיעור</h1>
+    <section class="card" style="display:grid;gap:12px">
+      <p style="margin:0">באתר כבר לא מקליטים שיעורים. ההקלטה תהיה באפליקציה לאייפון (iOS 26 ומעלה), שיוצאת בקרוב.</p>
+      ${n ? `<p class="muted" style="margin:0">ההקלטות שכבר עשית נשארו במכשיר הזה, ואפשר לשמוע, להוריד ולמחוק אותן.</p>` : ""}
+      <div class="row">${n ? '<a class="btn" href="#recordings">ההקלטות שלי</a>' : ""}<a class="btn ${n ? "ghost" : ""}" href="#notebooks">למחברות</a></div>
+    </section>
+  </div>`;
+}
 function record() {
   const p = prefs.get(); const s = support();
   const problems = [];
   if (!s.secure) problems.push("האפליקציה חייבת לרוץ בכתובת מאובטחת (https) כדי להשתמש במיקרופון.");
   if (!s.mic || !s.recorder) problems.push("הדפדפן הזה לא תומך בהקלטה. באייפד ובאייפון צריך iOS 14.3 ומעלה, בדפדפן Safari.");
   const active = recorder?.rec && recorder.rec.status !== "done";
+  if (!REC_ON && !active) return recClosed();
   const slot = currentSlot();
   if (slot && !(p.courses || []).includes(slot.course)) p.courses = [...(p.courses || []), slot.course];
   const paused = recorder?.rec?.status === "paused";
@@ -801,7 +816,7 @@ async function recordings() {
   const recs = (await store.listRecordings()).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   view.innerHTML = `<div class="page">
     <h1 style="font-size:32px">ההקלטות שלי</h1>
-    <p class="muted">ההקלטות נשמרות כרגע רק במכשיר הזה. בגרסה הבאה הן יעלו לענן ויהפכו לסיכום לבד.</p>
+    <p class="muted">ההקלטות נשמרות רק במכשיר הזה. באתר כבר לא מקליטים שיעורים חדשים.</p>
     <div class="list">${recs.length ? recs.map((r) => `<div class="rec-row">${recItem(r)}<button class="link del-rec" data-id="${r.id}" aria-label="מחיקת ההקלטה">${svg("trash")}</button></div>`).join("") : '<p class="muted">עוד אין הקלטות.</p>'}</div>
   </div>`;
   view.querySelectorAll(".del-rec").forEach((b) => (b.onclick = async () => {
@@ -1271,7 +1286,7 @@ async function lessonPage(id) {
         <button role="tab" data-mode="text" aria-selected="${mode === "text"}">${svg("type")} הקלדה</button>
       </div>
       <div class="row" style="gap:8px">
-        <button class="btn ghost small-btn" id="lrec">${svg("mic")} <span>הקלטה</span></button>
+        <button class="btn ghost small-btn" id="lrec"${REC_ON || recorder ? "" : " hidden"}>${svg("mic")} <span>הקלטה</span></button>
         <button class="btn ghost small-btn" id="lstar" hidden>⭐ <span></span></button>
         <button class="btn ghost small-btn" id="ltq">🙋 <span>שאלה למתרגל</span></button>
         <button class="btn ghost small-btn" id="lshare">${svg("share")} <span>שיתוף</span></button>
@@ -1611,7 +1626,8 @@ async function diag() {
       add("שמירה במכשיר", !!back, `${back ? "כתיבה וקריאה עובדות" : "לא נקרא בחזרה"}${est ? ` · בשימוש ${fmtMB(est.usage || 0)} מתוך ${fmtMB(est.quota || 0)}` : ""} · ${persisted ? "מוגן ממחיקה אוטומטית" : "לא מוגן ממחיקה (נשמר עדיין)"}`);
     } catch (e) { add("שמירה במכשיר", false, e.message); }
     // מיקרופון והקלטה של 4 שניות
-    if (!s.mic || !s.recorder) add("מיקרופון והקלטה", false, "הדפדפן לא תומך בהקלטה");
+    if (!REC_ON) { /* אין הקלטה באתר, אז לא בודקים מיקרופון */ }
+    else if (!s.mic || !s.recorder) add("מיקרופון והקלטה", false, "הדפדפן לא תומך בהקלטה");
     else if (recorder) add("מיקרופון והקלטה", null, "יש הקלטה פעילה – מדלגים כדי לא להפריע לה");
     else {
       try {
@@ -1628,7 +1644,7 @@ async function diag() {
       } catch (e) { add("מיקרופון והקלטה", false, e.name === "NotAllowedError" ? "אין אישור למיקרופון (הגדרות ← Safari ← מיקרופון)" : e.name + ": " + e.message); }
     }
     // מסך דלוק
-    try { const w = await navigator.wakeLock.request("screen"); await w.release(); add("השארת המסך דלוק", true, "עובד – המסך לא ייכבה בזמן הקלטה"); }
+    try { const w = await navigator.wakeLock.request("screen"); await w.release(); add("השארת המסך דלוק", true, "עובד"); }
     catch (e) { add("השארת המסך דלוק", null, "לא נתמך כאן. בזמן שיעור: הגדרות ← תצוגה ← נעילה אוטומטית ← אף פעם"); }
     // חיבור למודל דרך המחשב
     if (!study.getCode()) add("חיבור למודל", null, "עוד לא הוזן קוד צימוד (סיכומים ← חיבור אוטומטי)");
@@ -1665,7 +1681,6 @@ function timetable() {
     <a href="#calendar" class="small">→ יומן</a>
     <h1 style="font-size:30px">עריכת שעות מערכת</h1>
     <p class="small muted">באוניברסיטת אריאל (עם חדר ומרצה) ובבן-גוריון (עם חדר) המערכת מתמלאת לבד מהתוסף. בשאר המוסדות אפשר להוסיף כאן שיעורים ידנית, כולל חדר ומרצה.</p>
-    <p class="muted">לפי המערכת, כשלוחצים "הקלט" האפליקציה יודעת לבד איזה שיעור עכשיו, וההקלטה נכנסת ישר למחברת של אותו קורס.</p>
     <div class="list" id="ttList">${rows.map(row).join("") || '<p class="muted">עוד אין שיעורים במערכת.</p>'}</div>
     <div class="row"><button class="btn ghost" id="ttAdd">${svg("plus")} שיעור במערכת</button><button class="btn" id="ttSave">שמירה</button></div>
   </div>`;
@@ -2290,62 +2305,41 @@ async function applyUniSchedule() {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") serverSync("return"); });
 
-// ---------- 📄 העלאת מצגת / PDF -> סיכום אישי ----------
-function ownSummaryModal(course) {
-  document.getElementById("ownModal")?.remove();
-  document.body.insertAdjacentHTML("beforeend", `<div class="modal" id="ownModal" role="dialog" aria-labelledby="ownT"><div class="card" style="max-width:560px;display:grid;gap:10px">
-    <h2 id="ownT" style="margin:0">📝 העלאת סיכום שלי · ${esc(course)}</h2>
-    <p class="small muted" style="margin:0">סיכום שכתבת בעצמך (וורד, PDF, מצגת או טקסט) נכנס לסיכומים כמו שהוא, בלי AI ובלי מכסה, ומופיע בכל מכשיר.</p>
-    <label>כותרת<input type="text" id="myT" maxlength="200" placeholder="למשל: סיכום שיעור 4 – עקומת התמורה"></label>
-    <label>הקובץ<input type="file" id="myF" accept=".pdf,.docx,.pptx,.txt,.md,application/pdf"></label>
-    <details><summary class="small">או מדביקים את הטקסט כאן</summary><textarea id="myText" rows="7" dir="auto" placeholder="הטקסט של הסיכום…"></textarea></details>
-    <div class="row"><button class="btn" type="button" id="myGo">📥 הוספה לסיכומים</button><button class="btn ghost" type="button" id="myNo">ביטול</button></div>
-    <p class="small" id="myState" aria-live="polite"></p>
-  </div></div>`);
-  const m = document.getElementById("ownModal"), close = () => m.remove();
-  $("#myNo").onclick = close;
-  m.addEventListener("click", (e) => { if (e.target === m) close(); });
-  $("#myGo").onclick = async () => {
-    const f = $("#myF").files[0], pasted = $("#myText").value.trim();
-    if (!f && !pasted) return toast("בחר/י קובץ או הדבק/י טקסט");
-    const title = $("#myT").value.trim() || (f ? f.name.replace(/\.[^.]+$/, "") : "הסיכום שלי");
-    $("#myGo").disabled = true; $("#myState").textContent = "⏳ שומר…";
-    try {
-      const md = (f ? await fileToText(f) : pasted).trim();
-      if (md.length < 20) throw new Error("לא מצאתי טקסט בקובץ. סיכום בכתב יד? אפשר להוסיף אותו כתמונה במחברת.");
-      const id = await api.backupSummary({ ref: "local:mine-" + Date.now(), course, title, md: md.slice(0, 300000), date: new Date().toLocaleDateString("en-CA"), quiz: [] });
-      await social.syncSummaries();
-      api.track("upload_own_summary");
-      close(); toast("✅ הסיכום נוסף");
-      location.hash = "#sum-srv-" + id;
-    } catch (e) { $("#myState").textContent = "❌ " + e.message; $("#myGo").disabled = false; }
-  };
-}
-studyCtx.ownSummary = (course) => ownSummaryModal(course);
-
+// ---------- 📄 העלאת סיכום: נשמר כמו שהוא, בלי AI (גיא, 27.12.2026: "רק שמירה", כמו באפליקציה) ----------
 function uploadPage() {
   const courses = prefs.get()?.courses || [], fold = takeFolder();   // מדף קורס: הקורס כבר בחור
   view.innerHTML = `<div class="page" style="max-width:640px">
-    <h1 style="font-size:30px">📄 סיכום ממצגת או PDF</h1>
-    <p class="muted">מעלים קובץ של שיעור (מצגת מהמודל, PDF, וורד או צילום של הלוח), ומקבלים סיכום אישי לפי איך שאת/ה לומד/ת, עם מבחן קצר בסוף.</p>
+    <h1 style="font-size:30px">📄 העלאת סיכום</h1>
+    <p class="muted">מעלים סיכום משלך (PDF, וורד, מצגת או טקסט), והוא נשמר כמו שהוא בדף הקורס, ליד הקבצים של המרצה. בלי AI.</p>
     <section class="card" style="display:grid;gap:12px">
-      <label>קורס<select id="upC"><option value="">אבחר אחרי הסיכום</option>${courses.map((c) => `<option${fold && c === fold ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
-      <label>הקובץ<input type="file" id="upF" accept=".pdf,.pptx,.docx,.txt,.md,image/*,application/pdf"></label>
-      <p class="small muted">PDF, מצגת (pptx), וורד (docx), תמונה או טקסט · עד 15MB · 20 סיכומים בחודש</p>
-      <button class="btn" type="button" id="upGo">✨ סכם לי</button>
+      <label>קורס<select id="upC">${courses.length ? `<option value="">בחירת קורס</option>${courses.map((c) => `<option${fold && c === fold ? " selected" : ""}>${esc(c)}</option>`).join("")}` : '<option value="כללי">כללי</option>'}</select></label>
+      <div class="row" style="gap:10px;align-items:center"><input type="file" id="upF" class="vh" tabindex="-1" aria-label="הקובץ" accept=".pdf,.pptx,.docx,.txt,.md,application/pdf"><button class="btn ghost small-btn" type="button" id="upPick">בחירת קובץ</button><span id="upName" class="muted" style="min-width:0;overflow-wrap:anywhere" aria-live="polite">לא נבחר קובץ</span></div>
+      <details><summary class="small">או מדביקים את הטקסט כאן</summary><textarea id="upText" rows="7" dir="auto" aria-label="הטקסט של הסיכום" placeholder="הטקסט של הסיכום…"></textarea></details>
+      <p class="small muted">PDF, וורד, מצגת או טקסט · נשמר הטקסט, בלי תמונות ועיצוב, ונוסחאות עלולות להתפרק · עד 20 עמודים בערך</p>
+      <button class="btn" type="button" id="upGo">💾 שמירה</button>
+      <p class="small muted" id="upMonth" hidden></p>
       <p class="small" id="upState" aria-live="polite"></p>
     </section>
-    <p class="small muted">🔒 הקובץ נשלח לסיכום ולא נשמר אצלנו – רק הסיכום נשמר בחשבון שלך. משתמשים רק בחומר שקיבלת כסטודנט/ית בקורס.</p>
+    <p class="small muted">🔒 נשמר רק הטקסט של הסיכום שלך, בחשבון שלך. הקובץ עצמו נקרא במכשיר ולא נשלח.</p>
   </div>`;
+  $("#upPick").onclick = () => $("#upF").click();
+  $("#upF").onchange = () => { $("#upName").textContent = $("#upF").files[0]?.name || "לא נבחר קובץ"; $("#upState").textContent = ""; };
+  api.myMonth().then((m) => { const k = m?.kinds?.upload, el = $("#upMonth"); if (k && el) { el.hidden = false; el.textContent = `העלאות החודש: ${k.used} מתוך ${k.limit}`; } }).catch(() => {});
   $("#upGo").onclick = async () => {
-    const f = $("#upF").files[0]; if (!f) return toast("בחר/י קובץ");
-    $("#upGo").disabled = true; $("#upState").textContent = "⏳ קורא את הקובץ וכותב סיכום… (חצי דקה עד דקה)";
+    const f = $("#upF").files[0], pasted = $("#upText").value.trim(), course = $("#upC").value;
+    if (!f && !pasted) return toast("בחר/י קובץ או הדבק/י טקסט");
+    if (!course) return toast("בחר/י קורס");
+    if (f && f.size > 15 * 1024 * 1024) { $("#upState").textContent = "❌ הקובץ גדול מדי (עד 15MB)"; return; }
+    $("#upGo").disabled = true; $("#upState").textContent = "⏳ קורא את הקובץ…";
     try {
-      const r = await social.upload(f, $("#upC").value || "כללי");
-      api.track("upload");
-      $("#upState").textContent = "✅ הסיכום מוכן!";
-      location.hash = "#sum-srv-" + r.id;
-    } catch (e) { $("#upState").textContent = "❌ " + e.message; $("#upGo").disabled = false; }
+      const text = (f ? await fileToText(f) : pasted).trim();
+      if (text.replace(/## שקף \d+/g, "").trim().length < 20) throw new Error("לא מצאתי טקסט בקובץ. סיכום בכתב יד או סרוק אפשר להוסיף כתמונה במחברת.");
+      const id = await api.saveUpload(f ? f.name.replace(/\.[^.]+$/, "") : (text.split("\n")[0].replace(/^[#\s]+/, "").slice(0, 80) || "הסיכום שלי"), course, text);
+      await social.syncSummaries();
+      api.track("upload_own_summary");
+      toast("✅ נשמר בדף הקורס");
+      location.hash = "#sum-srv-" + id;
+    } catch (e) { if ($("#upState")) { $("#upState").textContent = "❌ " + e.message; $("#upGo").disabled = false; } }
   };
 }
 
@@ -2653,7 +2647,7 @@ function connectPage() {
       </ol>
       <p class="notice">✅ <b>זהו!</b> מעכשיו הכול מגיע לבד. כשהמחשב דלוק וכרום פתוח, התוסף בודק את המודל כל כמה שעות.</p>
     </section>
-    <p class="small muted">🔒 התוסף לא רואה ולא שומר את הסיסמה שלך למודל. נתקעת? כתוב/י ל-<a href="mailto:clearlyappsupport@gmail.com">clearlyappsupport@gmail.com</a> ונעזור. אין מחשב? אפשר תמיד <a href="#upload">להעלות מצגת</a> מהאייפד.</p>
+    <p class="small muted">🔒 התוסף לא רואה ולא שומר את הסיסמה שלך למודל. נתקעת? כתוב/י ל-<a href="mailto:clearlyappsupport@gmail.com">clearlyappsupport@gmail.com</a> ונעזור. אין מחשב? אפשר תמיד <a href="#upload">להעלות סיכום משלך</a> מהאייפד.</p>
   </div>`;
   $("#cpExt").onclick = async () => { try { await navigator.clipboard.writeText("chrome://extensions"); toast("הועתק ✓ עכשיו מדביקים בשורת הכתובת"); } catch { toast("סמן/י את הכתובת והעתק/י אותה ידנית"); } };
 }

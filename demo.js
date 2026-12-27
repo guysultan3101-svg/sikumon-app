@@ -136,7 +136,6 @@ export function makeDemo(orig, ctx) {
     backupSummary: async ({ ref }) => "local-" + String(ref).slice(6),
     deleteSummary: async (id) => { s0().hidden.push(id); s0().sums = s0().sums.filter((x) => x.id !== id); save(); },
     setSummaryCourse: async (id, c) => { s0().courseOf[id] = c; save(); },
-    summarizeFile: async (file, c) => { await wait(1800); return fakeSummary({ course: c, title: file.name }); },
     summarizeText: async (text, title, c, ref) => { await wait(1500); return fakeSummary({ course: c, title, ref }); },
     courseNotebook: async (c, text, count) => { await wait(1500); return { ...(await fakeSummary({ course: c, title: "מחברת מסכמת: " + c, ref: "course-notebook:" + c })), count }; },
     uploadRecording: async (name) => { await wait(400); return `${me()}/${name}`; },
@@ -147,7 +146,7 @@ export function makeDemo(orig, ctx) {
       return {};
     },
     askStream: async (payload, signal) => { await wait(400); return sse(answer(payload), signal); },
-    quotaToday: async () => ({}), myMonth: async () => null, vizNow: async () => null,
+    quotaToday: async () => ({}), myMonth: async () => null, saveUpload: async () => { throw new Error("בהדגמה לא שומרים קבצים"); }, vizNow: async () => null,
     // התוסף: בהדגמה הוא "מחובר ומעודכן" (שלא יקפוץ חלון עדכון)
     myExtVersion: async () => "99.0.0", myExtInfo: async () => ({ ext_version: "99.0.0", ext_seen_at: new Date().toISOString(), ext_store_seen_at: new Date().toISOString() }),
     // הגשת עבודות: "נשלח" – במכשיר בלבד, ולא מגיע למודל

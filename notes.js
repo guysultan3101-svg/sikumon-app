@@ -708,18 +708,62 @@ async function zipEntries(buf, want) {
   return out;
 }
 const unxml = (t) => t.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+// שורה מ-PDF בסדר הקריאה, אותו קוד כמו באפליקציה (FileText.tsx): שורה בעברית נקראת מימין לשמאל לפי המיקום,
+// כי הרבה קבצים שומרים כל מילה בנפרד משמאל לימין. מספרים ואנגלית נשארים משמאל לימין. (27.12.2026)
+const HEB = /[\u0590-\u05FF]/, LTR = /[0-9A-Za-z\u00C0-\u024F\u0370-\u03FF]|[\uD835][\uDC00-\uDFFF]/;
+const MIRROR = { "(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{" };
+// Numbers in a Hebrew line: "10 - 20" is typed right to left (10 is on the right), while "10-20", "x = 5" and English read left to right.
+// סימן פיסוק בקצה השמאלי של מספר ("2020," בתוך שורה בעברית) שייך לסוף שלו
+const endPunct = (g) => (g.length > 1 && /^[.,:;]$/.test(g[0].s.trim()) ? [...g.slice(1), g[0]] : g);
+function ltrRun(run, gap) {
+  const groups = []; // items that touch each other
+  for (const it of run) { const g = groups[groups.length - 1]; if (g && !gap(g[g.length - 1], it)) g.push(it); else groups.push([it]); }
+  const plain = run.every((it) => /^[\d.,%\-\u2013\u2014\s]+$/.test(it.s));
+  return plain ? groups.flatMap((g) => (g.some((it) => /^[\u2013\u2014]$/.test(it.s.trim())) ? g : endPunct(g.reverse()))) : [...run].reverse();
+}
+function rowText(row) {
+  const gap = (a, b) => (b.x > a.x ? b.x - (a.x + a.w) : a.x - (b.x + b.w)) > 0.12 * Math.min(a.h, b.h) ? " " : "";
+  const join = (list) => list.reduce((t, it, i) => t + (i ? gap(list[i - 1], it) : "") + it.s, "");
+  let list = row;
+  // המספר והסימן שלידו באותו קטע: "10%-" הוא בעצם "-10%" (ב-10%), ו-".2" הוא "2." בסוף משפט
+  // קו ארוך בין מספרים מוצג בעברית מימין לשמאל, אז "2023–2020" שעל הדף הוא "2020–2023"
+  const flip = (it, right) => ({ ...it, s: it.s.replace(HEB.test(it.s) ? /^$/ : /^([.,:;?!]+)([^\s.,:;?!].*)$/, "$2$1").replace(/^([\d.,]*\d)(\s?[\u2013\u2014]\s?)(\d[\d.,]*?)([.,:;?!]*)$/, "$3$2$1$4").replace(/^(\d[\d.,%]*)([-\u2013])([.,:;?!]*)$/, (m, n, d, e) => (right && !HEB.test(right.s) && !gap(it, right) ? m : d + n + e)) });
+  // משפט שלם באנגלית בפסקה מימין לשמאל: הנקודה מגיעה בהתחלה (".Supply and demand")
+  if (!row.some((it) => HEB.test(it.s))) list = row.map((it) => ({ ...it, s: it.s.replace(/^([.,:;?!]+)([A-Za-z].*\s.*[A-Za-z0-9])$/, "$2$1") }));
+  if (row.some((it) => HEB.test(it.s))) {
+    const r = [...row].sort((a, b) => (b.x + b.w) - (a.x + a.w)).map((it, i, all) => flip(it, all[i - 1])); list = [];
+    for (let i = 0; i < r.length; ) {
+      if (HEB.test(r[i].s)) { list.push(r[i++]); continue; }
+      let end = -1; for (let j = i; j < r.length && !HEB.test(r[j].s); j++) if (LTR.test(r[j].s)) end = j;
+      if (end < i || !LTR.test(r[i].s)) { list.push({ ...r[i], s: r[i].s.replace(/[()[\]{}]/g, (b) => MIRROR[b]) }); i++; continue; } // a lone "." "|" "-" keeps its right-to-left place
+      list.push(...ltrRun(r.slice(i, end + 1), gap)); i = end + 1;
+    }
+  }
+  return join(list).replace(/\s+/g, " ").trim();
+}
 export async function fileToText(file) {
   const name = (file.name || "").toLowerCase();
-  if (/\.(md|txt|markdown)$/.test(name) || file.type.startsWith("text/")) return await file.text();
+  if (/\.(md|txt|markdown)$/.test(name) || file.type.startsWith("text/")) {
+    const b = new Uint8Array(await file.arrayBuffer()), utf16 = b[0] === 0xff && b[1] === 0xfe ? "utf-16le" : b[0] === 0xfe && b[1] === 0xff ? "utf-16be" : "";
+    if (utf16) return new TextDecoder(utf16).decode(b);
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { return new TextDecoder("windows-1255").decode(b); }   // קובץ טקסט ישן בעברית
+  }
   if (name.endsWith(".pdf") || file.type === "application/pdf") {
     const lib = await loadPdfJs();
-    const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise.catch((e) => {
+      throw new Error(e?.name === "PasswordException" ? "הקובץ נעול בסיסמה. אפשר לשמור עותק בלי סיסמה ולהעלות אותו." : "הקובץ פגום או שהוא לא PDF. אפשר לשמור אותו מחדש ולנסות שוב.");
+    });
     const pages = [];
     for (let k = 1; k <= doc.numPages; k++) {
-      const tc = await (await doc.getPage(k)).getTextContent();
-      let line = "", lines = [], lastY = null;
-      for (const it of tc.items) { const y = Math.round(it.transform?.[5] ?? 0); if (lastY !== null && Math.abs(y - lastY) > 3) { lines.push(line.trim()); line = ""; } line += it.str + (it.hasEOL ? "\n" : " "); lastY = y; }
-      lines.push(line.trim());
+      let row = [], lines = [], lastY = null;
+      const flush = () => { if (row.length) lines.push(rowText(row)); row = []; };
+      for (const it of (await (await doc.getPage(k)).getTextContent()).items) {
+        if (!it.transform) continue;
+        const y = it.transform[5], h = Math.abs(it.transform[3]) || it.height || 10;
+        if (lastY !== null && Math.abs(y - lastY) > Math.max(3, h * 0.35)) flush();
+        if (it.str.trim()) { row.push({ s: it.str, x: it.transform[4], w: it.width || 0, h }); lastY = y; }
+      }
+      flush();
       pages.push(lines.filter(Boolean).join("\n"));
     }
     return pages.join("\n\n");

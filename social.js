@@ -1016,7 +1016,7 @@ export function initSocial(ctx) {
         <button class="btn" type="button" id="msGo">📨 שליחת הבקשה</button></section>
       <h2 class="cd-h">עוד דרכים להשלים</h2>
       <div class="ms-tiles">
-        <a class="ms-tile" href="#upload"><span aria-hidden="true">📄</span><b>העלאת המצגת</b><span>סיכום אישי לפי השאלון שלך</span></a>
+        <a class="ms-tile" href="#upload"><span aria-hidden="true">📄</span><b>העלאת סיכום</b><span>סיכום שקיבלת, נשמר בקורס</span></a>
         <a class="ms-tile" href="#social-friends"><span aria-hidden="true">🎓</span><b>אותה כיתה</b><span>הסיכומים של חברים מהקורס</span></a>
       </div></div>`;
     let aud = "friends";
@@ -1304,7 +1304,6 @@ export function initSocial(ctx) {
   }
 
   // העלאת קובץ -> סיכום אישי, ומיד מכניסים אותו לספרייה במכשיר
-  async function upload(file, course) { const r = await api.summarizeFile(file, course); await syncSummaries(); return r; }
 
-  return { summaryHtmlToMd, newPasswordModal, upload, latestPosts, groups, group, feed, friends, friendsPage, friendsListPage, paintProfNotes, missed, signup, messages, dm, myProfile, viewAs, bindMyProfile, bindMyContent, editMe, counts, syncSummaries, syncNotifications, pushPrefs, restorePrefs, shareFrom, profile: profileView };
+  return { summaryHtmlToMd, newPasswordModal, latestPosts, groups, group, feed, friends, friendsPage, friendsListPage, paintProfNotes, missed, signup, messages, dm, myProfile, viewAs, bindMyProfile, bindMyContent, editMe, counts, syncSummaries, syncNotifications, pushPrefs, restorePrefs, shareFrom, profile: profileView };
 }

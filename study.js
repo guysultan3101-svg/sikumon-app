@@ -197,9 +197,9 @@ export function initStudy(ctx) {
     view.innerHTML = `<div class="page sumf" data-noback>
       ${pageHead("הסיכומים שלי", `${fs.length} קורסים · ${nSum(items.length)}`, "#home", "חזרה לבית")}
       ${searchBar("חיפוש בכל הסיכומים…")}
-      ${toolSquares([["📄 סיכום ממצגת / PDF", "מעלים קובץ ומקבלים סיכום", "#upload"], ["⭐ מה יהיה במבחן", "מה שהמרצים אמרו שחשוב", "#exam-focus", 1], ["🎧 פודקאסטים", "פרק קצר לכל סיכום", "#podcasts"], ["🧩 תוספים מהמודל", "תרגילים, פתרונות וסילבוס", "#extras"]])}
+      ${toolSquares([["📄 העלאת סיכום", "סיכום משלך, נשמר כמו שהוא", "#upload"], ["⭐ מה יהיה במבחן", "מה שהמרצים אמרו שחשוב", "#exam-focus", 1], ["🎧 פודקאסטים", "פרק קצר לכל סיכום", "#podcasts"], ["🧩 תוספים מהמודל", "תרגילים, פתרונות וסילבוס", "#extras"]])}
       ${pairCard()}
-      ${items.length ? "" : `<section class="soft"><h2 style="font-size:20px;margin:0">עוד אין סיכומים</h2><p class="small muted">הקליט/י שיעור, או העלה/י מצגת או PDF – והסיכומים יגיעו לכאן, מותאמים לאיך שאת/ה לומד/ת.</p><div class="row" style="margin-top:8px"><a class="btn" href="#upload">📄 העלאת מצגת</a><a class="btn ghost" href="#connect">🔗 חיבור למודל</a></div></section>`}
+      ${items.length ? "" : `<section class="soft"><h2 style="font-size:20px;margin:0">עוד אין סיכומים</h2><p class="small muted">שיעורים שהוקלטו בזום יסוכמו באפליקציה לטלפון, שיוצאת בקרוב, והסיכומים יופיעו גם כאן. בינתיים אפשר להעלות סיכום משלך.</p><div class="row" style="margin-top:8px"><a class="btn" href="#upload">📄 העלאת סיכום</a><a class="btn ghost" href="#connect">🔗 חיבור למודל</a></div></section>`}
       ${fs.length ? `<h2 class="sf-h">הקורסים שלי</h2><div class="sf-folders">${fs.map((f) => {
         const empty = !f.total && !f.sharedCount;
         return `<a class="sf-folder${empty ? " empty" : ""}" href="#sumc-${encodeURIComponent(f.name)}" style="--fc:${f.color}" aria-label="${esc(`${f.name}, ${empty ? "עוד אין סיכומים" : nSum(f.total)}${f.newCount ? `, ${f.newCount} חדשים` : ""}`)}"><i class="tab" aria-hidden="true"></i>${f.newCount ? `<span class="sf-new">${f.newCount} חדשים</span>` : ""}<b class="nm${f.newCount ? " pad" : ""}">${esc(f.name)}</b><span class="ct">${empty ? "עוד אין סיכומים" : `${nSum(f.total)}${f.formulas.length ? " · 📐 דף נוסחאות" : ""}`}</span></a>`;
@@ -223,9 +223,9 @@ export function initStudy(ctx) {
     view.innerHTML = `<div class="page sumf" data-noback>
       ${pageHead(f.name, f.total ? `${nSum(f.total)}${f.newCount ? ` · ${f.newCount} חדשים` : ""}` : "עוד אין סיכומים", "#summaries", "חזרה לסיכומים")}
       ${searchBar("חיפוש בסיכומים של הקורס…", f.name)}
-      ${toolSquares([["📄 סיכום ממצגת", "קובץ שנכנס ישר לקורס הזה", "#upload"], ["⭐ מה יהיה במבחן", "מה שהמרצה אמר שחשוב בקורס", "#exam-focus", 1], ["🎧 פודקאסטים", "הפרקים של הקורס", "#podcasts"], ["🧩 תוספים מהמודל", "תרגילים, פתרונות וסילבוס של הקורס", "#extras"]])}
+      ${toolSquares([["📄 העלאת סיכום", "סיכום משלך, ישר לקורס הזה", "#upload"], ["⭐ מה יהיה במבחן", "מה שהמרצה אמר שחשוב בקורס", "#exam-focus", 1], ["🎧 פודקאסטים", "הפרקים של הקורס", "#podcasts"], ["🧩 תוספים מהמודל", "תרגילים, פתרונות וסילבוס של הקורס", "#extras"]])}
       ${f.total ? `<div class="sf-nb${f.nb ? " on" : ""}">${f.nb ? `<a class="in" href="#sum-${esc(f.nb.id)}">` : '<div class="in">'}<span class="ic">📓</span><span class="tx"><b>${f.nb ? "המחברת המסכמת" : "עוד אין מחברת מסכמת"}</b><small>${f.nb ? `נבנתה ב-${esc(fmtDay(f.nb.date))}` : `מחברת אחת מכל ${f.total} הסיכומים, מסודרת לפי נושאים`}</small>${f.nb ? `<small class="${f.nbMissing ? "warn" : "ok"}">${f.nbMissing ? `⚠️ חסרים בה ${f.nbMissing} שיעורים שנוספו אחר כך` : "✓ כל השיעורים בפנים"}</small>` : ""}</span>${f.nb ? "</a>" : "</div>"}${canNb ? `<button class="btn small-btn nb-btn" type="button">${f.nb ? "להשלים" : "לבנות"}</button>` : ""}</div>`
-        : '<div class="sf-nb"><div class="in"><span class="tx"><b>📓 עוד אין סיכומים בקורס</b><small>הקליט/י שיעור או העלה/י מצגת, והסיכומים יגיעו לכאן.</small></span></div></div>'}
+        : '<div class="sf-nb"><div class="in"><span class="tx"><b>📓 עוד אין סיכומים בקורס</b><small>שיעורים שהוקלטו בזום יסוכמו באפליקציה לטלפון, שיוצאת בקרוב, והסיכומים יופיעו גם כאן. בינתיים אפשר להעלות סיכום משלך.</small></span></div></div>'}
       <div class="sf-lvl"><div class="r"><span class="lb">קושי עבורי:</span><span class="lvl" role="radiogroup" aria-label="רמת קושי של הקורס, 1 הכי קל ו-5 הכי קשה">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="lvl-b" role="radio" data-lvl="${n}" aria-checked="${lv === n}" aria-label="קושי ${n} מתוך 5">${n}</button>`).join("")}</span><a class="sf-pill" href="#sumsh-${encodeURIComponent(f.name)}">🤝 שיתפו איתי (${f.sharedCount})</a></div><small>1 קל לי · 5 הכי קשה</small></div>
       ${f.total ? `<div class="sf-list"><div class="sf-lh"><i style="background:${f.color}"></i><b>השיעורים</b>${f.newCount ? `<span class="sf-new">${f.newCount} חדשים</span>` : ""}<small>${f.total}</small></div>
         ${f.formulas[0] ? row({ icon: "📐", title: f.formulas[0].title, note: f.formulas.length > 1 ? `+${f.formulas.length - 1} קודמים` : "", href: `#sum-${esc(f.formulas[0].id)}` }) : ""}
@@ -314,7 +314,7 @@ export function initStudy(ctx) {
     try { deck = renderViz(host, s, { meta: `${s.course || ""} · ${when(s)}`, onReport }); }
     catch (e) { console.warn("vizsum", e); textView = true; pageEl.classList.remove("vzs-on"); host.hidden = true; art.hidden = false; $("#vzsToggle").parentElement.remove(); }
     // סיכום מהשרת בלי ציורים: נוצרים פעם אחת ונשמרים. מחליפים רק אם עוד נמצאים בשקף הפתיחה, כדי לא לקפוץ באמצע קריאה
-    if (deck && s.server && !s.viz && s.source !== "text" && !/^📓/.test(s.title || "") && ctx.api?.vizNow) ctx.api.vizNow(s.id.replace(/^srv-/, "")).then(async (viz) => {
+    if (deck && s.server && !s.viz && !["text", "upload"].includes(s.source) && !/^📓/.test(s.title || "") && ctx.api?.vizNow) ctx.api.vizNow(s.id.replace(/^srv-/, "")).then(async (viz) => {
       if (!viz) return; const cur = await store.getItem(id); if (cur) await store.putItem({ ...cur, viz });
       if (!viz.sections?.length || !host.isConnected || deck.current() !== 0) return;
       deck.destroy(); deck = renderViz(host, { ...s, viz }, { meta: `${s.course || ""} · ${when(s)}` });
@@ -576,7 +576,7 @@ export function initStudy(ctx) {
         return `<div class="cc ${o ? "open" : ""}" data-o="${esc(c.name)}" role="button" tabindex="0" aria-expanded="${o}"><div class="top"><b>${esc(c.name)}</b>${e ? `<span class="tag exm">🎯 ${dm(dt(e.date))} · ${inD(days(dt(e.date)))}</span>` : `<span class="tag none">אין מועד</span>`}</div>
           <div class="meta"><span>${c.quizzes.length ? c.quizzes.length + " מבחנים לתרגול" : "עוד אין מבחנים"}</span>·<span>${c.sums ? c.sums + " סיכומים" : "אין סיכומים"}</span><span class="ar">${o ? "▴" : "▾"}</span></div>
           ${o ? (c.quizzes.length ? `<div class="cdet"><div class="acts"><a href="#sim">⏱️ סימולציה למבחן</a><a class="sec2" href="#" data-mix="${esc(c.name)}">🔀 חזרה מעורבת</a></div>${list.map(quizRow).join("")}${c.quizzes.length > 3 && qAll !== c.name ? `<button type="button" class="allq" data-all="${esc(c.name)}">כל ${c.quizzes.length} המבחנים בקורס ›</button>` : ""}</div>`
-            : `<div class="cdet"><p class="small muted" style="margin:0">עוד אין סיכומים בקורס הזה, אז אין עדיין מבחנים. כשיהיה סיכום מהקלטה או מקובץ שהעלית – המבחנים יופיעו כאן.</p><div class="acts one"><a class="sec2" href="#upload">⬆️ העלאת קובץ לסיכום</a></div></div>`) : ""}</div>`; }).join("") || '<p class="muted">עוד אין קורסים. הם מגיעים מהמודל או מהפרופיל.</p>'}</div>
+            : `<div class="cdet"><p class="small muted" style="margin:0">עוד אין סיכומים בקורס הזה, אז אין עדיין מבחנים. כשיהיה סיכום של שיעור, המבחנים שלו יופיעו כאן.</p><div class="acts one"><a class="sec2" href="#upload">⬆️ העלאת סיכום</a></div></div>`) : ""}</div>`; }).join("") || '<p class="muted">עוד אין קורסים. הם מגיעים מהמודל או מהפרופיל.</p>'}</div>
       <section class="soft hist"><h2 style="font-size:20px">היסטוריה</h2>
         ${attempts.length ? `<div class="list" style="margin-top:10px">${attempts.slice(0, 30).map((a) => `<div class="item"><span style="min-width:0"><span class="t">${escT(a.title)}</span><br><span class="small muted">${esc(a.course)} · <bdi>${new Date(a.at).toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}</bdi></span></span><span class="chip ${a.score === a.total ? "ok" : ""}">${a.score}/${a.total}</span></div>`).join("")}</div>` : '<p class="small muted">עוד לא עשית מבחנים. כל מבחן שתעשה/י יישמר כאן עם הציון והתאריך.</p>'}
       </section>
@@ -748,7 +748,7 @@ export function initStudy(ctx) {
       <div class="row"><span class="chip">${esc(mc.course)}</span>${sec?.title ? `<span class="chip">${esc(sec.title)}</span>` : ""}${it.dates ? `<span class="chip">${esc(it.dates)}</span>` : ""}${isNew(it) ? '<span class="chip new">חדש</span>' : ""}</div>
       <section class="soft">
         ${assign ? `<h3>📝 מטלה להגשה</h3><p class="small muted">כל ההגשות שלך מרוכזות ב"הגשת עבודות".</p><div class="row"><a class="btn" href="#assignments">📝 להגשת עבודות</a>${open}</div>`
-        : it.type === "resource" ? `<h3>📄 קובץ של המרצה</h3><p class="small muted">קבצים של המרצה לא מסוכמים לבד. אפשר לפתוח את הקובץ במודל, או להעלות אותו ולקבל סיכום.</p><div class="row"><a class="btn" href="#upload">📄 העלאת קובץ לסיכום</a>${open}</div>`
+        : it.type === "resource" ? `<h3>📄 קובץ של המרצה</h3><p class="small muted">קבצים של המרצה לא מסוכמים. אפשר לפתוח את הקובץ במודל.</p><div class="row">${open}</div>`
         : `<p class="small muted">זה פריט מסוג שנפתח רק במודל (פורום, בוחן, קישור או זום).</p><div class="row">${open}</div>`}
         <p class="small muted" style="margin-top:8px">אם המודל מבקש להתחבר – מתחברים פעם אחת, ומשם זה נפתח ישר.</p>
       </section></div>`;

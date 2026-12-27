@@ -167,7 +167,7 @@ export function initExtras(ctx) {
     const recs = (await store.listRecordings()).filter((r) => (r.marks || []).length && (!recId || r.id === recId)).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
     const clips = recs.flatMap((r) => r.marks.map((m, i) => ({ r, m, i })));
     if (!clips.length) {
-      view.innerHTML = `<div class="page"><h1 style="font-size:30px">🎬 הרגעים החשובים</h1><p class="muted">עוד אין רגעים. בזמן הקלטה לוחצים על <b>⭐ רגע חשוב</b> כשהמרצה אומר משהו חשוב, וכאן תקבל/י קטע של דקה סביב כל כוכב.</p></div>`;
+      view.innerHTML = `<div class="page"><h1 style="font-size:30px">🎬 הרגעים החשובים</h1><p class="muted">אין כאן רגעים. כאן מופיעים הרגעים שסימנת בכוכב ⭐ בהקלטות שכבר עשית.</p></div>`;
       return;
     }
     view.innerHTML = `<div class="reels" id="reels">

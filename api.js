@@ -47,7 +47,7 @@ function enterDemo() {
   DEMO = true; demoUid = session?.user?.id;
   const o = makeDemo({ summaries, profiles, signOut }, { uid: () => session?.user?.id, me: () => me, applyProfile: (p) => { demoProfile = { ...p }; me = { ...me, ...demoProfile }; return me; } });
   try { demoProfile = { ...(JSON.parse(localStorage.getItem("clearly-demo-v1:" + session?.user?.id)) || {}).profile }; } catch { /* */ }
-  ({ updateMe, changePassword, resetPassword, deleteAccount, signOut, setAvatar, removeAvatar, track, touch, sendFeedback, report, notifyEmail, findUser, searchPeople, isPrivate, profiles, friendships, requestFriend, acceptFriend, removeFriend, birthdays, shares, share, unshare, blocks, block, unblock, suggestPeople, chatAccepts, acceptChat, deleteChatFrom, summaries, backupSummary, deleteSummary, setSummaryCourse, summarizeFile, summarizeText, courseNotebook, uploadRecording, transcribeStep, askStream, quotaToday, myExtVersion, myExtInfo, submitAssignment, submissionJobs, cancelSubmission, nbList, nbPut, nbGet, nbDel, messages, sendMessage, markRead, notifications, markNotifications, missed, posts, addPost, addPostWithMedia, deletePost, mediaUrls, likes, like, saves, save, comments, comment, groupDirectory, groupView, groupCreate, groupRequest, groupDecide, groupSend } = o);
+  ({ updateMe, changePassword, resetPassword, deleteAccount, signOut, setAvatar, removeAvatar, track, touch, sendFeedback, report, notifyEmail, findUser, searchPeople, isPrivate, profiles, friendships, requestFriend, acceptFriend, removeFriend, birthdays, shares, share, unshare, blocks, block, unblock, suggestPeople, chatAccepts, acceptChat, deleteChatFrom, summaries, backupSummary, deleteSummary, setSummaryCourse, saveUpload, summarizeText, courseNotebook, uploadRecording, transcribeStep, askStream, quotaToday, myExtVersion, myExtInfo, submitAssignment, submissionJobs, cancelSubmission, nbList, nbPut, nbGet, nbDel, messages, sendMessage, markRead, notifications, markNotifications, missed, posts, addPost, addPostWithMedia, deletePost, mediaUrls, likes, like, saves, save, comments, comment, groupDirectory, groupView, groupCreate, groupRequest, groupDecide, groupSend } = o);
 }
 
 // שגיאות של השרת -> עברית
@@ -294,23 +294,6 @@ export async function revokeAiConsent() {
   if (error) throw new Error(/PGRST202|revoke_ai_consent/.test(`${error.code} ${error.message}`) ? "האפשרות תיפתח ממש בקרוב" : heb(error));
   me = { ...me, ai_consent_at: null, ...(me?.ai_consent_v === undefined ? {} : { ai_consent_v: 0 }) };
 }
-// קובץ -> סיכום אישי (השרת מסכם לפי השאלון)
-export async function summarizeFile(file, course) {
-  await ensureAiConsent();
-  if (file.size > 15 * 1024 * 1024) throw new Error("הקובץ גדול מדי (עד 15MB)");
-  const buf = new Uint8Array(await file.arrayBuffer());
-  let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-  const res = await fetch(`${URL_}/functions/v1/summarize`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}`, apikey: ANON },
-    body: JSON.stringify({ filename: file.name, mime: file.type, data: btoa(bin), course, source: "upload" }),
-  });
-  const j = await res.json().catch(() => ({}));
-  if (res.ok) return j;
-  const msg = { ai_consent_required: "כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה לחברות ה-AI", limit: j.limit === 0 ? NOT_CONNECTED : `הגעת ל-${j.limit || 20} סיכומים החודש. ב-1 בחודש זה מתחדש 🙂`, global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "הקובץ גדול מדי (עד 15MB)", unsupported: "אפשר להעלות PDF, מצגת (pptx), וורד (docx), תמונה או טקסט", provider: "ה-AI לא הצליח לסכם עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש" }[j.error];
-  throw new Error(msg || `תקלה (${res.status})`);
-}
-
 // ---------- תמלול הקלטות ----------
 const b64 = async (blob) => { const buf = new Uint8Array(await blob.arrayBuffer()); let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(bin); };
 const AI_ERR = { ai_consent_required: "כדי להשתמש ב-AI צריך לאשר פעם אחת את השליחה לחברות ה-AI", limit: "הגעת למכסה היומית של תמלול. מחר ממשיכים מאותו מקום 🙂", global_cap: "השרת עמוס היום. נסה/י שוב מחר", too_big: "החלק גדול מדי", not_found: "הקובץ פג תוקף – מעלים שוב", forbidden: "אין הרשאה לקובץ", provider: "ה-AI לא הצליח עכשיו. נסה/י שוב בעוד כמה דקות", auth: "צריך להתחבר מחדש", unsupported: "סוג קובץ לא נתמך", bad_input: "הבקשה לא תקינה. נסה/י שוב", origin: "הבקשה נחסמה" };
@@ -673,13 +656,29 @@ export async function extrasPut(file, x) {
   if (error) throw error;
 }
 // מה נשאר החודש, מכל סוג (18.12.2026)
+// 📄 סיכום שלי, נשמר כמו שהוא (בלי AI). מחזיר את המזהה של הסיכום
+const SAVE_ERR = { too_long: "הסיכום ארוך מדי (עד 50,000 תווים, בערך 20 עמודים)", empty: "לא מצאתי טקסט בקובץ", limit: "הגעת למכסת ההעלאות החודשית. היא מתחדשת בתחילת החודש הבא", demo: "בהדגמה לא שומרים קבצים", auth: "צריך להתחבר שוב" };
+export async function saveUpload(title, course, text) {
+  if (!text.trim()) throw new Error(SAVE_ERR.empty);
+  if (text.length > 50000) throw new Error(SAVE_ERR.too_long);
+  const { data, error } = await sb.rpc("save_upload", { p_title: title.slice(0, 200), p_course: course, p_text: text });
+  if (error) { const k = Object.keys(SAVE_ERR).find((x) => (error.message || "").includes(x)); throw new Error(k ? SAVE_ERR[k] : "לא הצלחתי לשמור. נסה/י שוב"); }
+  return String(data);
+}
 export async function myMonth() { const d = ok(await sb.rpc("my_month")); return Array.isArray(d) ? d[0] : d; }
 // ציורים בתוך הסיכום, בפתיחה הראשונה (גיא, 24.12.2026). כבוי עד שהפונקציה viz-now עולה לשרת
 export const VIZ_ON_OPEN = false;
+const vizTried = "clearly_viz_tried";   // ניסיון שלא הצליח עולה כסף: לא מנסים שוב את אותו סיכום באותו יום
 export async function vizNow(id) {
   if (!VIZ_ON_OPEN || !user() || !aiConsentedAll()) return null;
+  const day = new Date().toDateString(); let tried = {};
+  try { tried = JSON.parse(localStorage.getItem(vizTried)) || {}; } catch { /* ריק */ }
+  if (tried.day !== day) tried = { day, ids: [] };
+  if (tried.ids.includes(id)) return null;
   const { data, error } = await sb.functions.invoke("viz-now", { body: { summary_id: id } });
-  return error ? null : data?.viz ?? null;
+  const viz = error ? null : data?.viz ?? null;
+  if (!viz) { tried.ids.push(id); try { localStorage.setItem(vizTried, JSON.stringify(tried)); } catch { /* מלא */ } }
+  return viz;
 }
 export async function quotaToday() {
   const { data } = await sb.rpc("my_quota");

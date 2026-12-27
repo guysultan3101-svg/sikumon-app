@@ -1,14 +1,14 @@
 # Clearly
 
-> Clearly (clearlyapp.io) is a Hebrew study app for university students in Israel. It turns lesson recordings, and files the student uploads, into a personal summary with a short quiz. It also connects to the student's Moodle and brings the courses, timetable, exam schedule and assignment deadlines into one place. Free during the beta (2026).
+> Clearly (clearlyapp.io) is a Hebrew study app for university students in Israel. It turns recorded lessons (Zoom recordings on Moodle) into a personal summary with a short quiz. It also connects to the student's Moodle and brings the courses, timetable, exam schedule and assignment deadlines into one place. Free during the beta (2026).
 
 Clearly is built for iPad first, and also works on phones and computers as a web app (PWA). The interface is in Hebrew.
 
 ## What it does
 
-- **Personal summaries**: from a lesson recording, or from a PDF, PowerPoint or Word file the student uploads, adapted to how that student learns.
+- **Personal summaries**: of recorded lessons, adapted to how that student learns.
 - **Moodle connection**: a small Chrome extension ("המחבר של Clearly") brings the student's courses, course materials and assignments from Moodle. Lecturers' files are shown and opened, not summarized.
-- **Lecture recordings**: record a lesson in the app (up to about 2 hours) and get a transcript and a summary.
+- **Your own summaries**: upload a summary you wrote (PDF, PowerPoint, Word or text) and it is saved as is on the course page, without AI. Lessons are not recorded on the website.
 - **Practice**: a short quiz and flashcards for each summary, and an exam-preparation view.
 - **Timetable, exams and deadlines**: at Ariel University the timetable and exam schedule are read automatically from the student portal; assignment deadlines come from Moodle. Assignments can be uploaded to Moodle as a draft from the app (the student presses the final submit in Moodle).
 - **Notebooks**: handwriting with Apple Pencil or typing, organized by course and lesson.
@@ -37,4 +37,4 @@ Free during the beta, with a monthly limit on summaries and assistant questions.
 
 ## בעברית
 
-Clearly היא אפליקציית לימוד לסטודנטים בישראל: סיכום אישי מהקלטה של שיעור או מקובץ שמעלים, עם מבחן קצר, ומחברים את המודל כדי לראות קורסים, מערכת שעות, לוח מבחנים והגשות – במקום אחד. נבנתה קודם כל לאייפד. חינם בתקופת הבדיקות.
+Clearly היא אפליקציית לימוד לסטודנטים בישראל: סיכום אישי לשיעור המוקלט, עם מבחן קצר, ומחברים את המודל כדי לראות קורסים, מערכת שעות, לוח מבחנים והגשות – במקום אחד. נבנתה קודם כל לאייפד. חינם בתקופת הבדיקות.
